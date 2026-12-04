@@ -4,7 +4,6 @@ import React, { Suspense, useState, useEffect, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useUser, type Assignment, type Lesson } from "../context/UserContext";
 import LoadingScreen from "../components/LoadingScreen";
-import { tx } from "../lib/theme";
 import { TeacherHeader } from "./_components/TeacherHeader";
 import { CourseCreationModal } from "./_components/CourseCreationModal";
 import { DashboardTab } from "./_components/DashboardTab";
@@ -17,7 +16,37 @@ import { AddStudentModal } from "./_components/AddStudentModal";
 import { TeacherPrivateLessonAvailabilityPanel } from "./_components/TeacherPrivateLessonAvailabilityPanel";
 
 function TeacherDashboardContent() {
-  const { role, isAuthenticated, displayName, logout, darkMode, toggleDarkMode, assignments, addAssignment, submissions, lessons, addLesson, updateLesson, courses, currentUserId, createCourse, updateCourseDetails, deleteCourse, loadingData, enrollments, teacherRemoveStudent, teacherAddStudents, updateCourseSettings, appUsers, levels, chapters, addChapter, topics, addTopic, contentClass } = useUser();
+  const {
+    role,
+    isAuthenticated,
+    displayName,
+    logout,
+    darkMode,
+    toggleDarkMode,
+    assignments,
+    addAssignment,
+    submissions,
+    lessons,
+    addLesson,
+    updateLesson,
+    courses,
+    currentUserId,
+    createCourse,
+    updateCourseDetails,
+    deleteCourse,
+    loadingData,
+    enrollments,
+    teacherRemoveStudent,
+    teacherAddStudents,
+    updateCourseSettings,
+    appUsers,
+    levels,
+    chapters,
+    addChapter,
+    topics,
+    addTopic,
+    contentClass,
+  } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<"dashboard" | "courses" | "students" | "availability">("dashboard");
@@ -27,13 +56,13 @@ function TeacherDashboardContent() {
   const [showCourseForm, setShowCourseForm] = useState(false);
   const [courseTitle, setCourseTitle] = useState("");
   const [courseDesc, setCourseDesc] = useState("");
-  const [courseGradient, setCourseGradient] = useState("from-indigo-600 to-purple-600");
+  const [courseGradient, setCourseGradient] = useState("from-emerald-600 to-teal-600");
   const [courseMode, setCourseMode] = useState<"multi" | "single">("multi");
   const [courseLevelValue, setCourseLevelValue] = useState("");
   const [courseSaving, setCourseSaving] = useState(false);
   const [courseError, setCourseError] = useState("");
 
-  // Modal states for Refactoring
+  // Modal states
   const [showEnrollSettingsModal, setShowEnrollSettingsModal] = useState(false);
   const [showAddLessonModal, setShowAddLessonModal] = useState(false);
   const [addLessonTitle, setAddLessonTitle] = useState("");
@@ -62,7 +91,6 @@ function TeacherDashboardContent() {
     }
   };
 
-
   const handleCreateCourse = async (e: FormEvent) => {
     e.preventDefault();
     if (!courseTitle.trim()) return;
@@ -89,7 +117,7 @@ function TeacherDashboardContent() {
         setShowCourseForm(false);
         setCourseTitle("");
         setCourseDesc("");
-        setCourseGradient("from-indigo-600 to-purple-600");
+        setCourseGradient("from-emerald-600 to-teal-600");
         setCourseMode("multi");
         setCourseLevelValue("");
       } else {
@@ -103,7 +131,9 @@ function TeacherDashboardContent() {
 
   // Course Detail states
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
-  const [detailTab, setDetailTab] = useState<"assignments" | "lessons" | "students" | "announcements" | "private_lessons">("assignments");
+  const [detailTab, setDetailTab] = useState<
+    "assignments" | "lessons" | "students" | "announcements" | "private_lessons"
+  >("assignments");
   const [viewingAssignmentId, setViewingAssignmentId] = useState<string | null>(null);
   const [viewingStudentId, setViewingStudentId] = useState<string | null>(null);
 
@@ -125,30 +155,29 @@ function TeacherDashboardContent() {
   const [assignInstructions, setAssignInstructions] = useState("");
   const [assignLessonId, setAssignLessonId] = useState("");
 
-  const teacherCourses = courses.filter(c => c.instructorId === currentUserId);
-  const selectedCourse = selectedCourseId ? teacherCourses.find(c => c.id === selectedCourseId) || null : null;
-  
-  // Filter topics by selected course
+  const teacherCourses = courses.filter((c) => c.instructorId === currentUserId);
+  const selectedCourse = selectedCourseId ? teacherCourses.find((c) => c.id === selectedCourseId) || null : null;
+
   const courseChapters = React.useMemo(() => {
-    return selectedCourse ? chapters.filter(ch => ch.courseId === selectedCourse.id) : [];
+    return selectedCourse ? chapters.filter((ch) => ch.courseId === selectedCourse.id) : [];
   }, [selectedCourse, chapters]);
 
   const courseTopics = React.useMemo(() => {
-    return courseChapters.length > 0 ? topics.filter(t => courseChapters.some(ch => ch.id === t.chapterId)) : [];
+    return courseChapters.length > 0 ? topics.filter((t) => courseChapters.some((ch) => ch.id === t.chapterId)) : [];
   }, [courseChapters, topics]);
-  
-  // Filter lessons by course topics
+
   const selectedCourseLessons = React.useMemo(() => {
-    return courseTopics.length > 0 ? lessons.filter(lesson => courseTopics.some(t => t.id === lesson.topicId)) : [];
+    return courseTopics.length > 0 ? lessons.filter((lesson) => courseTopics.some((t) => t.id === lesson.topicId)) : [];
   }, [courseTopics, lessons]);
 
   const assignableLessons = React.useMemo(
     () => selectedCourseLessons.filter((lesson) => !lesson.targetGroup || lesson.targetGroup === contentClass),
     [selectedCourseLessons, contentClass]
   );
-  const effectiveAssignLessonId = assignLessonId && assignableLessons.some(lesson => lesson.id === assignLessonId)
-    ? assignLessonId
-    : (assignableLessons[0]?.id ?? "");
+  const effectiveAssignLessonId =
+    assignLessonId && assignableLessons.some((lesson) => lesson.id === assignLessonId)
+      ? assignLessonId
+      : assignableLessons[0]?.id ?? "";
 
   const handleCreateAssignment = (e: FormEvent) => {
     e.preventDefault();
@@ -166,7 +195,6 @@ function TeacherDashboardContent() {
       points: Number(assignPoints),
       createdAt: Date.now(),
       instructions: assignInstructions,
-      // target_group is assigned by the server from the central class context / parent lesson
     };
 
     addAssignment(newAssignment);
@@ -202,7 +230,7 @@ function TeacherDashboardContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: tx.base, color: tx.primary }}>
+    <div className="min-h-screen flex flex-col bg-slate-100/60 dark:bg-slate-950 text-slate-900 dark:text-white antialiased transition-colors">
       {/* HEADER */}
       <TeacherHeader
         tab={activeTab}
@@ -238,7 +266,7 @@ function TeacherDashboardContent() {
       )}
 
       {/* MAIN CONTAINER */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {activeTab === "dashboard" && (
           <DashboardTab
             displayName={displayName}
@@ -286,7 +314,7 @@ function TeacherDashboardContent() {
       </main>
 
       {/* FOOTER */}
-      <footer className="py-6 mt-12 border-t text-center text-xs" style={{ borderColor: tx.borderS, color: tx.faint }}>
+      <footer className="py-8 mt-12 border-t border-slate-200/80 dark:border-slate-800/80 text-center text-xs text-slate-400 dark:text-slate-500">
         <p>© 2026 Math by Seng — Teacher Workspace Console</p>
       </footer>
 

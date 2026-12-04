@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { ArrowLeft, ChevronRight, Search, CheckCircle2, Lock, RefreshCw, Video } from "lucide-react";
+import { ArrowLeft, ChevronRight, Search, CheckCircle2, Lock, RefreshCw, Video, Radio, Clock } from "lucide-react";
 import { tx } from "../../lib/theme";
 import { toast } from "@/lib/swal";
 import { apiFetch } from "@/lib/api";
@@ -269,24 +269,24 @@ export function StudyTab({
       return {
         isLocked: true,
         reason: "teacher" as const,
-        message: `หน่วยการเรียน “${chapter.title}” ถูกล็อกโดยคุณครู 🔒`,
-        hint: "ครูล็อกหน่วยการเรียนนี้ไว้ 🔒",
+        message: `หน่วยการเรียน “${chapter.title}” ถูกล็อกโดยคุณครู`,
+        hint: "ครูล็อกหน่วยการเรียนนี้ไว้",
       };
     }
     if (topic?.isLocked === true) {
       return {
         isLocked: true,
         reason: "teacher" as const,
-        message: `หัวข้อ “${topic.title}” ถูกล็อกโดยคุณครู 🔒`,
-        hint: "ครูล็อกหัวข้อนี้ไว้ 🔒",
+        message: `หัวข้อ “${topic.title}” ถูกล็อกโดยคุณครู`,
+        hint: "ครูล็อกหัวข้อนี้ไว้",
       };
     }
     if (lesson?.isLocked === true) {
       return {
         isLocked: true,
         reason: "teacher" as const,
-        message: "บทเรียนนี้ถูกล็อกโดยคุณครู 🔒",
-        hint: "ครูล็อกบทเรียนนี้ไว้ 🔒",
+        message: "บทเรียนนี้ถูกล็อกโดยคุณครู",
+        hint: "ครูล็อกบทเรียนนี้ไว้",
       };
     }
 
@@ -296,7 +296,7 @@ export function StudyTab({
         return {
           isLocked: true,
           reason: "sequential" as const,
-          message: `บทเรียนนี้ถูกล็อก 🔒 ${seqMsg}`,
+          message: `บทเรียนนี้ถูกล็อก ${seqMsg}`,
           hint: seqMsg,
         };
       }
@@ -396,8 +396,8 @@ export function StudyTab({
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-black animate-pulse">
-                  <span className="h-2 w-2 rounded-full bg-red-500 animate-ping" />
-                  🔴 กำลังสอนสดอยู่ตอนนี้
+                  <Radio className="h-3.5 w-3.5" />
+                  กำลังสอนสดอยู่ตอนนี้
                 </span>
                 {activeLiveClass.host_name && (
                   <span className="text-xs text-slate-300">
@@ -506,12 +506,13 @@ export function StudyTab({
                   <div className="flex items-center gap-2">
                     {lc.is_active ? (
                       <span className="inline-flex items-center gap-1 text-[10px] font-black text-red-500 animate-pulse">
-                        <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-ping" />
-                        🔴 กำลังสอนสด
+                        <Radio className="h-3 w-3" />
+                        กำลังสอนสด
                       </span>
                     ) : (
-                      <span className="text-[10px] font-semibold text-slate-400">
-                        🕒 {lc.scheduled_at ? formatThaiShortDateTime(lc.scheduled_at) : "กำหนดการ"}
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400">
+                        <Clock className="h-3 w-3" />
+                        {lc.scheduled_at ? formatThaiShortDateTime(lc.scheduled_at) : "กำหนดการ"}
                       </span>
                     )}
                     <span className="text-[10px]" style={{ color: tx.muted }}>
@@ -565,7 +566,7 @@ export function StudyTab({
                     <button key={l.id}
                       onClick={() => {
                         if (lockInfo.isLocked) {
-                          toast.error(lockInfo.message || "บทเรียนนี้ถูกล็อก 🔒");
+                          toast.error(lockInfo.message || "บทเรียนนี้ถูกล็อก");
                           return;
                         }
                         setActiveLessonId(l.id);
@@ -586,7 +587,12 @@ export function StudyTab({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[11px] md:text-xs">{l.title}</span>
-                        {lockInfo.hint && <span className="mt-0.5 block text-[9px] font-medium leading-tight text-amber-600 dark:text-amber-400">{lockInfo.hint}</span>}
+                        {lockInfo.hint && (
+                          <span className="mt-0.5 flex items-center gap-1 text-[9px] font-medium leading-tight text-amber-600 dark:text-amber-400">
+                            <Lock className="h-2.5 w-2.5 shrink-0" />
+                            <span>{lockInfo.hint}</span>
+                          </span>
+                        )}
                       </span>
                     </button>
                   );
@@ -620,7 +626,7 @@ export function StudyTab({
                                     <button key={l.id}
                                       onClick={() => {
                                         if (lockInfo.isLocked) {
-                                          toast.error(lockInfo.message || "บทเรียนนี้ถูกล็อก 🔒");
+                                          toast.error(lockInfo.message || "บทเรียนนี้ถูกล็อก");
                                           return;
                                         }
                                         setActiveLessonId(l.id);
@@ -639,7 +645,12 @@ export function StudyTab({
                                       </span>
                                       <span className="min-w-0 flex-1">
                                         <span className="block truncate">{l.title}</span>
-                                        {lockInfo.hint && <span className="mt-0.5 block text-[9px] font-medium leading-tight text-amber-600 dark:text-amber-400">{lockInfo.hint}</span>}
+                                        {lockInfo.hint && (
+                          <span className="mt-0.5 flex items-center gap-1 text-[9px] font-medium leading-tight text-amber-600 dark:text-amber-400">
+                            <Lock className="h-2.5 w-2.5 shrink-0" />
+                            <span>{lockInfo.hint}</span>
+                          </span>
+                        )}
                                       </span>
                                     </button>
                                   );
@@ -684,7 +695,7 @@ export function StudyTab({
                 </div>
                 <div className="space-y-1">
                   <h3 className="text-lg md:text-xl font-bold" style={{ color: tx.primary }}>
-                    บทเรียนถูกล็อกอยู่ 🔒
+                    บทเรียนถูกล็อกอยู่
                   </h3>
                   <p className="text-xs max-w-md mx-auto" style={{ color: tx.muted }}>
                     บทเรียนในวิชานี้ถูกตั้งค่าล็อกไว้โดยคุณครูผู้สอน หรือจำเป็นต้องเรียนบทเรียนก่อนหน้าให้สำเร็จก่อน จึงจะสามารถเปิดดูเนื้อหาได้ครับ

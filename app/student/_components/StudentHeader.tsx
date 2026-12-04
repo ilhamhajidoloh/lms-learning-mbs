@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import type { useRouter } from "next/navigation";
 import {
-  Sparkles, Moon, Sun, Menu, X, LogOut, Video, BarChart2, BookOpen, Trophy,
+  Sparkles, Moon, Sun, Menu, X, LogOut, Video, BarChart2, BookOpen, Trophy, Radio,
 } from "lucide-react";
 import { tx } from "../../lib/theme";
 import { Avatar } from "../../components/Avatar";
@@ -98,7 +98,10 @@ export function StudentHeader({
                 size="sm"
                 className="ml-2"
               >
-                เข้าเรียนสด 🔴
+                <span className="inline-flex items-center gap-1.5">
+                  เข้าเรียนสด
+                  <Radio className="h-3.5 w-3.5 animate-pulse" />
+                </span>
               </JoinLiveClassButton>
             )}
           </nav>
@@ -166,7 +169,10 @@ export function StudentHeader({
                 size="md"
                 className="w-full"
               >
-                เข้าห้องเรียนสดตอนนี้ 🔴
+                <span className="inline-flex items-center gap-1.5">
+                  เข้าห้องเรียนสดตอนนี้
+                  <Radio className="h-3.5 w-3.5 animate-pulse" />
+                </span>
               </JoinLiveClassButton>
             </div>
           )}

@@ -1,18 +1,29 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Award, ChevronLeft, ChevronRight, Save } from "lucide-react";
+import { ArrowLeft, Award, ChevronLeft, ChevronRight, Save, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import LoadingScreen from "../../components/LoadingScreen";
 import { QuizReviewItem } from "../../student/_components/QuizReviewItem";
 import { useUser, type QuizQuestion } from "../../context/UserContext";
 import { calculateQuestionScore, type QuizAnswer } from "@/lib/quizScoring";
-import { tx } from "../../lib/theme";
 import { TeacherHeader } from "./TeacherHeader";
+import { toast } from "@/lib/swal";
 
 export function QuizReviewPage({ submissionId }: { submissionId: string }) {
   const router = useRouter();
-  const { role, isAuthenticated, loadingData, assignments, submissions, gradeSubmission, displayName, logout, darkMode, toggleDarkMode } = useUser();
+  const {
+    role,
+    isAuthenticated,
+    loadingData,
+    assignments,
+    submissions,
+    gradeSubmission,
+    displayName,
+    logout,
+    darkMode,
+    toggleDarkMode,
+  } = useUser();
   const [questionScoreOverrides, setQuestionScoreOverrides] = useState<Record<string, Record<number, number>>>({});
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
@@ -38,17 +49,22 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
       return calculateQuestionScore(question, answer).score;
     });
 
-    const savedScores = submission.questionScores && Array.isArray(submission.questionScores) && submission.questionScores.length === questions.length
-      ? submission.questionScores
-      : autoScores;
+    const savedScores =
+      submission.questionScores &&
+      Array.isArray(submission.questionScores) &&
+      submission.questionScores.length === questions.length
+        ? submission.questionScores
+        : autoScores;
     const overrides = questionScoreOverrides[submission.id] ?? {};
 
     return savedScores.map((score, index) => overrides[index] ?? score);
   }, [questionScoreOverrides, questions, submission]);
 
   const totalScore = useMemo(() => {
-    // If questionScores haven't been saved yet but submission.score exists, use that
-    if (submission && (!submission.questionScores || !Array.isArray(submission.questionScores) || submission.questionScores.length === 0)) {
+    if (
+      submission &&
+      (!submission.questionScores || !Array.isArray(submission.questionScores) || submission.questionScores.length === 0)
+    ) {
       if (submission.score !== undefined && submission.score !== null && Number.isFinite(submission.score)) {
         return submission.score;
       }
@@ -75,7 +91,10 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
     setIsSaving(true);
     const result = await gradeSubmission(submission.id, totalScore, questionScores);
     setIsSaving(false);
-    if (result.success) router.refresh();
+    if (result.success) {
+      toast.success("บันทึกคะแนนรวมเรียบร้อยแล้ว!");
+      router.refresh();
+    }
   };
 
   if (loadingData) return <LoadingScreen />;
@@ -83,10 +102,15 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
 
   if (!submission || !assignment || submission.type !== "quiz" || questions.length === 0) {
     return (
-      <main className="min-h-screen grid place-items-center px-4" style={{ backgroundColor: tx.base, color: tx.primary }}>
+      <main className="min-h-screen grid place-items-center px-4 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white">
         <div className="max-w-md text-center space-y-4">
           <h1 className="text-xl font-bold">ไม่พบแบบทดสอบที่ต้องการตรวจ</h1>
-          <button onClick={() => router.push("/teacher")} className="btn-primary px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer">กลับหน้าผู้สอน</button>
+          <button
+            onClick={() => router.push("/teacher")}
+            className="px-5 py-2.5 rounded-2xl bg-emerald-600 text-white text-sm font-bold cursor-pointer"
+          >
+            กลับหน้าผู้สอน
+          </button>
         </div>
       </main>
     );
@@ -100,7 +124,7 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
   const maximum = Number(question.points ?? 1);
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: tx.base, color: tx.primary }}>
+    <div className="min-h-screen flex flex-col bg-slate-100/60 dark:bg-slate-950 text-slate-900 dark:text-white">
       <TeacherHeader
         tab="courses"
         setTab={() => router.push("/teacher")}
@@ -114,100 +138,123 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
       />
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        {/* Top Breadcrumb & Score Overview */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div className="space-y-2">
-            <button onClick={() => router.back()} className="flex items-center gap-2 text-sm font-bold hover:text-indigo-500 transition-colors cursor-pointer">
-              <ArrowLeft className="h-4 w-4" /> กลับไปรายการส่งงาน
+          <div className="space-y-1.5">
+            <button
+              onClick={() => router.back()}
+              className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-emerald-600 transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>กลับไปหน้ารายการส่งงาน</span>
             </button>
             <div>
-              <p className="text-xs font-bold text-indigo-500 uppercase tracking-wide">ตรวจคำตอบรายข้อ</p>
-              <h1 className="text-2xl font-black mt-1">{assignment.title}</h1>
-              <p className="text-sm mt-1" style={{ color: tx.muted }}>นักเรียน: {submission.studentName}</p>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300">
+                ตรวจคำตอบรายข้อ
+              </span>
+              <h1 className="text-2xl font-black mt-1 text-slate-900 dark:text-white">
+                {assignment.title}
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                นักเรียน: <span className="font-bold text-slate-900 dark:text-white">{submission.studentName}</span>
+              </p>
             </div>
           </div>
 
-          <div className="rounded-2xl border px-5 py-3 text-right min-w-44" style={{ borderColor: tx.borderS, backgroundColor: tx.surface }}>
-            <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: tx.muted }}>คะแนนรวม</p>
-            <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">{totalScore.toFixed(2)} <span className="text-sm">/ {assignment.points}</span></p>
+          <div className="p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 text-right min-w-44 shadow-xs">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              คะแนนรวมปัจจุบัน
+            </p>
+            <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+              {totalScore.toFixed(2)}{" "}
+              <span className="text-xs font-normal text-slate-400">/ {assignment.points} คะแนน</span>
+            </p>
           </div>
         </div>
 
-        <div className="rounded-3xl border p-4 sm:p-6" style={{ borderColor: tx.borderS, backgroundColor: tx.surface }}>
-          <div className="flex items-center gap-2 mb-2">
-            <Award className="h-5 w-5 text-indigo-500" />
-            <h2 className="font-bold">กำหนดคะแนนแต่ละข้อ</h2>
+        {/* Stepper / Question Pagination */}
+        <div className="flex items-center justify-between p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">
+              ข้อที่ {questionIndex + 1} จาก {questions.length}
+            </span>
           </div>
-          <p className="text-xs" style={{ color: tx.muted }}>ปรับคะแนนในแต่ละข้อได้ตั้งแต่ 0 ถึงคะแนนเต็มของข้อนั้น ระบบจะรวมคะแนนให้โดยอัตโนมัติ</p>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCurrentQuestionIndex((index) => Math.max(0, index - 1))}
+              disabled={questionIndex === 0}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold disabled:opacity-30 cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" /> ก่อนหน้า
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentQuestionIndex((index) => Math.min(questions.length - 1, index + 1))}
+              disabled={questionIndex === questions.length - 1}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold disabled:opacity-30 cursor-pointer"
+            >
+              ถัดไป <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        <div className="space-y-4">
-          <div className="flex items-center justify-between rounded-2xl border px-4 py-3" style={{ borderColor: tx.borderS, backgroundColor: tx.surface }}>
-            <span className="text-sm font-black text-indigo-600 dark:text-indigo-400">ข้อที่ {questionIndex + 1} จาก {questions.length}</span>
+        {/* Question Review Display */}
+        <section
+          key={questionIndex}
+          className="p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs space-y-5"
+        >
+          <QuizReviewItem
+            question={question}
+            questionIndex={questionIndex}
+            studentAnswer={studentAnswer}
+            showCorrectAnswer={true}
+            showScore={true}
+            earnedPoints={questionScores[questionIndex]}
+            isTeacher={true}
+          />
+
+          {/* Teacher Score Adjustment Bar */}
+          <div className="flex items-center justify-between gap-4 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850">
+            <label htmlFor={`question-score-${questionIndex}`} className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              คะแนนสำหรับข้อที่ {questionIndex + 1} (เต็ม {maximum} คะแนน)
+            </label>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setCurrentQuestionIndex((index) => Math.max(0, index - 1))}
-                disabled={questionIndex === 0}
-                className="flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-30"
-                style={{ borderColor: tx.borderS, color: tx.secondary }}
-              >
-                <ChevronLeft className="h-4 w-4" /> ก่อนหน้า
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrentQuestionIndex((index) => Math.min(questions.length - 1, index + 1))}
-                disabled={questionIndex === questions.length - 1}
-                className="flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-30"
-                style={{ borderColor: tx.borderS, color: tx.secondary }}
-              >
-                ถัดไป <ChevronRight className="h-4 w-4" />
-              </button>
+              <input
+                id={`question-score-${questionIndex}`}
+                type="number"
+                min="0"
+                max={maximum}
+                step="0.01"
+                value={questionScores[questionIndex] ?? 0}
+                onChange={(event) => updateQuestionScore(questionIndex, event.target.value)}
+                className="w-24 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-right text-xs font-black focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <span className="text-xs font-semibold text-slate-500">คะแนน</span>
             </div>
           </div>
+        </section>
 
-          <section key={questionIndex} className="rounded-3xl border p-4 sm:p-5 space-y-4" style={{ borderColor: tx.borderS, backgroundColor: tx.surface }}>
-            <QuizReviewItem
-              question={question}
-              questionIndex={questionIndex}
-              studentAnswer={studentAnswer}
-              showCorrectAnswer={true}
-              showScore={true}
-              earnedPoints={questionScores[questionIndex]}
-              isTeacher={true}
-            />
-            <div className="flex items-center justify-between gap-4 rounded-xl border px-4 py-3" style={{ borderColor: tx.borderS, backgroundColor: tx.elevated }}>
-              <label htmlFor={`question-score-${questionIndex}`} className="text-sm font-bold">คะแนนข้อ {questionIndex + 1} <span style={{ color: tx.muted }}>(เต็ม {maximum})</span></label>
-              <div className="flex items-center gap-2">
-                <input
-                  id={`question-score-${questionIndex}`}
-                  type="number"
-                  min="0"
-                  max={maximum}
-                  step="0.01"
-                  value={questionScores[questionIndex] ?? 0}
-                  onChange={(event) => updateQuestionScore(questionIndex, event.target.value)}
-                  className="w-24 rounded-lg border bg-white dark:bg-slate-900 px-3 py-2 text-right text-sm font-black focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  style={{ borderColor: tx.borderS, color: tx.primary }}
-                />
-                <span className="text-xs" style={{ color: tx.muted }}>คะแนน</span>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <div className="sticky bottom-4 flex justify-end rounded-2xl border p-3 shadow-lg" style={{ borderColor: tx.borderS, backgroundColor: tx.elevated }}>
+        {/* Sticky Bottom Save Bar */}
+        <div className="sticky bottom-6 flex justify-end p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-xl">
           <button
             type="button"
             onClick={saveScores}
             disabled={isSaving || questionScores.length !== questions.length}
-            className="btn-primary flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
           >
-            <Save className="h-4 w-4" /> {isSaving ? "กำลังบันทึก..." : `บันทึกคะแนนรวม ${totalScore.toFixed(2)}/${assignment.points}`}
+            <Save className="h-4 w-4" />
+            <span>
+              {isSaving
+                ? "กำลังบันทึก..."
+                : `บันทึกคะแนนรวม (${totalScore.toFixed(2)} / ${assignment.points} คะแนน)`}
+            </span>
           </button>
         </div>
       </main>
 
-      <footer className="py-6 mt-12 border-t text-center text-xs" style={{ borderColor: tx.borderS, color: tx.faint }}>
+      <footer className="py-6 mt-12 border-t border-slate-200/60 dark:border-slate-800/60 text-center text-xs text-slate-400">
         <p>© 2026 Math by Seng — Teacher Workspace Console</p>
       </footer>
     </div>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
-  Play, Book, Clock, Trophy, ChevronRight, Search, Award, Video,
+  Play, Book, Clock, Trophy, ChevronRight, Search, Award, Video, Radio,
 } from "lucide-react";
 import { tx } from "../../lib/theme";
 import { useUser, type Course } from "../../context/UserContext";
@@ -121,8 +121,8 @@ export function DashboardTab({ displayName, enrolledCourses, setTab, setSelected
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-black animate-pulse">
-                  <span className="h-2 w-2 rounded-full bg-red-500 animate-ping" />
-                  🔴 กำลังสอนสดอยู่ตอนนี้
+                  <Radio className="h-3.5 w-3.5" />
+                  กำลังสอนสดอยู่ตอนนี้
                 </span>
                 <span className="text-xs text-indigo-300 font-extrabold">
                   {activeLiveClasses[0].course_title}
@@ -216,8 +216,9 @@ export function DashboardTab({ displayName, enrolledCourses, setTab, setSelected
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t" style={{ borderColor: tx.borderS }}>
-                  <span className="text-[11px]" style={{ color: tx.secondary }}>
-                    🕒 {lc.scheduled_at ? formatThaiShortDateTime(lc.scheduled_at) : "เร็วๆ นี้"}
+                  <span className="inline-flex items-center gap-1 text-[11px]" style={{ color: tx.secondary }}>
+                    <Clock className="h-3 w-3 shrink-0" />
+                    {lc.scheduled_at ? formatThaiShortDateTime(lc.scheduled_at) : "เร็วๆ นี้"}
                   </span>
                   <JoinLiveClassButton
                     liveClassId={lc.id}

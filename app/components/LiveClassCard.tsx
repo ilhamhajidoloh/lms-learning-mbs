@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Calendar, Clock, User, Users, Play, Power, Trash2 } from "lucide-react";
+import { Calendar, Clock, User, Users, Play, Power, Trash2, Radio } from "lucide-react";
 import { tx } from "../lib/theme";
 import { JoinLiveClassButton } from "./JoinLiveClassButton";
 import { formatThaiDateTime } from "../lib/date";
@@ -64,8 +64,8 @@ export function LiveClassCard({
         <div className="flex items-center justify-between gap-2">
           {liveClass.is_active ? (
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/30 text-red-500 text-xs font-black animate-pulse">
-              <span className="h-2 w-2 rounded-full bg-red-500 animate-ping" />
-              🔴 กำลังสอนสดอยู่ตอนนี้
+              <Radio className="h-3.5 w-3.5" />
+              กำลังสอนสดอยู่ตอนนี้
             </div>
           ) : (
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs font-semibold">

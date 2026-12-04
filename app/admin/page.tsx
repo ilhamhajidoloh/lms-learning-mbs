@@ -2,7 +2,14 @@
 
 import { useState, useEffect, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { BarChart3, Clock3, SlidersHorizontal, Users } from "lucide-react";
+import {
+  LayoutDashboard,
+  Clock,
+  Users,
+  Layers,
+  Sparkles,
+  ShieldCheck,
+} from "lucide-react";
 import { useUser, type AppUser, type Role } from "../context/UserContext";
 import { apiFetch } from "../../lib/api";
 import { toast, alert as swalAlert } from "../../lib/swal";
@@ -20,16 +27,30 @@ const EMPTY_FORM = { username: "", displayName: "", role: "student" as Role, stu
 type AdminTab = "overview" | "requests" | "users" | "levels";
 
 export default function AdminPage() {
-  const { role, isAuthenticated, displayName, logout, darkMode, toggleDarkMode, loadingData, courses, refreshData, levels, addLevel, deleteLevel, currentUserId } = useUser();
+  const {
+    role,
+    isAuthenticated,
+    displayName,
+    logout,
+    darkMode,
+    toggleDarkMode,
+    loadingData,
+    courses,
+    refreshData,
+    levels,
+    addLevel,
+    deleteLevel,
+    currentUserId,
+  } = useUser();
   const router = useRouter();
 
-  const [search,      setSearch]      = useState("");
-  const [roleFilter,  setRoleFilter]  = useState<"all" | Role>("all");
-  const [showForm,    setShowForm]    = useState(false);
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"all" | Role>("all");
+  const [showForm, setShowForm] = useState(false);
   const [editingUser, setEditingUser] = useState<AppUser | null>(null);
-  const [deleteId,    setDeleteId]    = useState<string | null>(null);
-  const [formData,    setFormData]    = useState(EMPTY_FORM);
-  const [formError,   setFormError]   = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const [dbUsers, setDbUsers] = useState<AppUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
@@ -73,7 +94,7 @@ export default function AdminPage() {
   if (!isAuthenticated || role !== "admin") return null;
 
   // ── Derived data ─────────────────────────────────────────────
-  const filtered = dbUsers.filter(u => {
+  const filtered = dbUsers.filter((u) => {
     const matchSearch =
       u.username.toLowerCase().includes(search.toLowerCase()) ||
       u.displayName.toLowerCase().includes(search.toLowerCase());
@@ -82,13 +103,13 @@ export default function AdminPage() {
   });
 
   const counts = {
-    total:   dbUsers.length,
-    admin:   dbUsers.filter(u => u.role === "admin").length,
-    teacher: dbUsers.filter(u => u.role === "teacher").length,
-    student: dbUsers.filter(u => u.role === "student").length,
+    total: dbUsers.length,
+    admin: dbUsers.filter((u) => u.role === "admin").length,
+    teacher: dbUsers.filter((u) => u.role === "teacher").length,
+    student: dbUsers.filter((u) => u.role === "student").length,
   };
 
-  const hasOtherAdmin = dbUsers.some(u => u.role === "admin" && u.id !== editingUser?.id);
+  const hasOtherAdmin = dbUsers.some((u) => u.role === "admin" && u.id !== editingUser?.id);
 
   // ── Form handlers ─────────────────────────────────────────────
   const openCreate = () => {
@@ -100,12 +121,22 @@ export default function AdminPage() {
 
   const openEdit = (user: AppUser) => {
     setEditingUser(user);
-    setFormData({ username: user.username, displayName: user.displayName, role: user.role, studentLevel: user.studentLevel || "" });
+    setFormData({
+      username: user.username,
+      displayName: user.displayName,
+      role: user.role,
+      studentLevel: user.studentLevel || "",
+    });
     setFormError(null);
     setShowForm(true);
   };
 
-  const closeForm = () => { setShowForm(false); setEditingUser(null); setFormData(EMPTY_FORM); setFormError(null); };
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingUser(null);
+    setFormData(EMPTY_FORM);
+    setFormError(null);
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -114,8 +145,11 @@ export default function AdminPage() {
       return;
     }
     if (!editingUser) {
-      const duplicate = dbUsers.find(u => u.username === formData.username.trim());
-      if (duplicate) { setFormError("Username นี้มีในระบบแล้ว"); return; }
+      const duplicate = dbUsers.find((u) => u.username === formData.username.trim());
+      if (duplicate) {
+        setFormError("Username นี้มีในระบบแล้ว");
+        return;
+      }
     }
 
     if (editingUser) {
@@ -137,21 +171,24 @@ export default function AdminPage() {
       fetchUsers();
     } else {
       // สร้าง user ใหม่จากแอดมิน
-      const { data, error } = await apiFetch<{ generatedPassword?: string; message?: string }>("/api/admin/users", {
-        method: "POST",
-        body: JSON.stringify({
-          username: formData.username.trim(),
-          displayName: formData.displayName.trim(),
-          role: formData.role,
-          studentLevel: formData.studentLevel,
-        }),
-      });
+      const { data, error } = await apiFetch<{ generatedPassword?: string; message?: string }>(
+        "/api/admin/users",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            username: formData.username.trim(),
+            displayName: formData.displayName.trim(),
+            role: formData.role,
+            studentLevel: formData.studentLevel,
+          }),
+        }
+      );
 
       if (error) {
         setFormError("สร้างผู้ใช้งานไม่สำเร็จ: " + error);
         return;
       }
-      
+
       if (data?.generatedPassword) {
         swalAlert.success(
           "สร้างผู้ใช้งานสำเร็จ",
@@ -187,7 +224,7 @@ export default function AdminPage() {
     const approved = action === "approve";
     const confirmed = await swalAlert.confirm(
       approved ? "อนุมัติคำขอสมัครสมาชิก" : "ปฏิเสธคำขอสมัครสมาชิก",
-      `${approved ? "อนุมัติ" : "ปฏิเสธ"} ${request.displayName} ให้สมัครเป็น${request.requestedRole === "teacher" ? "ครู" : "นักเรียน"}?`,
+      `${approved ? "อนุมัติ" : "ปฏิเสธ"} ${request.displayName} ให้สมัครเป็น${request.requestedRole === "teacher" ? "ครูผู้สอน" : "นักเรียน"}?`,
       approved ? "อนุมัติ" : "ปฏิเสธ"
     );
     if (!confirmed) return;
@@ -205,9 +242,30 @@ export default function AdminPage() {
     if (approved) void fetchUsers();
   };
 
-  return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: tx.base, color: tx.primary }}>
+  const tabs: {
+    id: AdminTab;
+    label: string;
+    icon: typeof LayoutDashboard;
+    count?: number;
+    badgeVariant?: "amber" | "default";
+  }[] = [
+    { id: "overview", label: "ภาพรวมระบบ", icon: LayoutDashboard },
+    {
+      id: "requests",
+      label: "คำขอสมัครสมาชิก",
+      icon: Clock,
+      count: signupRequests.length,
+      badgeVariant: "amber",
+    },
+    { id: "users", label: "จัดการผู้ใช้งาน", icon: Users, count: dbUsers.length },
+    { id: "levels", label: "ระดับชั้น & คอร์ส", icon: Layers, count: levels.length },
+  ];
 
+  return (
+    <div
+      className="min-h-screen flex flex-col transition-colors duration-200"
+      style={{ backgroundColor: tx.base, color: tx.primary }}
+    >
       {/* ── HEADER ──────────────────────────────────────────── */}
       <AdminHeader
         darkMode={darkMode}
@@ -217,34 +275,73 @@ export default function AdminPage() {
         logout={logout}
       />
 
-      {/* ── MAIN ────────────────────────────────────────────── */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="เมนูผู้ดูแลระบบ" role="tablist">
-          {[
-            { id: "overview", label: "ภาพรวม", icon: BarChart3 },
-            { id: "requests", label: "คำขอสมัคร", icon: Clock3 },
-            { id: "users", label: "ผู้ใช้งาน", icon: Users },
-            { id: "levels", label: "ระดับชั้น", icon: SlidersHorizontal },
-          ].map(({ id, label, icon: Icon }) => {
-            const selected = activeTab === id;
+      {/* ── MAIN CONTENT ────────────────────────────────────── */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        
+        {/* Modern Segmented Navigation Tabs */}
+        <div
+          className="p-1.5 rounded-3xl border shadow-sm flex items-center gap-1.5 overflow-x-auto scrollbar-none"
+          style={{
+            backgroundColor: tx.surface,
+            borderColor: tx.borderS,
+          }}
+          role="tablist"
+          aria-label="เมนูผู้ดูแลระบบ"
+        >
+          {tabs.map(({ id, label, icon: Icon, count, badgeVariant }) => {
+            const isSelected = activeTab === id;
+
             return (
               <button
                 key={id}
                 type="button"
                 role="tab"
-                aria-selected={selected}
-                onClick={() => setActiveTab(id as AdminTab)}
-                className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold transition-colors flex items-center gap-2 ${selected ? "bg-rose-500 text-white shadow-md" : "hover:bg-slate-500/10"}`}
-                style={selected ? undefined : { color: tx.secondary, border: `1px solid ${tx.borderS}` }}
+                aria-selected={isSelected}
+                onClick={() => setActiveTab(id)}
+                className={`flex-1 min-w-fit px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer ${
+                  isSelected
+                    ? "bg-rose-500 text-white shadow-md shadow-rose-500/20"
+                    : "hover:bg-slate-500/10"
+                }`}
+                style={
+                  isSelected
+                    ? undefined
+                    : {
+                        color: tx.secondary,
+                      }
+                }
               >
-                <Icon className="h-4 w-4" /> {label}
-                {id === "requests" && signupRequests.length > 0 && <span className={`rounded-full min-w-5 px-1.5 py-0.5 text-[10px] ${selected ? "bg-white/20" : "bg-amber-500 text-white"}`}>{signupRequests.length}</span>}
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{label}</span>
+
+                {typeof count === "number" && count > 0 && (
+                  <span
+                    className={`ml-1 px-2 py-0.5 rounded-full text-[10px] font-black transition-all ${
+                      isSelected
+                        ? "bg-white/20 text-white"
+                        : badgeVariant === "amber"
+                        ? "bg-amber-500 text-white animate-pulse"
+                        : "bg-slate-500/15 text-slate-700 dark:text-slate-300"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
               </button>
             );
           })}
-        </nav>
+        </div>
 
-        {activeTab === "overview" && <StatsOverview displayName={displayName} counts={counts} />}
+        {/* ── TAB PANELS ──────────────────────────────────────── */}
+        {activeTab === "overview" && (
+          <StatsOverview
+            displayName={displayName}
+            counts={counts}
+            pendingRequestsCount={signupRequests.length}
+            onNavigateTab={(tab) => setActiveTab(tab)}
+            onOpenCreateUser={openCreate}
+          />
+        )}
 
         {activeTab === "requests" && (
           <SignupRequestsPanel
@@ -253,8 +350,6 @@ export default function AdminPage() {
             onReview={handleReviewSignupRequest}
           />
         )}
-
-        {activeTab === "levels" && <CourseLevelsPanel courses={courses} levels={levels} addLevel={addLevel} deleteLevel={deleteLevel} refreshData={refreshData} />}
 
         {activeTab === "users" && (
           <UserTable
@@ -271,13 +366,38 @@ export default function AdminPage() {
             currentUserId={currentUserId}
           />
         )}
+
+        {activeTab === "levels" && (
+          <CourseLevelsPanel
+            courses={courses}
+            levels={levels}
+            addLevel={addLevel}
+            deleteLevel={deleteLevel}
+            refreshData={refreshData}
+          />
+        )}
       </main>
 
-      <footer className="py-6 mt-4 border-t text-center text-xs" style={{ borderColor: tx.borderS, color: tx.faint }}>
-        © 2026 Math by Seng — Admin Console
+      {/* ── FOOTER ──────────────────────────────────────────── */}
+      <footer
+        className="py-6 mt-8 border-t text-center text-xs"
+        style={{ borderColor: tx.borderS, color: tx.muted }}
+      >
+        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-rose-500" />
+            <span className="font-semibold" style={{ color: tx.primary }}>
+              Math by Seng LMS
+            </span>
+            <span>— Admin Management System</span>
+          </div>
+          <p className="text-[11px]" style={{ color: tx.faint }}>
+            © {new Date().getFullYear()} สงวนลิขสิทธิ์ทั้งหมด
+          </p>
+        </div>
       </footer>
 
-      {/* ── CREATE / EDIT MODAL ──────────────────────────────── */}
+      {/* ── CREATE / EDIT USER MODAL ────────────────────────── */}
       {showForm && (
         <UserFormModal
           editingUser={editingUser}
@@ -292,9 +412,9 @@ export default function AdminPage() {
         />
       )}
 
-      {/* ── DELETE CONFIRM MODAL ─────────────────────────────── */}
+      {/* ── DELETE CONFIRMATION MODAL ───────────────────────── */}
       {deleteId && (() => {
-        const target = dbUsers.find(u => u.id === deleteId);
+        const target = dbUsers.find((u) => u.id === deleteId);
         return (
           <DeleteConfirmModal
             target={target}

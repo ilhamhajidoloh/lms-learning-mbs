@@ -44,6 +44,7 @@ export function LessonBroadcastButton({ lessonId, lessonTitle, disabled = false 
         showCancelButton: true,
         confirmButtonText: "เปิดไลฟ์",
         cancelButtonText: "ยกเลิก",
+        confirmButtonColor: "#e11d48",
         preConfirm: (value) => {
           const id = getYouTubeVideoId(value);
           if (!id) Swal.showValidationMessage("กรุณาวางลิงก์ YouTube Live ที่ถูกต้อง");
@@ -85,13 +86,17 @@ export function LessonBroadcastButton({ lessonId, lessonTitle, disabled = false 
       onClick={changeStatus}
       disabled={disabled || saving}
       title={disabled ? "ต้องเผยแพร่บทเรียนก่อนจึงจะเปิดไลฟ์ได้" : undefined}
-      className={`p-1.5 rounded-lg border text-[10px] md:text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
         isLive
-          ? "border-red-500/40 bg-red-500 text-white"
-          : "border-red-500/30 bg-red-500/10 text-red-600 hover:bg-red-500/20 dark:text-red-400"
+          ? "border-rose-500 bg-rose-600 text-white shadow-sm shadow-rose-500/25"
+          : "border-rose-200 dark:border-rose-900/40 bg-rose-50/60 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100"
       }`}
     >
-      {isLive ? <Square className="h-3 w-3 md:h-3.5 md:w-3.5" /> : <Radio className="h-3 w-3 md:h-3.5 md:w-3.5" />}
+      {isLive ? (
+        <Square className="h-3 w-3 shrink-0" />
+      ) : (
+        <Radio className="h-3 w-3 shrink-0" />
+      )}
       <span className="hidden sm:inline">{isLive ? "ปิดไลฟ์" : "ไลฟ์บทนี้"}</span>
     </button>
   );

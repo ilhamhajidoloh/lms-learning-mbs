@@ -1,4 +1,5 @@
 import React from "react";
+import { ArrowRight, Check, Clock, Lightbulb, PenLine, X, Zap } from "lucide-react";
 import { tx } from "../../lib/theme";
 import type { QuizQuestion } from "../../context/UserContext";
 import { calculateQuestionScore, getQuestionCorrectIndices, getStudentSelectedIndices } from "@/lib/quizScoring";
@@ -81,24 +82,45 @@ export function QuizReviewItem({
                 ? "เติมคำ"
                 : qType === "matching"
                   ? "จับคู่"
-                  : "✍️ อัตนัย/บรรยาย"}
+                  : (
+                    <span className="inline-flex items-center gap-1">
+                      <PenLine className="h-3 w-3" />
+                      อัตนัย/บรรยาย
+                    </span>
+                  )}
           </span>
         </div>
         <div className="flex items-center gap-2">
           {showCorrectAnswer && isGraded && (
-            <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${
+            <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-md ${
               isCorrect
                 ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
                 : isPartial
                   ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
                   : "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400"
             }`}>
-              {isCorrect ? "✓ ถูกต้อง (เต็ม)" : isPartial ? "⚡ ได้คะแนนบางส่วน" : "✗ ไม่ถูกต้อง / 0 คะแนน"}
+              {isCorrect ? (
+                <>
+                  <Check className="h-3 w-3" />
+                  ถูกต้อง (เต็ม)
+                </>
+              ) : isPartial ? (
+                <>
+                  <Zap className="h-3 w-3" />
+                  ได้คะแนนบางส่วน
+                </>
+              ) : (
+                <>
+                  <X className="h-3 w-3" />
+                  ไม่ถูกต้อง / 0 คะแนน
+                </>
+              )}
             </span>
           )}
           {!isGraded && !isTeacher && (
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
-              ⏳ รอผู้สอนตรวจ
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+              <Clock className="h-3 w-3" />
+              รอผู้สอนตรวจ
             </span>
           )}
           {showScore && (
@@ -163,7 +185,11 @@ export function QuizReviewItem({
                   ? (pairCorrect ? "bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300" : "bg-rose-50/50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300")
                   : "bg-slate-50 dark:bg-slate-800/50"
               }`}>
-                <span>{i + 1}. {pair.left} ➔ {matchedRight ?? "ไม่ได้จับคู่"}</span>
+                <span className="inline-flex items-center gap-1.5 flex-wrap">
+                  {i + 1}. {pair.left}
+                  <ArrowRight className="h-3 w-3 shrink-0 text-slate-400" />
+                  {matchedRight ?? "ไม่ได้จับคู่"}
+                </span>
                 {showCorrectAnswer && !pairCorrect && <span className="text-[10px] opacity-75 font-semibold shrink-0">(เฉลย: {pair.right})</span>}
               </div>
             );
@@ -187,7 +213,10 @@ export function QuizReviewItem({
           className="p-3 rounded-xl border text-[11px] space-y-0.5"
           style={{ borderColor: tx.borderS, backgroundColor: tx.elevated }}
         >
-          <span className="font-bold text-indigo-500 block">💡 คำอธิบายเฉลย:</span>
+          <span className="font-bold text-indigo-500 flex items-center gap-1.5">
+            <Lightbulb className="h-3.5 w-3.5" />
+            คำอธิบายเฉลย:
+          </span>
           <p style={{ color: tx.secondary }}>{question.explanation}</p>
         </div>
       )}

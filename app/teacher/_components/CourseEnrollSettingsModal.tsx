@@ -1,8 +1,10 @@
-import React from "react";
-import { X, BookOpen } from "lucide-react";
-import { tx } from "../../lib/theme";
+"use client";
+
+import React, { useState } from "react";
+import { X, Shield, Lock, Eye, BookOpen, Layers, Check } from "lucide-react";
 import type { Course } from "../../context/UserContext";
 import { Portal } from "@/app/components/Portal";
+import { toast } from "@/lib/swal";
 
 interface CourseEnrollSettingsModalProps {
   selectedCourse: Course;
@@ -20,175 +22,231 @@ interface CourseEnrollSettingsModalProps {
 const QUIZ_REVIEW_OPTIONS: { value: "full" | "answers_only" | "none"; label: string; desc: string }[] = [
   { value: "full", label: "เปิดเฉลยเต็มรูปแบบ (Full Review)", desc: "นักเรียนเห็นคำตอบของตนเอง + เฉลยที่ถูกต้อง + คำอธิบาย" },
   { value: "answers_only", label: "แสดงเฉพาะคำตอบของนักเรียน", desc: "นักเรียนเห็นเฉพาะคำตอบที่ตนเองเลือก โดยไม่มีเฉลยหรือคำอธิบาย" },
-  { value: "none", label: "ปิดดูผล (ไม่แสดงอะไร)", desc: "นักเรียนไม่สามารถดูผลลัพธ์หรือเฉลยใดๆ ได้ (ปุ่ม 'ดูผลคะแนน & เฉลย' จะถูกซ่อน)" },
+  { value: "none", label: "ปิดการดูผล (Hidden)", desc: "นักเรียนไม่สามารถดูผลลัพธ์หรือเฉลยใดๆ ได้" },
 ];
 
-export function CourseEnrollSettingsModal({ selectedCourse, setShowEnrollSettingsModal, updateCourseSettings }: CourseEnrollSettingsModalProps) {
-  const currentMode = selectedCourse.quizReviewMode ?? "full";
+export function CourseEnrollSettingsModal({
+  selectedCourse,
+  setShowEnrollSettingsModal,
+  updateCourseSettings,
+}: CourseEnrollSettingsModalProps) {
+  const [isOpen, setIsOpen] = useState(!!selectedCourse.isOpen);
+  const [enrollCode, setEnrollCode] = useState(selectedCourse.enrollCode || "");
+  const [showScores, setShowScores] = useState(selectedCourse.showScores !== false);
+  const [sequentialLessons, setSequentialLessons] = useState(!!selectedCourse.sequentialLessons);
+  const [quizReviewMode, setQuizReviewMode] = useState<"full" | "answers_only" | "none">(
+    selectedCourse.quizReviewMode ?? "full"
+  );
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    setSaving(true);
+    const res = await updateCourseSettings(
+      selectedCourse.id,
+      isOpen,
+      isOpen ? null : enrollCode.trim() || null,
+      showScores,
+      sequentialLessons,
+      quizReviewMode
+    );
+    setSaving(false);
+    if (res.success) {
+      toast.success("บันทึกการตั้งค่าคอร์สเรียนเรียบร้อยแล้ว!");
+      setShowEnrollSettingsModal(false);
+    } else {
+      toast.error(res.error || "เกิดข้อผิดพลาดในการบันทึก");
+    }
+  };
 
   return (
     <Portal>
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/60 backdrop-blur-md animate-fadeIn">
-        <div className="w-full max-w-3xl rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden border" style={{ backgroundColor: tx.surface, borderColor: tx.borderS, color: tx.primary }}>
-        <div className="p-6 border-b flex justify-between items-center shrink-0" style={{ borderColor: tx.borderS, backgroundColor: tx.surface }}>
-          <h2 className="text-xl font-bold">การตั้งค่าสิทธิ์และการเรียนรู้ของคอร์ส</h2>
-          <button onClick={() => setShowEnrollSettingsModal(false)} className="btn-icon p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-700/40 transition-colors cursor-pointer">
-            <X className="h-5 w-5" style={{ color: tx.secondary }} />
-          </button>
-        </div>
-        <div className="p-6 overflow-y-auto flex-1 text-left space-y-6">
-          {/* Section 1: Enrollment */}
-          <div className="space-y-4 border-b pb-4" style={{ borderColor: tx.borderS }}>
-            <h3 className="font-extrabold text-sm text-indigo-600 dark:text-indigo-400">1. การเข้าเรียนและการลงทะเบียน</h3>
-            <div className="flex items-center justify-between">
-              <label className="text-[11px] font-bold uppercase tracking-wider" style={{ color: tx.muted }}>
-                เปิดลงทะเบียนเสรีโดยตรง (Open Enrollment)
-              </label>
-              <input
-                type="checkbox"
-                checked={!!selectedCourse.isOpen}
-                onChange={async (e) => {
-                  await updateCourseSettings(selectedCourse.id, e.target.checked, selectedCourse.enrollCode || null, selectedCourse.showScores, selectedCourse.sequentialLessons, currentMode);
-                }}
-                className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded cursor-pointer"
-              />
-            </div>
-
-            {!selectedCourse.isOpen && (
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider" style={{ color: tx.muted }}>
-                  รหัสลงทะเบียนเข้าเรียน (Enrollment Code)
-                </label>
-                <input
-                  type="text"
-                  defaultValue={selectedCourse.enrollCode || ""}
-                  placeholder="ตั้งค่ารหัสลงทะเบียน (เช่น COURSE101)..."
-                  onBlur={async (e) => {
-                    const val = e.target.value.trim();
-                    if (val !== (selectedCourse.enrollCode || "")) {
-                      await updateCourseSettings(selectedCourse.id, false, val || null, selectedCourse.showScores, selectedCourse.sequentialLessons, currentMode);
-                    }
-                  }}
-                  onKeyDown={async (e) => {
-                    if (e.key === "Enter") {
-                      const val = (e.target as HTMLInputElement).value.trim();
-                      await updateCourseSettings(selectedCourse.id, false, val || null, selectedCourse.showScores, selectedCourse.sequentialLessons, currentMode);
-                    }
-                  }}
-                  className="w-full px-3 py-2 text-xs rounded-xl border focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-transparent"
-                  style={{ borderColor: tx.borderS, color: tx.primary }}
-                />
-                <p className="text-[9px]" style={{ color: tx.faint }}>
-                  * กด Enter หรือคลิกนอกช่องเพื่อบันทึกรหัส (หากเว้นว่างไว้ วิชาจะเป็นแบบส่วนตัว)
+        <div className="w-full max-w-2xl rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white animate-scaleIn">
+          {/* Header */}
+          <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
+                <Shield className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-black">การตั้งค่าสิทธิ์และการเรียนรู้ของคอร์ส</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {selectedCourse.title}
                 </p>
               </div>
-            )}
+            </div>
+            <button
+              onClick={() => setShowEnrollSettingsModal(false)}
+              className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
 
-          {/* Section 2: Score & Progression */}
-          <div className="space-y-4 border-b pb-4" style={{ borderColor: tx.borderS }}>
-            <h3 className="font-extrabold text-sm text-indigo-600 dark:text-indigo-400">2. การแสดงผลคะแนนและการเรียนรู้</h3>
+          {/* Form Content */}
+          <div className="p-6 overflow-y-auto flex-1 text-left space-y-6">
+            {/* Section 1: Enrollment */}
+            <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850 space-y-4">
+              <h3 className="font-extrabold text-xs uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                1. การเข้าเรียนและการลงทะเบียน (Enrollment)
+              </h3>
 
-            <div className="flex items-center justify-between">
-              <div>
-                <label className="text-xs font-bold block" style={{ color: tx.primary }}>
-                  เปิดแสดงคะแนนให้นักเรียนเห็น (Show Scores to Students)
-                </label>
-                <p className="text-[10px]" style={{ color: tx.muted }}>
-                  หากปิด นักเรียนจะเห็นสถานะ &ldquo;ส่งแล้ว (รอประกาศคะแนน)&rdquo; โดยไม่แสดงตัวเลขคะแนน
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={selectedCourse.showScores !== false}
-                onChange={async (e) => {
-                  await updateCourseSettings(selectedCourse.id, !!selectedCourse.isOpen, selectedCourse.enrollCode || null, e.target.checked, selectedCourse.sequentialLessons, currentMode);
-                }}
-                className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded cursor-pointer shrink-0"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div>
-                <label className="text-xs font-bold block" style={{ color: tx.primary }}>
-                  บังคับเรียนตามลำดับ (Sequential Progression Lock)
-                </label>
-                <p className="text-[10px]" style={{ color: tx.muted }}>
-                  ล็อกบทเรียนถัดไป 🔒 นักเรียนจะเข้าเรียนได้ต่อเมื่อทำการบ้าน/ควิซในบทเรียนก่อนหน้าสำเร็จแล้วเท่านั้น
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={!!selectedCourse.sequentialLessons}
-                onChange={async (e) => {
-                  await updateCourseSettings(selectedCourse.id, !!selectedCourse.isOpen, selectedCourse.enrollCode || null, selectedCourse.showScores, e.target.checked, currentMode);
-                }}
-                className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded cursor-pointer shrink-0"
-              />
-            </div>
-          </div>
-
-          {/* Section 3: Quiz Review Mode */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-purple-500" />
-              <h3 className="font-extrabold text-sm text-purple-600 dark:text-purple-400">3. การแสดงผลเฉลย Quiz หลังส่ง</h3>
-            </div>
-            <p className="text-[10px]" style={{ color: tx.muted }}>
-              กำหนดว่านักเรียนจะเห็นอะไรได้บ้างหลังจากส่งข้อสอบ Quiz เรียบร้อยแล้ว
-            </p>
-            <div className="space-y-2">
-              {QUIZ_REVIEW_OPTIONS.map((opt) => (
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    เปิดลงทะเบียนเสรีโดยตรง (Open Enrollment)
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    นักเรียนสามารถกดเข้าเรียนวิชานี้ได้ทันทีโดยไม่ต้องใส่รหัส
+                  </p>
+                </div>
                 <button
-                  key={opt.value}
-                  onClick={async () => {
-                    if (opt.value !== currentMode) {
-                      await updateCourseSettings(selectedCourse.id, !!selectedCourse.isOpen, selectedCourse.enrollCode || null, selectedCourse.showScores, selectedCourse.sequentialLessons, opt.value);
-                    }
-                  }}
-                  className={`w-full text-left p-3.5 rounded-xl border transition-all active:scale-[0.99] cursor-pointer ${
-                    currentMode === opt.value
-                      ? "border-purple-500 bg-purple-500/10 dark:bg-purple-950/30"
-                      : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                  type="button"
+                  onClick={() => setIsOpen(!isOpen)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+                    isOpen ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
                   }`}
-                  style={currentMode !== opt.value ? { borderColor: tx.borderS } : {}}
                 >
-                  <div className="flex items-start gap-2.5">
-                    <span className={`mt-0.5 h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-                      currentMode === opt.value ? "border-purple-500 bg-purple-500" : "border-slate-300 dark:border-slate-600"
-                    }`}>
-                      {currentMode === opt.value && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                      )}
-                    </span>
-                    <div>
-                      <p className={`text-xs font-bold ${currentMode === opt.value ? "text-purple-600 dark:text-purple-400" : ""}`} style={currentMode === opt.value ? {} : { color: tx.primary }}>
-                        {opt.label}
-                      </p>
-                      <p className="text-[10px] mt-0.5" style={{ color: tx.muted }}>{opt.desc}</p>
-                    </div>
-                  </div>
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                      isOpen ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
                 </button>
-              ))}
+              </div>
+
+              {!isOpen && (
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5 animate-fadeIn">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    รหัสลงทะเบียนเข้าเรียน (Enrollment Code)
+                  </label>
+                  <input
+                    type="text"
+                    value={enrollCode}
+                    onChange={(e) => setEnrollCode(e.target.value)}
+                    placeholder="เช่น MATH101 หรือปล่อยว่างเพื่อให้เฉพาะครูดึงเข้า"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold font-mono uppercase"
+                  />
+                  <p className="text-[10px] text-slate-400">
+                    * หากเว้นว่างไว้ วิชาจะเป็นแบบส่วนตัว (ครูต้องเป็นผู้เพิ่มนักเรียนด้วยตนเองเท่านั้น)
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Section 2: Score & Progression */}
+            <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850 space-y-4">
+              <h3 className="font-extrabold text-xs uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                2. การแสดงผลคะแนนและการเรียนรู้ (Progression & Scores)
+              </h3>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    เปิดแสดงคะแนนให้นักเรียนเห็น (Show Scores)
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    หากปิด นักเรียนจะเห็นสถานะ &ldquo;ส่งแล้ว (รอประกาศคะแนน)&rdquo;
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowScores(!showScores)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+                    showScores ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                      showScores ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-3">
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    บังคับเรียนตามลำดับบทเรียน (Sequential Lessons)
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    นักเรียนต้องเรียนบทก่อนหน้าให้เสร็จก่อนจึงจะปลดล็อคบทถัดไปได้
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSequentialLessons(!sequentialLessons)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+                    sequentialLessons ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                      sequentialLessons ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            {/* Section 3: Quiz Review Mode */}
+            <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850 space-y-3">
+              <h3 className="font-extrabold text-xs uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                3. นโยบายการเฉลยแบบทดสอบ (Quiz Review Policy)
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                ตั้งค่าเริ่มต้นสำหรับทุกแบบทดสอบในคอร์สนี้ (สามารถตั้งค่ารายควิซแยกได้)
+              </p>
+
+              <div className="space-y-2">
+                {QUIZ_REVIEW_OPTIONS.map((opt) => (
+                  <label
+                    key={opt.value}
+                    className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                      quizReviewMode === opt.value
+                        ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-950 dark:text-emerald-200"
+                        : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="courseQuizReviewMode"
+                      value={opt.value}
+                      checked={quizReviewMode === opt.value}
+                      onChange={() => setQuizReviewMode(opt.value)}
+                      className="mt-0.5 text-emerald-600"
+                    />
+                    <div>
+                      <p className="text-xs font-bold">{opt.label}</p>
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500">{opt.desc}</p>
+                    </div>
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-500/20 text-[11px] text-indigo-700 dark:text-indigo-300 space-y-1.5 leading-relaxed">
-            <p className="font-bold">💡 โหมดการลงทะเบียนเรียน:</p>
-            <ul className="list-disc list-inside space-y-1">
-              <li><strong>Open:</strong> นักเรียนสามารถลงเรียนได้ทันทีด้วยตนเอง</li>
-              <li><strong>Code:</strong> นักเรียนลงเรียนโดยกรอกรหัสจากครูผู้สอน</li>
-              <li><strong>Private:</strong> ซ่อนไม่ให้เห็น ค้นหาไม่ได้ ครูเพิ่มให้รายบุคคลเท่านั้น</li>
-            </ul>
+          {/* Footer */}
+          <div className="p-6 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 shrink-0 bg-slate-50/70 dark:bg-slate-850">
+            <button
+              type="button"
+              onClick={() => setShowEnrollSettingsModal(false)}
+              className="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              ยกเลิก
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+            >
+              <Check className="h-4 w-4" />
+              <span>{saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่า"}</span>
+            </button>
           </div>
-        </div>
-        <div className="p-6 border-t flex justify-end gap-3 shrink-0" style={{ borderColor: tx.borderS, backgroundColor: tx.elevated }}>
-          <button onClick={() => setShowEnrollSettingsModal(false)} className="btn-primary px-6 py-2.5 rounded-xl text-sm shadow-md cursor-pointer">
-            เสร็จสิ้น
-          </button>
         </div>
       </div>
-    </div>
     </Portal>
   );
 }

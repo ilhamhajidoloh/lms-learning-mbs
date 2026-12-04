@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Video, Loader2 } from "lucide-react";
+import { Video, Loader2, Radio } from "lucide-react";
 import { generateJitsiUrl } from "@/lib/jitsi";
 import { apiFetch } from "@/lib/api";
 
@@ -72,7 +72,12 @@ export function JoinLiveClassButton({
       ) : (
         <Video className={size === "lg" ? "h-5 w-5" : "h-4 w-4"} />
       )}
-      {children || (isActive ? "เข้าห้องเรียนทันที 🔴" : "เข้าสู่ห้องเรียน")}
+      {children || (isActive ? (
+        <span className="inline-flex items-center gap-1.5">
+          เข้าห้องเรียนทันที
+          <Radio className="h-3.5 w-3.5 animate-pulse" />
+        </span>
+      ) : "เข้าสู่ห้องเรียน")}
     </button>
   );
 }

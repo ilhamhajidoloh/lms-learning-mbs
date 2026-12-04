@@ -182,6 +182,7 @@ export async function migrateDatabase() {
       id          TEXT        PRIMARY KEY,
       course_id   TEXT        NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
       title       TEXT        NOT NULL,
+      target_group TEXT,
       sort_order  INT         NOT NULL DEFAULT 0,
       created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
       updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -193,6 +194,7 @@ export async function migrateDatabase() {
       id          TEXT        PRIMARY KEY,
       chapter_id  TEXT        NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
       title       TEXT        NOT NULL,
+      target_group TEXT,
       sort_order  INT         NOT NULL DEFAULT 0,
       created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
       updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -412,6 +414,8 @@ export async function migrateDatabase() {
     }
   }
 
+  await pool.query(`ALTER TABLE chapters ADD COLUMN IF NOT EXISTS target_group TEXT`);
+  await pool.query(`ALTER TABLE topics ADD COLUMN IF NOT EXISTS target_group TEXT`);
   await pool.query(`ALTER TABLE chapters ADD COLUMN IF NOT EXISTS is_published BOOLEAN NOT NULL DEFAULT TRUE`);
   await pool.query(`ALTER TABLE topics ADD COLUMN IF NOT EXISTS is_published BOOLEAN NOT NULL DEFAULT TRUE`);
   await pool.query(`ALTER TABLE chapters ADD COLUMN IF NOT EXISTS is_locked BOOLEAN NOT NULL DEFAULT FALSE`);

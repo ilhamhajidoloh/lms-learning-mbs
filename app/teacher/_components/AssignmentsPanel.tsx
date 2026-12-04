@@ -1,9 +1,35 @@
+"use client";
+
 import React, { useMemo, useState } from "react";
-import { Plus, ArrowLeft, Users, Eye, EyeOff, BookOpen, Clock, PencilLine, Undo2, RotateCcw, Settings, X, Lock, Unlock, Check, Save, Copy, Trash2 } from "lucide-react";
+import {
+  Plus,
+  ArrowLeft,
+  Users,
+  Eye,
+  EyeOff,
+  BookOpen,
+  Clock,
+  PencilLine,
+  Undo2,
+  RotateCcw,
+  Settings,
+  X,
+  Lock,
+  Unlock,
+  Check,
+  Save,
+  Copy,
+  Trash2,
+  HelpCircle,
+  FileText,
+  Award,
+  ChevronRight,
+  TrendingUp,
+  Sliders,
+  Calendar,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
-import { tx, card } from "../../lib/theme";
 import { useUser, type Assignment, type StudentSubmission } from "../../context/UserContext";
-import { EmptyState } from "../../components/EmptyState";
 import Swal from "sweetalert2";
 import { toast } from "@/lib/swal";
 import { formatThaiDate, formatThaiDateTime, isoToDateInput, isoToLocalInput } from "../../lib/date";
@@ -37,7 +63,9 @@ function AssignmentControlModal({ assignment: a, onClose }: AssignmentControlMod
   const { updateAssignmentSettings, toggleAssignmentOpen, updateAssignmentAdvancedSettings } = useUser();
   const [isOpenState, setIsOpenState] = useState(a ? a.isOpen !== false : true);
   const [showScores, setShowScores] = useState(a ? a.showScores !== false : true);
-  const [quizReviewMode, setQuizReviewMode] = useState<"full" | "answers_only" | "none">(a ? (a.quizReviewMode ?? "full") : "full");
+  const [quizReviewMode, setQuizReviewMode] = useState<"full" | "answers_only" | "none">(
+    a ? (a.quizReviewMode ?? "full") : "full"
+  );
   const [openAtInput, setOpenAtInput] = useState(a ? isoToLocalInput(a.openAt) : "");
   const [closeAtInput, setCloseAtInput] = useState(a ? isoToLocalInput(a.closeAt) || dueDateToClosingTime(a.dueDate) : "");
   const [attemptInput, setAttemptInput] = useState(a && a.quizAttemptLimit ? String(a.quizAttemptLimit) : "");
@@ -47,10 +75,10 @@ function AssignmentControlModal({ assignment: a, onClose }: AssignmentControlMod
 
   if (!a) return null;
 
-  const QUIZ_REVIEW_OPTIONS: { value: "full" | "answers_only" | "none"; label: string }[] = [
-    { value: "full", label: "เฉลยเต็มรูปแบบ (ดูเฉลย + คำอธิบาย)" },
-    { value: "answers_only", label: "เฉพาะคำตอบของนักเรียน (ไม่เฉลย)" },
-    { value: "none", label: "ปิด (ไม่แสดงอะไร)" },
+  const QUIZ_REVIEW_OPTIONS: { value: "full" | "answers_only" | "none"; label: string; desc: string }[] = [
+    { value: "full", label: "เฉลยเต็มรูปแบบ", desc: "นักเรียนเห็นคำตอบของตนเอง + เฉลยที่ถูกต้อง + คำอธิบาย" },
+    { value: "answers_only", label: "เฉพาะคำตอบนักเรียน", desc: "แสดงเฉพาะคำตอบที่ตนเองเลือก โดยไม่เฉลยคำตอบที่ถูก" },
+    { value: "none", label: "ปิดการดูผล", desc: "ไม่แสดงคำตอบหรือเฉลยใดๆ ทั้งสิ้น" },
   ];
 
   const handleSaveAll = async () => {
@@ -59,7 +87,6 @@ function AssignmentControlModal({ assignment: a, onClose }: AssignmentControlMod
       await updateAssignmentSettings(a.id, showScores, quizReviewMode);
       await toggleAssignmentOpen(a.id, isOpenState);
       await updateAssignmentAdvancedSettings(a.id, {
-        // Keep the legacy date-only deadline aligned with the actual closing time.
         dueDate: closeAtInput ? closeAtInput.slice(0, 10) : undefined,
         allowEditSubmission: allowEdit,
         allowCancelSubmission: allowCancel,
@@ -67,15 +94,7 @@ function AssignmentControlModal({ assignment: a, onClose }: AssignmentControlMod
         openAt: openAtInput ? new Date(openAtInput).toISOString() : "",
         closeAt: closeAtInput ? new Date(closeAtInput).toISOString() : "",
       });
-      await Swal.fire({
-        icon: "success",
-        title: "บันทึกการตั้งค่าแล้ว",
-        text: `อัปเดตการตั้งค่าสำหรับ "${a.title}" เรียบร้อย`,
-        timer: 1500,
-        showConfirmButton: false,
-        background: card.style.background ? String(card.style.background) : undefined,
-        color: tx.primary,
-      });
+      toast.success(`อัปเดตการตั้งค่าสำหรับ "${a.title}" เรียบร้อยแล้ว`);
       onClose();
     } catch {
       toast.error("เกิดข้อผิดพลาดในการบันทึกการตั้งค่า");
@@ -87,205 +106,240 @@ function AssignmentControlModal({ assignment: a, onClose }: AssignmentControlMod
   return (
     <Portal>
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/60 backdrop-blur-md animate-fadeIn">
-        <div className="w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-scaleIn overflow-y-auto max-h-[90vh] text-left border" style={{ backgroundColor: tx.surface, borderColor: tx.borderS, color: tx.primary }}>
-        {/* Modal Header */}
-        <div className="flex justify-between items-center border-b pb-3" style={{ borderColor: tx.borderS }}>
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500 shrink-0">
-              <Settings className="h-5 w-5" />
-            </div>
-            <div>
-              <h4 className="font-bold text-base line-clamp-1">{a.title}</h4>
-              <p className="text-[11px]" style={{ color: tx.muted }}>ตั้งค่าการเปิด/ปิด สิทธิ์นักเรียน และการแสดงผลคะแนน</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors text-slate-400 cursor-pointer">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        {/* Section 1: Submission availability */}
-        <div className="p-4 rounded-2xl border space-y-3" style={{ borderColor: tx.borderS, backgroundColor: tx.elevated }}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              {isOpenState ? <Unlock className="h-4 w-4 text-emerald-500" /> : <Lock className="h-4 w-4 text-rose-500" />}
+        <div className="w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-scaleIn overflow-y-auto max-h-[90vh] text-left border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+          {/* Modal Header */}
+          <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+                <Settings className="h-5 w-5" />
+              </div>
               <div>
-                <p className="text-xs font-bold" style={{ color: tx.primary }}>เปิดให้นักเรียนทำ/ส่งงาน</p>
-                <p className="text-[10px]" style={{ color: tx.muted }}>หากปิด นักเรียนจะไม่สามารถส่งงานหรือทำควิซได้</p>
+                <h4 className="font-extrabold text-base line-clamp-1">{a.title}</h4>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  ตั้งค่าการเปิด/ปิด สิทธิ์นักเรียน และการแสดงผลคะแนน
+                </p>
               </div>
             </div>
             <button
-              type="button"
-              onClick={() => setIsOpenState(!isOpenState)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${isOpenState ? 'bg-emerald-500' : 'bg-slate-400 dark:bg-slate-600'}`}
+              onClick={onClose}
+              className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 cursor-pointer"
             >
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${isOpenState ? 'translate-x-6' : 'translate-x-1'}`} />
+              <X className="h-5 w-5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t pt-3" style={{ borderColor: tx.borderS }}>
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold flex items-center gap-1" style={{ color: tx.secondary }}>
-                <Clock className="h-3 w-3 text-indigo-500" /> เริ่มรับส่งงาน
-              </label>
-              <input
-                type="datetime-local"
-                value={openAtInput}
-                onChange={(e) => setOpenAtInput(e.target.value)}
-                className="w-full px-3 py-1.5 rounded-xl border text-[11px] bg-transparent font-mono"
-                style={{ borderColor: tx.border, color: tx.primary }}
-              />
+          {/* Section 1: Submission availability */}
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {isOpenState ? <Unlock className="h-4 w-4 text-emerald-500" /> : <Lock className="h-4 w-4 text-rose-500" />}
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">เปิดให้นักเรียนทำ/ส่งงาน</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                    หากปิด นักเรียนจะไม่สามารถส่งงานหรือทำควิซได้
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsOpenState(!isOpenState)}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+                  isOpenState ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                    isOpenState ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
             </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold flex items-center gap-1" style={{ color: tx.secondary }}>
-                <Clock className="h-3 w-3 text-rose-500" /> สิ้นสุดการรับส่งงาน
-              </label>
-              <input
-                type="datetime-local"
-                value={closeAtInput}
-                onChange={(e) => setCloseAtInput(e.target.value)}
-                className="w-full px-3 py-1.5 rounded-xl border text-[11px] bg-transparent font-mono"
-                style={{ borderColor: tx.border, color: tx.primary }}
-              />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-200 dark:border-slate-800 pt-3">
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold flex items-center gap-1 text-slate-600 dark:text-slate-400">
+                  <Clock className="h-3 w-3 text-emerald-500" /> เริ่มรับส่งงาน
+                </label>
+                <input
+                  type="datetime-local"
+                  value={openAtInput}
+                  onChange={(e) => setOpenAtInput(e.target.value)}
+                  className="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-[11px] bg-white dark:bg-slate-900 font-mono"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold flex items-center gap-1 text-slate-600 dark:text-slate-400">
+                  <Clock className="h-3 w-3 text-rose-500" /> สิ้นสุดการรับส่งงาน
+                </label>
+                <input
+                  type="datetime-local"
+                  value={closeAtInput}
+                  onChange={(e) => setCloseAtInput(e.target.value)}
+                  className="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-[11px] bg-white dark:bg-slate-900 font-mono"
+                />
+              </div>
             </div>
           </div>
 
-          <p className="border-t pt-3 text-[10px]" style={{ borderColor: tx.borderS, color: tx.muted }}>
-            หากกำหนด “สิ้นสุดการรับส่งงาน” ระบบจะใช้เวลานี้เป็นทั้งกำหนดส่งและเวลาปิดรับงาน
-          </p>
-        </div>
-
-        {/* Section 2: Show Scores & Review Mode */}
-        <div className="p-4 rounded-2xl border space-y-3" style={{ borderColor: tx.borderS, backgroundColor: tx.elevated }}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Eye className="h-4 w-4 text-emerald-500" />
-              <div>
-                <p className="text-xs font-bold" style={{ color: tx.primary }}>แสดงคะแนนให้นักเรียนเห็น</p>
-                <p className="text-[10px]" style={{ color: tx.muted }}>เปิดเมื่อตรวจเสร็จ หรือปิดไว้ระหว่างตรวจงาน</p>
+          {/* Section 2: Score Display & Quiz Review */}
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {showScores ? <Eye className="h-4 w-4 text-emerald-500" /> : <EyeOff className="h-4 w-4 text-slate-400" />}
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">แสดงคะแนนให้นักเรียนเห็น</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                    หากปิด นักเรียนจะเห็นสถานะ &ldquo;ส่งแล้ว (รอประกาศผล)&rdquo;
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowScores(!showScores)}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+                  showScores ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                    showScores ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowScores(!showScores)}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${showScores ? 'bg-emerald-500' : 'bg-slate-400 dark:bg-slate-600'}`}
-            >
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${showScores ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
-          </div>
 
-          {a.type === 'quiz' && (
-            <div className="space-y-2 border-t pt-3" style={{ borderColor: tx.borderS }}>
-              <div className="flex items-center gap-1.5">
-                <BookOpen className="h-4 w-4 text-purple-500" />
-                <span className="text-xs font-bold" style={{ color: tx.primary }}>การแสดงเฉลย Quiz หลังส่ง</span>
-              </div>
-              <div className="grid grid-cols-1 gap-2">
-                {QUIZ_REVIEW_OPTIONS.map((opt) => {
-                  const isActive = quizReviewMode === opt.value;
-                  return (
-                    <button
+            {a.type === "quiz" && (
+              <div className="border-t border-slate-200 dark:border-slate-800 pt-3 space-y-2">
+                <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 block">
+                  โหมดเฉลยแบบทดสอบ (Quiz Review Mode)
+                </label>
+                <div className="space-y-1.5">
+                  {QUIZ_REVIEW_OPTIONS.map((opt) => (
+                    <label
                       key={opt.value}
-                      type="button"
-                      onClick={() => setQuizReviewMode(opt.value)}
-                      className={`px-3 py-2 rounded-xl text-xs font-bold text-left transition-all cursor-pointer border flex items-center justify-between ${
-                        isActive
-                          ? 'bg-purple-500/10 border-purple-500 text-purple-600 dark:text-purple-300'
-                          : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                      className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all ${
+                        quizReviewMode === opt.value
+                          ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-900 dark:text-emerald-200"
+                          : "border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
                       }`}
                     >
-                      <span>{opt.label}</span>
-                      {isActive && <Check className="h-4 w-4 text-purple-500" />}
-                    </button>
-                  );
-                })}
+                      <input
+                        type="radio"
+                        name="quizReviewMode"
+                        value={opt.value}
+                        checked={quizReviewMode === opt.value}
+                        onChange={() => setQuizReviewMode(opt.value)}
+                        className="mt-0.5 text-emerald-600"
+                      />
+                      <div>
+                        <p className="text-xs font-bold">{opt.label}</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400">{opt.desc}</p>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Section 3: File Submission Rules OR Quiz Attempt Limits */}
+          {a.type === "file" && (
+            <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <PencilLine className="h-4 w-4 text-indigo-500" />
+                  <div>
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">อนุญาตให้แก้ไขไฟล์ที่ส่งแล้ว</p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                      นักเรียนสามารถอัปโหลดไฟล์ใหม่มาส่งแทนไฟล์เดิมได้
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAllowEdit(!allowEdit)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+                    allowEdit ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                      allowEdit ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-3">
+                <div className="flex items-center gap-2">
+                  <Undo2 className="h-4 w-4 text-rose-500" />
+                  <div>
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">อนุญาตให้ยกเลิก/ลบการส่งไฟล์</p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                      นักเรียนสามารถกดลบไฟล์เดิมออกเพื่อส่งใหม่ได้
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAllowCancel(!allowCancel)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+                    allowCancel ? "bg-rose-500" : "bg-slate-300 dark:bg-slate-700"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                      allowCancel ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
               </div>
             </div>
           )}
-        </div>
 
-        {/* Section 3: File Submission Toggles OR Quiz Attempt Limits */}
-        {a.type === 'file' && (
-          <div className="p-4 rounded-2xl border space-y-3" style={{ borderColor: tx.borderS, backgroundColor: tx.elevated }}>
-            <div className="flex items-center justify-between">
+          {a.type === "quiz" && (
+            <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <PencilLine className="h-4 w-4 text-indigo-500" />
+                <RotateCcw className="h-4 w-4 text-purple-500" />
                 <div>
-                  <p className="text-xs font-bold" style={{ color: tx.primary }}>อนุญาตให้แก้ไขไฟล์ที่ส่งแล้ว</p>
-                  <p className="text-[10px]" style={{ color: tx.muted }}>นักเรียนสามารถอัปโหลดไฟล์ใหม่มาส่งแทนไฟล์เดิมได้</p>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">จำนวนครั้งที่ทำควิซได้</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                    ระบุตัวเลข (เช่น 1, 2, 3) หรือเว้นว่างเพื่อทำได้ไม่จำกัด
+                  </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setAllowEdit(!allowEdit)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${allowEdit ? 'bg-indigo-500' : 'bg-slate-400 dark:bg-slate-600'}`}
-              >
-                <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${allowEdit ? 'translate-x-6' : 'translate-x-1'}`} />
-              </button>
+              <input
+                type="number"
+                min={1}
+                value={attemptInput}
+                onChange={(e) => setAttemptInput(e.target.value)}
+                placeholder="ไม่จำกัด"
+                className="w-24 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold bg-white dark:bg-slate-900 text-right font-mono"
+              />
             </div>
+          )}
 
-            <div className="flex items-center justify-between border-t pt-3" style={{ borderColor: tx.borderS }}>
-              <div className="flex items-center gap-2">
-                <Undo2 className="h-4 w-4 text-rose-500" />
-                <div>
-                  <p className="text-xs font-bold" style={{ color: tx.primary }}>อนุญาตให้ยกเลิก/ลบการส่งไฟล์</p>
-                  <p className="text-[10px]" style={{ color: tx.muted }}>นักเรียนสามารถกดลบไฟล์เดิมออกเพื่อส่งใหม่ได้</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAllowCancel(!allowCancel)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${allowCancel ? 'bg-rose-500' : 'bg-slate-400 dark:bg-slate-600'}`}
-              >
-                <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${allowCancel ? 'translate-x-6' : 'translate-x-1'}`} />
-              </button>
-            </div>
+          {/* Modal Actions */}
+          <div className="flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              ยกเลิก
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveAll}
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+            >
+              <Save className="h-4 w-4" />
+              <span>{saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่า"}</span>
+            </button>
           </div>
-        )}
-
-        {a.type === 'quiz' && (
-          <div className="p-4 rounded-2xl border flex items-center justify-between gap-3" style={{ borderColor: tx.borderS, backgroundColor: tx.elevated }}>
-            <div className="flex items-center gap-2">
-              <RotateCcw className="h-4 w-4 text-purple-500" />
-              <div>
-                <p className="text-xs font-bold" style={{ color: tx.primary }}>จำนวนครั้งที่ทำควิซได้</p>
-                <p className="text-[10px]" style={{ color: tx.muted }}>ระบุจำนวนครั้ง (เช่น 1, 2, 3) หรือเว้นว่างเพื่อทำได้ไม่จำกัด</p>
-              </div>
-            </div>
-            <input
-              type="number"
-              min={1}
-              value={attemptInput}
-              onChange={(e) => setAttemptInput(e.target.value)}
-              placeholder="ไม่จำกัด"
-              className="w-24 px-3 py-1.5 rounded-xl border text-xs font-bold bg-transparent text-right font-mono"
-              style={{ borderColor: tx.border, color: tx.primary }}
-            />
-          </div>
-        )}
-
-        {/* Modal Actions */}
-        <div className="flex justify-end gap-2 border-t pt-3" style={{ borderColor: tx.borderS }}>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl border text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-            style={{ borderColor: tx.borderS, color: tx.secondary }}
-          >
-            ยกเลิก
-          </button>
-          <button
-            type="button"
-            onClick={handleSaveAll}
-            disabled={saving}
-            className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-          >
-            <Save className="h-4 w-4" />
-            <span>{saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่า"}</span>
-          </button>
         </div>
       </div>
-    </div>
     </Portal>
   );
 }
@@ -323,21 +377,20 @@ export function AssignmentsPanel({
     });
   };
 
-  // Keep the lesson selector in the work tab identical to this course's lesson tree.
-  // The old selector received every lesson in the system, including lessons from other courses.
   const courseLessons = useMemo(() => {
     const courseChapterIds = new Set(
       chapters.filter((chapter) => chapter.courseId === courseId).map((chapter) => chapter.id)
     );
     const courseTopics = topics.filter((topic) => courseChapterIds.has(topic.chapterId));
 
-    // Only shared lessons or lessons of the selected class can parent an assignment/quiz created here.
     return courseTopics.flatMap((topic) =>
-      lessons.filter((lesson) => lesson.topicId === topic.id && (!lesson.targetGroup || selectedClass === "all" || lesson.targetGroup === selectedClass))
+      lessons.filter(
+        (lesson) => lesson.topicId === topic.id && (!lesson.targetGroup || selectedClass === "all" || lesson.targetGroup === selectedClass)
+      )
     );
   }, [chapters, courseId, lessons, topics, selectedClass]);
 
-  const groupedAssignments = React.useMemo(() => {
+  const groupedAssignments = useMemo(() => {
     const map = new Map<string, Assignment[]>();
     const unassigned: Assignment[] = [];
 
@@ -393,7 +446,7 @@ export function AssignmentsPanel({
     }
 
     return groups;
-  }, [courseAssignments, lessons, topics, chapters]);
+  }, [courseAssignments, courseLessons, topics, chapters]);
 
   const handleGradeFileSubmission = async (subId: string, currentScore: number | undefined | null, maxPoints: number) => {
     const { value: inputScore } = await Swal.fire({
@@ -521,38 +574,47 @@ export function AssignmentsPanel({
 
   return (
     <div className="space-y-6">
+      {/* Action Header */}
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
-        <h3 className="text-lg font-bold">งานที่มอบหมายทั้งหมดในวิชานี้</h3>
+        <div>
+          <h3 className="text-lg font-black tracking-tight text-slate-900 dark:text-white">
+            งานและแบบทดสอบทั้งหมดในวิชานี้
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            สร้างการบ้านส่งไฟล์ (PDF/รูปภาพ) หรือชุดแบบทดสอบอัตโนมัติ (Quiz)
+          </p>
+        </div>
+
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={() => setShowForm(true)}
             disabled={readOnly}
-            title={readOnly ? "เลือกชั้นเรียนก่อนจึงจะเพิ่มหรือแก้ไขเนื้อหาได้" : undefined}
-            className="flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 font-bold hover:bg-slate-100 dark:hover:bg-slate-750 transition-all cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
-            style={{ color: tx.primary }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Plus className="h-4 w-4 text-indigo-500" /> สร้างงานส่งไฟล์ (File)
+            <Plus className="h-4 w-4 text-emerald-500" />
+            <span>สร้างงานส่งไฟล์</span>
           </button>
           <button
             type="button"
             onClick={() => setIsCreatingQuiz(true)}
             disabled={readOnly}
-            title={readOnly ? "เลือกชั้นเรียนก่อนจึงจะเพิ่มหรือแก้ไขเนื้อหาได้" : undefined}
-            className="btn-primary flex items-center gap-1.5 text-xs px-4 py-2 rounded-xl shadow-md cursor-pointer transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Plus className="h-4 w-4" /> สร้างแบบทดสอบ (Quiz Editor)
+            <Plus className="h-4 w-4" />
+            <span>สร้างแบบทดสอบ (Quiz)</span>
           </button>
         </div>
       </div>
 
-      {/* Assignments List */}
+      {/* Submissions Detail View */}
       {viewingAssignmentId ? (
         (() => {
-          const activeAssignment = assignments.find(a => a.id === viewingAssignmentId)!;
-          const activeSubmissions = submissions.filter(s => s.assignmentId === viewingAssignmentId);
+          const activeAssignment = assignments.find((a) => a.id === viewingAssignmentId);
+          if (!activeAssignment) return null;
 
-          const enrolledInCourse = enrollments.filter(e => e.courseId === activeAssignment.courseId);
+          const activeSubmissions = submissions.filter((s) => s.assignmentId === viewingAssignmentId);
+          const enrolledInCourse = enrollments.filter((e) => e.courseId === activeAssignment.courseId);
 
           const latestSubmissionsByStudent = new Map<string, StudentSubmission>();
           activeSubmissions.forEach((s) => {
@@ -566,12 +628,13 @@ export function AssignmentsPanel({
           const totalCourseStudents = Math.max(enrolledInCourse.length, uniqueSubmittingStudentsCount, 1);
           const submissionRate = Math.min(100, Math.round((uniqueSubmittingStudentsCount / totalCourseStudents) * 100));
 
-          const scoredSubs = Array.from(latestSubmissionsByStudent.values()).filter(s => Number.isFinite(Number(s.score)));
-          const classAverage = scoredSubs.length > 0
-            ? (scoredSubs.reduce((acc, curr) => acc + Number(curr.score), 0) / scoredSubs.length).toFixed(1)
-            : null;
+          const scoredSubs = Array.from(latestSubmissionsByStudent.values()).filter((s) => Number.isFinite(Number(s.score)));
+          const classAverage =
+            scoredSubs.length > 0
+              ? (scoredSubs.reduce((acc, curr) => acc + Number(curr.score), 0) / scoredSubs.length).toFixed(1)
+              : null;
 
-          const submissionRows = Array.from(latestSubmissionsByStudent.values()).map(submission => ({
+          const submissionRows = Array.from(latestSubmissionsByStudent.values()).map((submission) => ({
             id: submission.studentId,
             name: submission.studentName,
             submission,
@@ -579,218 +642,197 @@ export function AssignmentsPanel({
 
           return (
             <div className="space-y-6 text-left animate-fadeIn">
-              <button onClick={() => setViewingAssignmentId(null)} className="flex items-center gap-2 text-xs font-bold hover:text-indigo-500 transition-all duration-200 active:scale-95">
-                <ArrowLeft className="h-4 w-4" /> กลับรายการงานทั้งหมด
+              <button
+                onClick={() => setViewingAssignmentId(null)}
+                className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-emerald-600 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>กลับหน้ารายการงานทั้งหมด</span>
               </button>
 
-              <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-b pb-4" style={{ borderColor: tx.borderS }}>
-                <div>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                    activeAssignment.type === 'file' ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/50' : 'bg-purple-100 text-purple-700 dark:bg-purple-950/50'
-                  }`}>
-                    {activeAssignment.type === 'file' ? 'ส่งไฟล์' : 'Quiz'}
-                  </span>
-                  <h3 className="text-xl font-bold mt-1">{activeAssignment.title}</h3>
-                  <p className="text-xs mt-1" style={{ color: tx.muted }}>
-                    คะแนนเต็ม {activeAssignment.points} คะแนน · กำหนดส่ง {activeAssignment.closeAt ? formatThaiDateTime(activeAssignment.closeAt) : formatThaiDate(activeAssignment.dueDate)}
+              {/* Assignment Summary Card */}
+              <div className="p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        activeAssignment.type === "file"
+                          ? "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
+                          : "bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
+                      }`}
+                    >
+                      {activeAssignment.type === "file" ? "ส่งไฟล์การบ้าน" : "แบบทดสอบ Quiz"}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-400">
+                      คะแนนเต็ม {activeAssignment.points} คะแนน
+                    </span>
+                  </div>
+                  <h3 className="text-xl font-black text-slate-900 dark:text-white">
+                    {activeAssignment.title}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    กำหนดส่ง: {activeAssignment.closeAt ? formatThaiDateTime(activeAssignment.closeAt) : formatThaiDate(activeAssignment.dueDate)}
                   </p>
                 </div>
-                <div hidden={readOnly || !activeAssignment.targetGroup} className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (activeAssignment.type === "quiz") {
-                        setEditingQuiz(activeAssignment);
-                      } else {
-                        setEditingAssignment(activeAssignment);
-                      }
-                    }}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 font-bold text-xs border border-amber-200 dark:border-amber-800/50 shadow-xs transition-all cursor-pointer active:scale-95"
-                  >
-                    <PencilLine className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                    <span>{activeAssignment.type === "quiz" ? "แก้ไขควิซ (Quiz Editor)" : "แก้ไขงาน"}</span>
-                  </button>
-                  {activeAssignment.type === "quiz" && (
+
+                {!readOnly && (
+                  <div className="flex items-center gap-2 flex-wrap">
                     <button
                       type="button"
-                      onClick={() => startCopyQuiz(activeAssignment)}
-                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-50 dark:bg-purple-950/50 hover:bg-purple-100 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-bold text-xs border border-purple-200 dark:border-purple-800/50 shadow-xs transition-all cursor-pointer active:scale-95"
+                      onClick={() => {
+                        if (activeAssignment.type === "quiz") {
+                          setEditingQuiz(activeAssignment);
+                        } else {
+                          setEditingAssignment(activeAssignment);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 transition-all cursor-pointer"
                     >
-                      <Copy className="h-4 w-4" />
-                      <span>คัดลอก Quiz</span>
+                      <PencilLine className="h-4 w-4 text-emerald-500" />
+                      <span>{activeAssignment.type === "quiz" ? "แก้ไขควิซ" : "แก้ไขงาน"}</span>
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteAssignment(activeAssignment)}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-bold text-xs border border-rose-200 dark:border-rose-800/50 shadow-xs transition-all cursor-pointer active:scale-95"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    <span>ลบ{activeAssignment.type === "quiz" ? "ควิซ" : "งาน"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setManagingAssignment(activeAssignment)}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 font-bold text-xs border border-indigo-200 dark:border-indigo-800/50 shadow-xs transition-all cursor-pointer active:scale-95"
-                  >
-                    <Settings className="h-4 w-4 text-indigo-500" />
-                    <span>ตั้งค่า & ควบคุมงาน</span>
-                  </button>
-                </div>
+
+                    {activeAssignment.type === "quiz" && (
+                      <button
+                        type="button"
+                        onClick={() => startCopyQuiz(activeAssignment)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-purple-200 dark:border-purple-900/40 bg-purple-50/50 dark:bg-purple-950/30 text-xs font-bold text-purple-600 dark:text-purple-300 hover:bg-purple-100 transition-all cursor-pointer"
+                      >
+                        <Copy className="h-4 w-4" />
+                        <span>คัดลอก Quiz</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setManagingAssignment(activeAssignment)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 transition-all cursor-pointer"
+                    >
+                      <Settings className="h-4 w-4 text-indigo-500" />
+                      <span>ตั้งค่า</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAssignment(activeAssignment)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/30 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-all cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span>ลบ</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
+              {/* Stats Bar */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-4 rounded-2xl border text-center" style={card.style}>
-                  <p className="text-xs font-bold uppercase tracking-wider" style={{ color: tx.muted }}>ส่งแล้ว / ทั้งหมด</p>
-                  <p className="text-2xl font-black text-indigo-500 mt-1">{uniqueSubmittingStudentsCount} / {totalCourseStudents} คน</p>
-                </div>
-                <div className="p-4 rounded-2xl border text-center" style={card.style}>
-                  <p className="text-xs font-bold uppercase tracking-wider" style={{ color: tx.muted }}>อัตราการส่งงาน</p>
-                  <p className="text-2xl font-black text-emerald-500 mt-1">{submissionRate}%</p>
-                </div>
-                <div className="p-4 rounded-2xl border text-center" style={card.style}>
-                  <p className="text-xs font-bold uppercase tracking-wider" style={{ color: tx.muted }}>
-                    {activeAssignment.type === 'file' ? 'ประเภทการส่ง' : 'คะแนนเฉลี่ย'}
+                <div className="p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 text-center">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    ส่งงานแล้ว / ทั้งหมด
                   </p>
-                  <p className="text-2xl font-black text-purple-500 mt-1">
-                    {activeAssignment.type === 'file' ? 'ไฟล์ PDF / รูปภาพ' : (classAverage !== null ? `${classAverage} / ${activeAssignment.points}` : '-')}
+                  <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+                    {uniqueSubmittingStudentsCount} / {totalCourseStudents} คน
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 text-center">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    อัตราการส่งงาน
+                  </p>
+                  <p className="text-2xl font-black text-emerald-500 mt-1">
+                    {submissionRate}%
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 text-center">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    คะแนนเฉลี่ยทั้งห้อง
+                  </p>
+                  <p className="text-2xl font-black text-indigo-500 mt-1">
+                    {classAverage !== null ? `${classAverage} / ${activeAssignment.points}` : "รอตรวจ"}
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-3xl p-6 shadow-sm border space-y-4" style={card.style}>
-                <h4 className="font-bold text-base">บันทึกการส่งงานของนักเรียน</h4>
+              {/* Submissions Table */}
+              <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
+                <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                    รายชื่อนักเรียนที่ส่งงาน ({submissionRows.length} คน)
+                  </h4>
+                </div>
+
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs sm:text-sm text-left">
+                  <table className="w-full text-xs text-left">
                     <thead>
-                      <tr className="border-b" style={{ borderColor: tx.borderS }}>
-                        <th className="pb-2 font-bold" style={{ color: tx.muted }}>นักเรียน</th>
-                        <th className="pb-2 font-bold" style={{ color: tx.muted }}>วันที่ส่ง</th>
-                        <th className="pb-2 font-bold" style={{ color: tx.muted }}>สถานะ</th>
-                        <th className="pb-2 font-bold" style={{ color: tx.muted }}>ผลงาน / คะแนน</th>
+                      <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-500">
+                        <th className="py-3 px-5 font-bold">นักเรียน</th>
+                        <th className="py-3 px-4 font-bold">เวลาส่งงาน</th>
+                        <th className="py-3 px-4 font-bold">สถานะคะแนน</th>
+                        <th className="py-3 px-5 font-bold text-right">การจัดการ</th>
                       </tr>
                     </thead>
-                    <tbody>
-                      {submissionRows.length > 0 ? (
-                        submissionRows.map((student) => {
-                          const sub = student.submission;
-                          return (
-                            <tr key={student.id} className="border-b last:border-b-0" style={{ borderColor: tx.borderS }}>
-                              <td className="py-3">
-                                <p className="font-bold">{student.name}</p>
-                                <p className="text-[10px]" style={{ color: tx.faint }}>รหัส: {student.id}</p>
-                              </td>
-                              <td className="py-3">
-                                {formatThaiDateTime(sub.submittedAt)}
-                              </td>
-                              <td className="py-3">
-                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                  sub.score === null && sub.previousScore !== undefined && sub.previousScore !== null
-                                    ? "bg-amber-100 text-amber-700 dark:bg-amber-950/50"
-                                    : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50"
-                                }`}>
-                                  {sub.score === null && sub.previousScore !== undefined && sub.previousScore !== null
-                                    ? "ส่งแก้ไขใหม่"
-                                    : "ส่งแล้ว"}
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {submissionRows.map(({ id, name, submission }) => {
+                        const hasScore = Number.isFinite(Number(submission.score));
+
+                        return (
+                          <tr key={submission.id} className="hover:bg-slate-50 dark:hover:bg-slate-850/50 transition-colors">
+                            <td className="py-3.5 px-5">
+                              <p className="font-extrabold text-slate-900 dark:text-white">{name}</p>
+                              <p className="text-[10px] text-slate-400 font-mono">ID: {id}</p>
+                            </td>
+                            <td className="py-3.5 px-4 text-slate-500 font-medium">
+                              {formatThaiDateTime(submission.submittedAt)}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              {hasScore ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                  {Number(submission.score).toFixed(2)} / {activeAssignment.points} คะแนน
                                 </span>
-                              </td>
-                              <td className="py-3 font-semibold">
-                                {sub.type === "file" ? (
-                                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                                     <div className="flex items-center gap-1.5">
-                                       <span className="text-xs line-clamp-1 max-w-[140px] font-mono" style={{ color: tx.muted }}>{sub.fileName}</span>
-                                       <button type="button" onClick={() => Swal.fire({ icon: "info", title: "จำลองการเปิดไฟล์", text: sub.fileName, confirmButtonText: "ตกลง" })} className="text-[10px] text-indigo-500 hover:underline cursor-pointer">เปิดดูไฟล์</button>
-                                     </div>
-                                     <div className="flex items-center gap-1.5 flex-wrap">
-                                       {sub.score !== undefined && sub.score !== null ? (
-                                         <>
-                                           <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
-                                             {sub.score.toFixed(2)} / {activeAssignment.points} คะแนน
-                                           </span>
-                                           <button
-                                             type="button"
-                                             onClick={() => handleGradeFileSubmission(sub.id, sub.score, activeAssignment.points)}
-                                             className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow cursor-pointer"
-                                           >
-                                             แก้ไขคะแนน
-                                           </button>
-                                           <button
-                                             type="button"
-                                             onClick={() => handleResetScore(sub.id, student.name)}
-                                             className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-600 dark:text-rose-400 hover:bg-rose-500/30 cursor-pointer"
-                                           >
-                                             ยกเลิกคะแนน
-                                           </button>
-                                         </>
-                                       ) : (
-                                         <>
-                                           <div className="flex flex-col text-left">
-                                             <span className="text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">
-                                               {sub.previousScore !== undefined && sub.previousScore !== null ? "รอตรวจคะแนนใหม่" : "รอตรวจคะแนน"}
-                                             </span>
-                                             {sub.previousScore !== undefined && sub.previousScore !== null && (
-                                               <span className="text-[9px] text-slate-500 dark:text-slate-400 font-normal">
-                                                 คะแนนเดิมก่อนแก้ไข: <strong>{sub.previousScore}</strong>/{activeAssignment.points}
-                                               </span>
-                                             )}
-                                           </div>
-                                           <button
-                                             type="button"
-                                             onClick={() => handleGradeFileSubmission(sub.id, sub.previousScore ?? sub.score, activeAssignment.points)}
-                                             className="px-2.5 py-1 rounded text-[10px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow cursor-pointer"
-                                           >
-                                             ⭐ ให้คะแนน
-                                           </button>
-                                         </>
-                                       )}
-                                     </div>
-                                   </div>
-                                ) : (
-                                   <div className="flex items-center gap-2.5 flex-wrap">
-                                     {sub.questionScores && Array.isArray(sub.questionScores) && sub.questionScores.length > 0 ? (
-                                       <>
-                                         <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-400 font-bold text-xs">
-                                           {(sub.score ?? 0).toFixed(2)} / {activeAssignment.points} คะแนน
-                                         </span>
-                                         <button
-                                           type="button"
-                                           onClick={() => router.push(`/teacher/review/${sub.id}`)}
-                                           className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 font-bold text-xs border border-indigo-200 dark:border-indigo-800/40 cursor-pointer transition-all active:scale-95 shadow-sm"
-                                           title="คลิกเพื่อแก้ไขคะแนนรายข้อ"
-                                         >
-                                           ✏️ แก้ไขคะแนน
-                                         </button>
-                                       </>
-                                     ) : (
-                                       <>
-                                         <span className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 text-amber-700 dark:text-amber-400 font-bold text-xs">
-                                           รอตรวจคะแนน
-                                         </span>
-                                         <button
-                                           type="button"
-                                           onClick={() => router.push(`/teacher/review/${sub.id}`)}
-                                           className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs cursor-pointer transition-all active:scale-95 shadow-sm"
-                                           title="คลิกเพื่อเปิดหน้าตรวจคำตอบและให้คะแนนรายข้อ"
-                                         >
-                                           ⭐ ตรวจคำตอบรายข้อ
-                                         </button>
-                                       </>
-                                     )}
-                                   </div>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })
-                      ) : (
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                                  รอตรวจให้คะแนน
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-5 text-right space-x-2">
+                              {activeAssignment.type === "quiz" ? (
+                                <button
+                                  type="button"
+                                  onClick={() => router.push(`/teacher/review/${submission.id}`)}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer"
+                                >
+                                  ตรวจคำตอบรายข้อ
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleGradeFileSubmission(submission.id, submission.score, activeAssignment.points)}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer"
+                                >
+                                  {hasScore ? "แก้ไขคะแนน" : "ให้คะแนน"}
+                                </button>
+                              )}
+
+                              {hasScore && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleResetScore(submission.id, name)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors cursor-pointer"
+                                  title="รีเซ็ตคะแนน"
+                                >
+                                  รีเซ็ต
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {submissionRows.length === 0 && (
                         <tr>
-                          <td colSpan={4}>
-                            <EmptyState
-                              illustration="file"
-                              variant="compact"
-                              accent="slate"
-                              title="ยังไม่มีการส่งงานสำหรับรายการนี้"
-                            />
+                          <td colSpan={4} className="py-8 text-center text-xs text-slate-400">
+                            ยังไม่มีนักเรียนส่งงานชิ้นนี้
                           </td>
                         </tr>
                       )}
@@ -802,167 +844,127 @@ export function AssignmentsPanel({
           );
         })()
       ) : (
-        courseAssignments.length === 0 ? (
-          <EmptyState
-            illustration="file"
-            variant="hero"
-            accent="indigo"
-            title="ยังไม่มีงานหรือควิซการทดสอบ"
-            description="คุณครูสามารถกดสร้างงานใหม่ เพื่อมอบหมายโจทย์ต่างๆ หรือทำชุดคำถามให้เรียนรู้ได้"
-          />
-        ) : (
-          <div className="space-y-6">
-            {groupedAssignments.map((group, gIdx) => (
-              <div key={group.lessonId || `unassigned-${gIdx}`} className="space-y-3">
-                {/* Lesson Header */}
-                <div className="flex items-center gap-2 border-b pb-2 text-left" style={{ borderColor: tx.borderS }}>
-                  <BookOpen className="h-4 w-4 text-indigo-500 shrink-0" />
-                  <div className="truncate">
-                    <h4 className="font-extrabold text-xs sm:text-sm text-indigo-600 dark:text-indigo-400 truncate">
-                      {group.lessonTitle}
-                    </h4>
-                    {group.chapterTopicBreadcrumb && (
-                      <p className="text-[10px] truncate" style={{ color: tx.muted }}>
-                        {group.chapterTopicBreadcrumb}
-                      </p>
-                    )}
-                  </div>
-                  <span className="ml-auto text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 shrink-0" style={{ color: tx.muted }}>
-                    {group.items.length} รายการ
-                  </span>
+        /* Assignments by Group List */
+        <div className="space-y-6">
+          {groupedAssignments.length === 0 ? (
+            <div className="p-12 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-center space-y-3">
+              <div className="h-12 w-12 mx-auto rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+                <FileText className="h-6 w-6" />
+              </div>
+              <div className="max-w-md mx-auto space-y-1">
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                  ยังไม่มีงานมอบหมายหรือแบบทดสอบในวิชานี้
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  เลือกปุ่มด้านบนเพื่อสร้างงานส่งไฟล์ หรือสร้างแบบทดสอบคำนวณคะแนนอัตโนมัติ
+                </p>
+              </div>
+            </div>
+          ) : (
+            groupedAssignments.map((group, idx) => (
+              <div key={idx} className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="h-2 w-2 rounded-full bg-emerald-500" />
+                  <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                    {group.lessonTitle}
+                  </h4>
+                  {group.chapterTopicBreadcrumb && (
+                    <span className="text-[11px] text-slate-400">
+                      ({group.chapterTopicBreadcrumb})
+                    </span>
+                  )}
                 </div>
 
-                {/* Cards for this lesson */}
-                <div className="grid grid-cols-1 gap-4">
-                  {group.items.map((a) => (
-                    <div key={a.id} className="rounded-2xl p-5 shadow-sm border text-left space-y-3" style={card.style}>
-                      {/* Card Header */}
-                      <div className="flex justify-between items-start gap-4">
-                        <div className="space-y-1.5 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            {!a.targetGroup && selectedClass !== "all" && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300">เนื้อหาร่วม</span>}
-                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                              a.type === 'file'
-                                ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
-                                : 'bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300'
-                            }`}>
-                              {a.type === 'file' ? 'ส่งไฟล์' : 'Quiz แบบทดสอบ'}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {group.items.map((assignment) => {
+                    const isQuiz = assignment.type === "quiz";
+                    const isClosed = assignment.closeAt && new Date(assignment.closeAt).getTime() < Date.now();
+                    const subCount = submissions.filter((s) => s.assignmentId === assignment.id).length;
+
+                    return (
+                      <div
+                        key={assignment.id}
+                        className="p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                isQuiz
+                                  ? "bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
+                                  : "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
+                              }`}
+                            >
+                              {isQuiz ? "Quiz" : "ส่งไฟล์"}
                             </span>
-                            <span className="text-[10px]" style={{ color: tx.faint }}>
-                              สร้างเมื่อ {formatThaiDate(a.createdAt)}
+                            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                              {assignment.points} คะแนน
                             </span>
                           </div>
-                          <h4 className="font-bold text-sm sm:text-base">{a.title}</h4>
-                          {a.type === 'file' ? (
-                            <p className="text-xs line-clamp-2" style={{ color: tx.muted }}><strong>คำสั่ง:</strong> {a.instructions}</p>
-                          ) : (
-                            <p className="text-xs" style={{ color: tx.muted }}>
-                              <strong>ข้อสอบ:</strong> {a.questions?.length} ข้อ · <strong>เวลาทำ:</strong> {a.timeLimit} นาที
-                            </p>
-                          )}
+
+                          <h4 className="font-extrabold text-base text-slate-900 dark:text-white line-clamp-2">
+                            {assignment.title}
+                          </h4>
+
+                          <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 text-slate-400" />
+                            <span>
+                              กำหนดส่ง: {assignment.closeAt ? formatThaiDateTime(assignment.closeAt) : formatThaiDate(assignment.dueDate)}
+                            </span>
+                          </p>
                         </div>
 
-                        <div className="text-right shrink-0 flex flex-col justify-between items-end gap-2">
-                          <div>
-                            <p className="text-xs sm:text-sm font-bold text-indigo-500 dark:text-indigo-400">{a.points} คะแนนเต็ม</p>
-                            <p className="text-[10px] mt-1" style={{ color: tx.faint }}>ครบกำหนด: {a.closeAt ? formatThaiDateTime(a.closeAt) : formatThaiDate(a.dueDate)}</p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setViewingAssignmentId(a.id)}
-                            className="py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[10px] shadow transition-all cursor-pointer flex items-center gap-1 btn-press"
-                          >
-                            <Users className="h-3 w-3" /> ดูการส่งงาน
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Assignment Control Status Bar & Settings Button */}
-                      <div className="flex items-center justify-between border-t pt-3 mt-3 flex-wrap gap-2" style={{ borderColor: tx.borderS }}>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 ${
-                            a.isOpen !== false
-                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                              : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                          }`}>
-                            {a.isOpen !== false ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-                            {a.isOpen !== false ? 'เปิดรับส่งงานอยู่' : 'ปิดรับส่งงาน'}
+                        <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            ส่งแล้ว {subCount} คน
                           </span>
-                          {a.showScores === false && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 flex items-center gap-1">
-                              <EyeOff className="h-3 w-3" /> ซ่อนคะแนน
-                            </span>
-                          )}
-                        </div>
-                        <div hidden={readOnly || !a.targetGroup} className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (a.type === "quiz") {
-                                setEditingQuiz(a);
-                              } else {
-                                setEditingAssignment(a);
-                              }
-                            }}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 font-bold text-xs border border-amber-200 dark:border-amber-800/50 shadow-xs transition-all cursor-pointer active:scale-95"
-                          >
-                            <PencilLine className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                            <span>{a.type === "quiz" ? "แก้ไขควิซ" : "แก้ไขงาน"}</span>
-                          </button>
-                          {a.type === "quiz" && (
+
+                          <div className="flex items-center gap-1.5">
+                            {!readOnly && (
+                              <button
+                                type="button"
+                                onClick={() => setManagingAssignment(assignment)}
+                                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                                title="ตั้งค่าและเปิด/ปิดงาน"
+                              >
+                                <Settings className="h-4 w-4" />
+                              </button>
+                            )}
+
                             <button
                               type="button"
-                              onClick={() => startCopyQuiz(a)}
-                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-950/50 hover:bg-purple-100 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-bold text-xs border border-purple-200 dark:border-purple-800/50 shadow-xs transition-all cursor-pointer active:scale-95"
+                              onClick={() => setViewingAssignmentId(assignment.id)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
                             >
-                              <Copy className="h-3.5 w-3.5" />
-                              <span>คัดลอก Quiz</span>
+                              <span>ตรวจงาน / ดูผล</span>
+                              <ChevronRight className="h-3.5 w-3.5" />
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteAssignment(a)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-bold text-xs border border-rose-200 dark:border-rose-800/50 shadow-xs transition-all cursor-pointer active:scale-95"
-                            title={`ลบ${a.type === "quiz" ? "ควิซ" : "งาน"}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            <span>ลบ</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setManagingAssignment(a)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 font-bold text-xs border border-indigo-200 dark:border-indigo-800/50 shadow-xs transition-all cursor-pointer active:scale-95"
-                          >
-                            <Settings className="h-3.5 w-3.5 text-indigo-500" />
-                            <span>ตั้งค่า & ควบคุมงาน</span>
-                          </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
-            ))}
-          </div>
-        )
+            ))
+          )}
+        </div>
       )}
 
-      {/* Assignment Controls Modal */}
+      {/* Control Settings Modal */}
       {managingAssignment && (
         <AssignmentControlModal
-          key={managingAssignment.id}
           assignment={managingAssignment}
           onClose={() => setManagingAssignment(null)}
         />
       )}
 
-      {/* Edit Assignment/Quiz Modal */}
+      {/* Edit File Assignment Modal */}
       {editingAssignment && (
         <EditAssignmentModal
-          key={editingAssignment.id}
           assignment={editingAssignment}
-          onClose={() => setEditingAssignment(null)}
           lessons={courseLessons}
+          onClose={() => setEditingAssignment(null)}
         />
       )}
     </div>

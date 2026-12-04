@@ -1,6 +1,7 @@
+"use client";
+
 import React from "react";
-import { X, Award } from "lucide-react";
-import { tx } from "../../lib/theme";
+import { X, Award, CheckCircle2 } from "lucide-react";
 import { useUser, type Assignment, type StudentSubmission } from "../../context/UserContext";
 import { QuizReviewItem } from "../../student/_components/QuizReviewItem";
 import Swal from "sweetalert2";
@@ -14,7 +15,7 @@ interface QuizReviewModalProps {
 
 export function QuizReviewModal({ viewingQuizSub, assignments, setViewingQuizSub }: QuizReviewModalProps) {
   const { gradeSubmission } = useUser();
-  const activeAssignment = assignments.find(a => a.id === viewingQuizSub.assignmentId);
+  const activeAssignment = assignments.find((a) => a.id === viewingQuizSub.assignmentId);
 
   if (!activeAssignment) return null;
 
@@ -22,13 +23,14 @@ export function QuizReviewModal({ viewingQuizSub, assignments, setViewingQuizSub
 
   const handleEditScore = async () => {
     const { value: inputScore } = await Swal.fire({
-      title: "ให้คะแนน / ปรับคะแนนข้อสอบ",
+      title: "ปรับปรุงคะแนนข้อสอบ",
       input: "number",
-      inputLabel: `ระบุคะแนนที่ต้องการให้สำหรับ ${viewingQuizSub.studentName} (เต็ม ${maxPoints} คะแนน)`,
+      inputLabel: `ระบุคะแนนใหม่สำหรับ ${viewingQuizSub.studentName} (เต็ม ${maxPoints} คะแนน)`,
       inputValue: viewingQuizSub.score ?? 0,
       showCancelButton: true,
       confirmButtonText: "บันทึกคะแนน",
       cancelButtonText: "ยกเลิก",
+      confirmButtonColor: "#059669",
       inputValidator: (value) => {
         if (value === "" || value === null || value === undefined) {
           return "กรุณาระบุคะแนน!";
@@ -48,23 +50,29 @@ export function QuizReviewModal({ viewingQuizSub, assignments, setViewingQuizSub
       }
     }
   };
+
   return (
     <Portal>
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/60 backdrop-blur-md animate-fadeIn">
-        <div className="w-full max-w-3xl rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden border" style={{ backgroundColor: tx.surface, borderColor: tx.borderS, color: tx.primary }}>
-          <div className="p-6 border-b flex justify-between items-center shrink-0" style={{ borderColor: tx.borderS, backgroundColor: tx.surface }}>
+        <div className="w-full max-w-3xl rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+          <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center shrink-0">
             <div>
-              <h2 className="text-xl font-bold">ผลการตรวจข้อสอบ: {viewingQuizSub.studentName}</h2>
-              <p className="text-xs mt-0.5" style={{ color: tx.muted }}>
+              <h2 className="text-lg font-black">ผลการตรวจข้อสอบ: {viewingQuizSub.studentName}</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 แบบทดสอบ: {activeAssignment.title} · ได้คะแนน{" "}
-                <span className="font-bold text-indigo-600 dark:text-indigo-400">
-                  {viewingQuizSub.score !== undefined && viewingQuizSub.score !== null ? viewingQuizSub.score.toFixed(2) : "-"}
+                <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                  {viewingQuizSub.score !== undefined && viewingQuizSub.score !== null
+                    ? viewingQuizSub.score.toFixed(2)
+                    : "-"}
                 </span>{" "}
                 / {maxPoints} คะแนน
               </p>
             </div>
-            <button onClick={() => setViewingQuizSub(null)} className="btn-icon p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-700/40 transition-colors cursor-pointer">
-              <X className="h-5 w-5" style={{ color: tx.secondary }} />
+            <button
+              onClick={() => setViewingQuizSub(null)}
+              className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 cursor-pointer"
+            >
+              <X className="h-5 w-5" />
             </button>
           </div>
 
@@ -90,18 +98,23 @@ export function QuizReviewModal({ viewingQuizSub, assignments, setViewingQuizSub
             </div>
           </div>
 
-          <div className="p-4 sm:p-6 border-t flex flex-wrap items-center justify-between gap-3 shrink-0" style={{ borderColor: tx.borderS, backgroundColor: tx.elevated }}>
+          <div className="p-4 sm:p-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-slate-50/70 dark:bg-slate-850">
             <button
               type="button"
               onClick={handleEditScore}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer active:scale-95"
             >
               <Award className="h-4 w-4" />
-              <span>ปรับคะแนน / ให้คะแนนชุดนี้ ({(viewingQuizSub.score ?? 0).toFixed(2)}/{maxPoints} คะแนน)</span>
+              <span>
+                ปรับปรุงคะแนนชุดนี้ ({(viewingQuizSub.score ?? 0).toFixed(2)}/{maxPoints} คะแนน)
+              </span>
             </button>
-
-            <button type="button" onClick={() => setViewingQuizSub(null)} className="btn-secondary py-2.5 px-6 rounded-xl text-xs sm:text-sm font-bold shadow-sm cursor-pointer">
-              ปิดหน้าต่างตรวจคำตอบ
+            <button
+              type="button"
+              onClick={() => setViewingQuizSub(null)}
+              className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold"
+            >
+              ปิดหน้าต่าง
             </button>
           </div>
         </div>

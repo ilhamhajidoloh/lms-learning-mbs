@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Users, Power, Play, AlertCircle, ShieldAlert, ExternalLink } from "lucide-react";
+import { ArrowLeft, Users, Power, Play, AlertCircle, ShieldAlert, ExternalLink, Radio, Clock } from "lucide-react";
 import { useUser } from "../../context/UserContext";
 import { JitsiMeeting } from "../../components/JitsiMeeting";
 import { generateJitsiUrl } from "@/lib/jitsi";
@@ -206,12 +206,13 @@ export default function LiveClassPage({
               )}
               {liveClass.is_active ? (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-red-400">
-                  <span className="h-2 w-2 rounded-full bg-red-500 animate-ping" />
-                  🔴 สด
+                  <Radio className="h-3.5 w-3.5 animate-pulse" />
+                  สด
                 </span>
               ) : (
-                <span className="text-[11px] font-semibold text-slate-400">
-                  ⚪ ยังไม่เริ่ม
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+                  <Clock className="h-3.5 w-3.5" />
+                  ยังไม่เริ่ม
                 </span>
               )}
             </div>

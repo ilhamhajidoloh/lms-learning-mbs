@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Clock, Award, CheckCircle2, AlertCircle, HelpCircle } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Clock, Award, CheckCircle2, AlertCircle, HelpCircle, ClipboardList, Target, FileEdit, Check } from "lucide-react";
 import Swal from "sweetalert2";
 import { tx, card } from "../../lib/theme";
 import { useUser, type Assignment, type QuizQuestion, type StudentSubmission } from "../../context/UserContext";
@@ -236,8 +236,18 @@ export function QuizPlayer({
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
-                  {quizReviewMode === "answers_only" ? "📋 คำตอบของคุณ" : "🎯 ผลคะแนนและเฉลย"}
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+                  {quizReviewMode === "answers_only" ? (
+                    <>
+                      <ClipboardList className="h-3 w-3" />
+                      คำตอบของคุณ
+                    </>
+                  ) : (
+                    <>
+                      <Target className="h-3 w-3" />
+                      ผลคะแนนและเฉลย
+                    </>
+                  )}
                 </span>
                 <span className="text-xs" style={{ color: tx.muted }}>
                   ส่งเมื่อ {formatThaiDateTime(sub.submittedAt)}
@@ -395,8 +405,9 @@ export function QuizPlayer({
           </button>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
-                📝 ห้องสอบแบบทดสอบ (Quiz Room)
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+                <FileEdit className="h-3 w-3" />
+                ห้องสอบแบบทดสอบ (Quiz Room)
               </span>
               <span className="text-xs font-bold" style={{ color: tx.muted }}>
                 ข้อที่ {currentQuizQuestionIndex + 1} จาก {totalQuestions} ข้อ
@@ -533,13 +544,18 @@ export function QuizPlayer({
           <button
             type="button"
             onClick={handleManualSubmit}
-            className={`px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-white shadow-md transition-all cursor-pointer active:scale-95 ${
+            className={`inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-white shadow-md transition-all cursor-pointer active:scale-95 ${
               allRequiredAnswered
                 ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-500/20"
                 : "bg-slate-700 hover:bg-slate-600 opacity-90"
             }`}
           >
-            ส่งข้อสอบ {allRequiredAnswered ? "✓" : `(ต้องตอบอีก ${unansweredRequiredIndexes.length} ข้อ)`}
+            <span>ส่งข้อสอบ</span>
+            {allRequiredAnswered ? (
+              <Check className="h-4 w-4" />
+            ) : (
+              <span>(ต้องตอบอีก {unansweredRequiredIndexes.length} ข้อ)</span>
+            )}
           </button>
         </div>
       </div>

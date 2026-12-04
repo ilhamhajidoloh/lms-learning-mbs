@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check, CheckSquare, Square } from "lucide-react";
+import { Check, CheckSquare, Square, Zap, PenLine } from "lucide-react";
 import type { QuizQuestion } from "../../context/UserContext";
 import { getQuestionCorrectIndices, getStudentSelectedIndices } from "@/lib/quizScoring";
 
@@ -93,8 +93,9 @@ function MatchingQuestionRenderer({
                   </span>
                 )}
                 {isSelected && (
-                  <span className="block text-[10px] mt-1 text-purple-500">
-                    ⚡ เลือกรายการขวาเพื่อจับคู่
+                  <span className="inline-flex items-center gap-1 text-[10px] mt-1 text-purple-500">
+                    <Zap className="h-3 w-3" />
+                    เลือกรายการขวาเพื่อจับคู่
                   </span>
                 )}
               </button>
@@ -127,8 +128,9 @@ function MatchingQuestionRenderer({
               >
                 {String.fromCharCode(65 + idx)}. {item.text}
                 {isMatched && (
-                  <span className="block text-[10px] mt-1 text-emerald-500">
-                    ✓ ถูกจับคู่แล้ว
+                  <span className="inline-flex items-center gap-1 text-[10px] mt-1 text-emerald-500">
+                    <Check className="h-3 w-3" />
+                    ถูกจับคู่แล้ว
                   </span>
                 )}
               </button>
@@ -170,8 +172,9 @@ export function QuizQuestionRenderer({
       <div className="space-y-2.5 text-left">
         {isMultiSelect && (
           <div className="p-2.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/50 flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300">
-              ☑️ ข้อนี้มีคำตอบที่ถูกต้อง {correctIndices.length} ข้อ (เลือกคำตอบที่ถูกต้องทั้งหมด)
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300">
+              <CheckSquare className="h-3.5 w-3.5 shrink-0" />
+              ข้อนี้มีคำตอบที่ถูกต้อง {correctIndices.length} ข้อ (เลือกคำตอบที่ถูกต้องทั้งหมด)
             </span>
             <span className="text-[10px] font-semibold text-slate-500">
               *ให้คะแนนตามสัดส่วน
@@ -255,8 +258,9 @@ export function QuizQuestionRenderer({
           <label className="text-xs font-bold text-slate-600 dark:text-slate-400">
             คำตอบ / แสดงวิธีทำของคุณ:
           </label>
-          <span className="text-[10px] text-purple-600 dark:text-purple-400 font-bold bg-purple-50 dark:bg-purple-950/50 px-2 py-0.5 rounded-md">
-            ✍️ อัตนัย / บรรยาย
+          <span className="inline-flex items-center gap-1 text-[10px] text-purple-600 dark:text-purple-400 font-bold bg-purple-50 dark:bg-purple-950/50 px-2 py-0.5 rounded-md">
+            <PenLine className="h-3 w-3" />
+            อัตนัย / บรรยาย
           </span>
         </div>
         <textarea
