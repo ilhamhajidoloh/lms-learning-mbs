@@ -1,8 +1,6 @@
 import React from "react";
-import { Search, Video, Award, BookOpen } from "lucide-react";
-import { tx } from "../../lib/theme";
+import { lg, panelStyle, btn, inputClass, inputStyle, SectionHead } from "../../components/ledger";
 import type { Course } from "../../context/UserContext";
-import { EmptyState } from "../../components/EmptyState";
 
 type StudentTab = "dashboard" | "courses" | "study" | "profile";
 
@@ -15,107 +13,119 @@ interface CoursesTabProps {
   setLevelFilter: React.Dispatch<React.SetStateAction<string>>;
   setSelectedCourseId: React.Dispatch<React.SetStateAction<string | null>>;
   setTab: (tab: StudentTab) => void;
-  handleEnroll: (courseId: string, requiresCode: boolean) => Promise<void>;
+  handleEnroll: (courseId: string, requiresCode: boolean) => void;
 }
 
 export function CoursesTab({
   courses, filtered, search, setSearch, levelFilter, setLevelFilter, setSelectedCourseId, setTab, handleEnroll,
 }: CoursesTabProps) {
+  const levelsMap: Record<string, string> = {};
+  courses.forEach((c) => {
+    if (c.level && c.level !== "all") levelsMap[c.level] = c.levelLabel || c.level;
+  });
+  const levelsList = [{ code: "all", label: "ทั้งหมด" }, ...Object.entries(levelsMap).map(([code, label]) => ({ code, label }))];
+
   return (
-    <div className="space-y-8 animate-fadeIn text-left">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 animate-slideInUp">
+    <div className="lg-stagger flex flex-col gap-6 text-left">
+      <section aria-label="ค้นหา" className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">คอร์สเรียนทั้งหมด (All Courses)</h1>
-          <p className="text-sm mt-1" style={{ color: tx.muted }}>หลักสูตร ม.4-ม.6 และเทคนิคการเตรียมสอบเข้มข้น</p>
+          <h1 className="m-0 text-2xl font-medium">คอร์สทั้งหมด</h1>
+          <p className="num mb-0 mt-1 text-[13px]" style={{ color: lg.muted }}>
+            แสดง {filtered.length} คอร์ส{filtered.length !== courses.length && ` จากที่เปิดให้ดู ${courses.length} คอร์ส`}
+          </p>
         </div>
 
-        {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2">
-          {(() => {
-            const uniqueLevelsMap: Record<string, string> = {};
-
-            courses.forEach(c => {
-              if (c.level && c.level !== "all") {
-                uniqueLevelsMap[c.level] = c.levelLabel || c.level;
-              }
-            });
-
-            const levelsList = [{ code: "all", label: "ทั้งหมด" }, ...Object.entries(uniqueLevelsMap).map(([code, label]) => ({ code, label }))];
-
-            return levelsList.map(({ code, label }) => (
-              <button key={code} onClick={() => setLevelFilter(code)}
-                className="px-3.5 py-1.5 rounded-full text-xs font-bold transition-all duration-200 border active:scale-95"
-                style={levelFilter === code
-                  ? { backgroundColor: "#6366f1", borderColor: "#6366f1", color: "#fff" }
-                  : { borderColor: tx.borderS, color: tx.secondary }}
+        <div role="group" aria-label="กรองตามชั้น" className="flex flex-wrap items-center gap-2">
+          {levelsList.map(({ code, label }) => {
+            const selected = levelFilter === code;
+            return (
+              <button
+                key={code}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setLevelFilter(code)}
+                className="num min-h-9 cursor-pointer px-3 text-[13px]"
+                style={{
+                  borderRadius: 4,
+                  border: `1px solid ${selected ? lg.ink : lg.line}`,
+                  backgroundColor: selected ? lg.ink : lg.surface,
+                  color: selected ? lg.onInk : lg.ink2,
+                }}
               >
                 {label}
               </button>
-            ));
-          })()}
+            );
+          })}
         </div>
-      </div>
+      </section>
 
-      {/* Course Search */}
-      <div className="relative rounded-2xl border input-glow" style={{ borderColor: tx.border, backgroundColor: tx.surface }}>
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 transition-colors duration-200 peer-focus:text-indigo-500" style={{ color: tx.faint }} />
-        <input type="text" placeholder="ค้นหาชื่อคอร์สเรียน..." value={search} onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-12 pr-4 py-3.5 bg-transparent border-0 focus:outline-none focus:ring-0 text-sm peer" style={{ color: tx.primary }} />
-      </div>
-
-      {/* Course Grid */}
-      {filtered.length === 0 ? (
-        <EmptyState
-          illustration="search"
-          variant="hero"
-          accent="rose"
-          title="ไม่พบคอร์สเรียน"
-          description="ไม่มีคอร์สเรียนที่ตรงกับคำค้นหาหรือตัวกรองที่คุณเลือก ลองเปลี่ยนคำค้นหาใหม่ดูนะครับ"
+      <div>
+        <label htmlFor="course-search" className="sr-only">ค้นหาชื่อคอร์ส</label>
+        <input
+          id="course-search"
+          type="search"
+          placeholder="ค้นหาชื่อคอร์ส"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className={`${inputClass} lg-focus`}
+          style={{ ...inputStyle, minHeight: 44, fontSize: 16 }}
         />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {filtered.map((course, i) => (
-            <div key={course.id} className={`rounded-3xl overflow-hidden shadow-lg flex flex-col justify-between group relative card-hover animate-slideInUp stagger-${Math.min(i + 1, 6)}`} style={{ backgroundColor: tx.surface, border: `1px solid ${tx.borderS}` }}>
-              <div className={`h-36 bg-gradient-to-tr ${course.gradientClass} p-6 text-white flex flex-col justify-between relative`}>
-                <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                <span className="text-[10px] font-extrabold uppercase px-3 py-1 rounded-full bg-white/20 backdrop-blur-md shadow self-start">
-                  {course.levelLabel}
-                </span>
-                <h3 className="font-extrabold text-lg leading-snug drop-shadow-md z-10">{course.title}</h3>
-              </div>
-              <div className="p-6 space-y-5">
-                <div className="flex justify-between items-center text-xs font-semibold" style={{ color: tx.muted }}>
-                  <span className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md text-slate-600 dark:text-slate-300"><Video className="h-4 w-4" /> {course.lessonsCount} ตอน</span>
-                  <span className="flex items-center gap-1.5"><Award className="h-4 w-4 text-amber-500" /> {course.instructor}</span>
+      </div>
+
+      <section aria-label="รายการคอร์ส" style={panelStyle}>
+        <SectionHead n={1} title="คอร์ส" meta={`${filtered.length} คอร์ส`} />
+        {filtered.length === 0 ? (
+          <p className="px-6 py-5 text-sm" style={{ color: lg.muted }}>
+            ไม่มีคอร์สที่ตรงกับคำค้นหาหรือชั้นที่เลือก ลองเปลี่ยนคำค้นหา หรือเลือก “ทั้งหมด”
+          </p>
+        ) : (
+          filtered.map((course, i) => (
+            <div
+              key={course.id}
+              className="lg-row flex flex-wrap items-center gap-x-5 gap-y-3 px-6 py-4"
+              style={i === filtered.length - 1 ? undefined : { borderBottom: `1px solid ${lg.lineSoft}` }}
+            >
+              <span className="num w-8 text-[13px]" style={{ color: lg.accent }}>{String(i + 1).padStart(2, "0")}</span>
+              <div className="min-w-0 flex-1 basis-60">
+                <div className="text-[15px] leading-snug">{course.title}</div>
+                <div className="text-[13px]" style={{ color: lg.muted }}>
+                  {course.levelLabel || "ทุกชั้นเรียน"} · ครู{course.instructor}
                 </div>
+              </div>
+              <span className="num w-16 text-[13px]" style={{ color: lg.ink2 }}>{course.lessonsCount} บท</span>
+
+              <div className="flex w-52 items-center justify-end gap-3">
                 {course.isEnrolled ? (
-                  <button onClick={() => {
-                    setSelectedCourseId(course.id);
-                    setTab("study");
-                  }}
-                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-extrabold text-xs shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl active:scale-95 flex items-center justify-center gap-2">
-                    <BookOpen className="h-4 w-4" /> เริ่มเรียนวิชานี้เลย
-                  </button>
+                  <>
+                    <span className="num text-xs" style={{ color: lg.accent }}>✓ ลงทะเบียนแล้ว</span>
+                    <button
+                      type="button"
+                      className="num cursor-pointer text-xs hover:underline"
+                      style={{ color: lg.accent }}
+                      onClick={() => {
+                        setSelectedCourseId(course.id);
+                        setTab("study");
+                      }}
+                    >
+                      เข้าห้องเรียน →
+                    </button>
+                  </>
                 ) : course.isOpen ? (
-                  <button onClick={() => handleEnroll(course.id, false)}
-                    className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl active:scale-95 flex items-center justify-center gap-2">
-                    <BookOpen className="h-4 w-4" /> ลงทะเบียนเรียนทันที
+                  <button type="button" onClick={() => handleEnroll(course.id, false)} className={btn.base} style={btn.primary}>
+                    ลงทะเบียน
                   </button>
                 ) : course.enrollCodeRequired ? (
-                  <button onClick={() => handleEnroll(course.id, true)}
-                    className="w-full py-3.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl active:scale-95 flex items-center justify-center gap-2">
-                    <BookOpen className="h-4 w-4" /> กรอกรหัสลงทะเบียน
+                  <button type="button" onClick={() => handleEnroll(course.id, true)} className={btn.base} style={btn.ghost}>
+                    กรอกรหัสลงทะเบียน
                   </button>
                 ) : (
-                  <div className="w-full py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-center text-xs text-slate-400 font-bold border border-dashed border-slate-300 dark:border-slate-700">
-                    วิชานี้เข้าเรียนได้เฉพาะคำเชิญเท่านั้น
-                  </div>
+                  <span className="num text-xs" style={{ color: lg.muted }}>เฉพาะผู้ได้รับเชิญ</span>
                 )}
               </div>
             </div>
-          ))}
-        </div>
-      )}
+          ))
+        )}
+      </section>
     </div>
   );
 }

@@ -753,6 +753,8 @@ header a,
 .ledger-page .lg-row:hover,
 .lg-scope .lg-row:hover { background-color: var(--lg-hover); }
 .admin-ledger .lg-focus:focus-visible,
+.ledger-page .lg-focus:focus-visible,
+.lg-scope .lg-focus:focus-visible,
 .ledger-page button:focus-visible,
 .ledger-page a:focus-visible,
 .admin-ledger button:focus-visible,

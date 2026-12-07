@@ -1,301 +1,445 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
-import {
-  Play, Book, Clock, Trophy, ChevronRight, Search, Award, Video, Radio,
-} from "lucide-react";
-import { tx } from "../../lib/theme";
-import { useUser, type Course } from "../../context/UserContext";
-import { StatCard } from "../../components/StatCard";
-import { HeroBanner } from "../../components/HeroBanner";
-import { EmptyState } from "../../components/EmptyState";
+import React, { useState, useEffect, useMemo } from "react";
+import { useUser, type Assignment, type Course, type Lesson } from "../../context/UserContext";
 import { JoinLiveClassButton } from "../../components/JoinLiveClassButton";
 import { type LiveClassData } from "../../components/LiveClassCard";
 import { apiFetch } from "@/lib/api";
 import { formatThaiShortDateTime } from "../../lib/date";
+import { lg, panelStyle, btn, SectionHead } from "../../components/ledger";
+import { getSubmissionDeadlineMs, isAssignmentOpen } from "./deadline";
 
 type StudentTab = "dashboard" | "courses" | "study" | "profile";
+type StudyTabId = "overview" | "resources" | "tasks" | "scores" | "booking";
 
 interface DashboardTabProps {
   displayName: string;
   enrolledCourses: Course[];
   setTab: (tab: StudentTab) => void;
   setSelectedCourseId: React.Dispatch<React.SetStateAction<string | null>>;
+  setActiveLessonId: React.Dispatch<React.SetStateAction<string | null>>;
+  setStudyTab: React.Dispatch<React.SetStateAction<StudyTabId>>;
 }
 
-function useAnimatedCounter(target: number, duration = 800) {
-  const [value, setValue] = useState(0);
-  const ref = useRef<number | null>(null);
+const linkBtn = "num cursor-pointer text-xs hover:underline";
 
-  useEffect(() => {
-    const start = performance.now();
-    const from = 0;
-    const animate = (now: number) => {
-      const elapsed = now - start;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(from + (target - from) * eased));
-      if (progress < 1) {
-        ref.current = requestAnimationFrame(animate);
-      }
-    };
-    ref.current = requestAnimationFrame(animate);
-    return () => { if (ref.current) cancelAnimationFrame(ref.current); };
-  }, [target, duration]);
-
-  return value;
+function Row({ children, last }: { children: React.ReactNode; last?: boolean }) {
+  return (
+    <div
+      className="lg-row flex flex-wrap items-center gap-x-5 gap-y-2 px-6 py-3.5"
+      style={last ? undefined : { borderBottom: `1px solid ${lg.lineSoft}` }}
+    >
+      {children}
+    </div>
+  );
 }
 
-export function DashboardTab({ displayName, enrolledCourses, setTab, setSelectedCourseId }: DashboardTabProps) {
-  const courseCount = useAnimatedCounter(enrolledCourses.length, 600);
+function Empty({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="px-6 py-5 text-sm" style={{ color: lg.muted }}>
+      {children}
+    </p>
+  );
+}
+
+/** "ใน 2 วัน 4 ชม." / "ใน 35 นาที" — coarse on purpose, the task list shows the live countdown. */
+function formatDueIn(ms: number): string {
+  const minutes = Math.max(1, Math.round(ms / 60000));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  if (days > 0) return `อีก ${days} วัน${hours > 0 ? ` ${hours} ชม.` : ""}`;
+  if (hours > 0) return `อีก ${hours} ชม. ${minutes % 60} นาที`;
+  return `อีก ${minutes} นาที`;
+}
+
+function parseDurationMinutes(duration: string): number {
+  const parts = duration.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+  if (!parts) return 0;
+  const hours = Number(parts[3] ? parts[1] : 0);
+  const minutes = Number(parts[3] ? parts[2] : parts[1]);
+  const seconds = Number(parts[3] ? parts[3] : parts[2]);
+  return hours * 60 + minutes + Math.round(seconds / 60);
+}
+
+export function DashboardTab({
+  displayName, enrolledCourses, setTab, setSelectedCourseId, setActiveLessonId, setStudyTab,
+}: DashboardTabProps) {
   const { assignments, submissions, chapters, topics, lessons, completedLessonIds, currentUserId } = useUser();
-  const [activeLiveClasses, setActiveLiveClasses] = useState<LiveClassData[]>([]);
-  const [allLiveClasses, setAllLiveClasses] = useState<LiveClassData[]>([]);
-
-  const { completedStudyMinutes, passedQuizCount } = useMemo(() => {
-    const enrolledCourseIds = new Set(enrolledCourses.map((course) => course.id));
-    const chapterCourseIds = new Map(chapters.map((chapter) => [chapter.id, chapter.courseId]));
-    const topicCourseIds = new Map(
-      topics.map((topic) => [topic.id, chapterCourseIds.get(topic.chapterId)])
-    );
-    const completedLessonIdSet = new Set(completedLessonIds);
-
-    const completedStudyMinutes = lessons.reduce((total, lesson) => {
-      if (!completedLessonIdSet.has(lesson.id) || !enrolledCourseIds.has(topicCourseIds.get(lesson.topicId) ?? "")) {
-        return total;
-      }
-
-      return total + (lesson.subLessons ?? []).reduce((lessonTotal, segment) => {
-        const parts = segment.duration.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
-        if (!parts) return lessonTotal;
-        const hours = Number(parts[3] ? parts[1] : 0);
-        const minutes = Number(parts[3] ? parts[2] : parts[1]);
-        const seconds = Number(parts[3] ? parts[3] : parts[2]);
-        return lessonTotal + hours * 60 + minutes + Math.round(seconds / 60);
-      }, 0);
-    }, 0);
-
-    const assignmentsById = new Map(
-      assignments
-        .filter((assignment) => assignment.type === "quiz" && enrolledCourseIds.has(assignment.courseId))
-        .map((assignment) => [assignment.id, assignment])
-    );
-    const passedQuizCount = submissions.filter((submission) => {
-      const assignment = assignmentsById.get(submission.assignmentId);
-      return submission.studentId === currentUserId
-        && assignment !== undefined
-        && submission.score !== undefined
-        && submission.score >= assignment.points * 0.5;
-    }).length;
-
-    return { completedStudyMinutes, passedQuizCount };
-  }, [assignments, chapters, completedLessonIds, currentUserId, enrolledCourses, lessons, submissions, topics]);
-
-  const studyTimeLabel = `${Math.floor(completedStudyMinutes / 60)} ชั่วโมง ${completedStudyMinutes % 60} นาที`;
+  const [liveClasses, setLiveClasses] = useState<LiveClassData[]>([]);
+  const [liveLoading, setLiveLoading] = useState(true);
+  // Captured once per mount so render stays pure.
+  const [now] = useState(() => Date.now());
 
   useEffect(() => {
-    const fetchLiveData = async () => {
-      try {
-        const [{ data: activeData }, { data: listData }] = await Promise.all([
-          apiFetch<{ activeLiveClasses: LiveClassData[] }>("/api/live-classes/active"),
-          apiFetch<{ liveClasses: LiveClassData[] }>("/api/live-classes"),
-        ]);
-        if (activeData?.activeLiveClasses) {
-          setActiveLiveClasses(activeData.activeLiveClasses);
-        }
-        if (listData?.liveClasses) {
-          setAllLiveClasses(listData.liveClasses);
-        }
-      } catch (e) {
-        console.warn("Failed to check live classes:", e);
-      }
+    let cancelled = false;
+    void Promise.all([
+      apiFetch<{ activeLiveClasses: LiveClassData[] }>("/api/live-classes/active"),
+      apiFetch<{ liveClasses: LiveClassData[] }>("/api/live-classes"),
+    ])
+      .then(([{ data: activeData }, { data: listData }]) => {
+        if (cancelled) return;
+        const merged = new Map<string, LiveClassData>();
+        for (const lc of listData?.liveClasses ?? []) merged.set(lc.id, lc);
+        for (const lc of activeData?.activeLiveClasses ?? []) merged.set(lc.id, { ...merged.get(lc.id), ...lc, is_active: true });
+        setLiveClasses([...merged.values()]);
+      })
+      .catch((e) => console.warn("Failed to check live classes:", e))
+      .finally(() => {
+        if (!cancelled) setLiveLoading(false);
+      });
+    return () => {
+      cancelled = true;
     };
-    fetchLiveData();
   }, []);
 
-  return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* Active Live Class Alert Banner */}
-      {activeLiveClasses.length > 0 && (
-        <div className="rounded-3xl p-6 border-2 border-red-500/70 bg-gradient-to-r from-red-950/60 via-slate-900/90 to-red-950/60 shadow-xl shadow-red-500/10 text-white relative overflow-hidden animate-slideInUp">
-          <div className="absolute top-0 right-0 -mr-16 -mt-16 w-36 h-36 bg-red-500/20 rounded-full blur-2xl pointer-events-none" />
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative z-10">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-black animate-pulse">
-                  <Radio className="h-3.5 w-3.5" />
-                  กำลังสอนสดอยู่ตอนนี้
-                </span>
-                <span className="text-xs text-indigo-300 font-extrabold">
-                  {activeLiveClasses[0].course_title}
-                </span>
-              </div>
-              <h2 className="text-xl font-black">{activeLiveClasses[0].title}</h2>
-              {activeLiveClasses[0].host_name && (
-                <p className="text-xs text-slate-300">
-                  ผู้สอน: ครู{activeLiveClasses[0].host_name}
-                </p>
-              )}
-            </div>
+  const model = useMemo(() => {
+    const enrolledIds = new Set(enrolledCourses.map((c) => c.id));
+    const completed = new Set(completedLessonIds);
+    const mySubmitted = new Set(
+      submissions.filter((s) => s.studentId === currentUserId).map((s) => s.assignmentId),
+    );
 
-            <JoinLiveClassButton
-              liveClassId={activeLiveClasses[0].id}
-              roomName={activeLiveClasses[0].room_name}
-              displayName={displayName}
-              isActive={true}
-              size="lg"
-            >
-              เข้าห้องเรียนสดทันที →
-            </JoinLiveClassButton>
-          </div>
-        </div>
-      )}
-
-      {/* Banner Section */}
-      <HeroBanner
-        gradient="from-indigo-900 via-purple-950 to-slate-950"
-        badge="ยินดีต้อนรับผู้เรียนระดับพรีเมียม"
-        title={`ยินดีต้อนรับครับ, ${displayName}`}
-        subtitle="เริ่มต้นการเรียนรู้และพัฒนาทักษะในรายวิชาต่าง ๆ ไปพร้อมกัน"
-        action={
-          <button onClick={() => {
-            if (enrolledCourses.length > 0) {
-              setSelectedCourseId(enrolledCourses[0].id);
-            }
-            setTab("study");
-          }}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-white text-indigo-950 hover:bg-slate-200 font-bold px-5 py-3 rounded-2xl shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl active:scale-95">
-            <Play className="h-4 w-4" />
-            เริ่มเรียนกันเลย
-          </button>
+    // Lessons of a course in teaching order: chapter → topic → lesson, then lessons attached directly.
+    const orderedLessons = (courseId: string): Lesson[] => {
+      const chaps = chapters.filter((ch) => ch.courseId === courseId && ch.isPublished !== false);
+      const ordered: Lesson[] = [];
+      for (const chap of chaps) {
+        for (const top of topics.filter((t) => t.chapterId === chap.id && t.isPublished !== false)) {
+          ordered.push(...lessons.filter((l) => l.topicId === top.id && l.isPublished !== false));
         }
-        className="animate-slideInUp"
-      />
+      }
+      const topicIds = new Set(topics.filter((t) => chaps.some((ch) => ch.id === t.chapterId)).map((t) => t.id));
+      const direct = lessons.filter(
+        (l) =>
+          l.isPublished !== false &&
+          (l as { courseId?: string }).courseId === courseId &&
+          !ordered.some((o) => o.id === l.id),
+      );
+      return chaps.length === 0
+        ? lessons.filter((l) => l.isPublished !== false && (topicIds.has(l.topicId) || (l as { courseId?: string }).courseId === courseId))
+        : [...ordered, ...direct];
+    };
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <StatCard icon={<Book className="h-6 w-6" />} label="วิชาที่กำลังเรียน" value={`${courseCount} วิชา`} accent="indigo" className="animate-slideInUp stagger-1" />
-        <StatCard icon={<Clock className="h-6 w-6" />} label="เวลาสะสมที่ศึกษา" value={studyTimeLabel} accent="purple" className="animate-slideInUp stagger-2" />
-        <StatCard icon={<Trophy className="h-6 w-6" />} label="ควิซที่ผ่านแล้ว" value={`${passedQuizCount} ชุดทดสอบ`} accent="emerald" className="animate-slideInUp stagger-3" />
-      </div>
+    // Same rule as the study room: a lesson with tasks is done when all are handed in.
+    const lessonDone = (courseId: string, lesson: Lesson) => {
+      const tasks = assignments.filter((a) => a.courseId === courseId && a.lessonId === lesson.id);
+      if (tasks.length > 0) return tasks.every((a) => mySubmitted.has(a.id));
+      return completed.has(lesson.id);
+    };
 
-      {/* Live Classroom Sessions Widget (if scheduled or active) */}
-      {allLiveClasses.length > 0 && activeLiveClasses.length === 0 && (
-        <div className="rounded-3xl p-6 border space-y-4 animate-slideInUp" style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}>
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center">
-                <Video className="h-4 w-4" />
-              </div>
-              <h2 className="text-base font-bold tracking-tight" style={{ color: tx.primary }}>
-                ห้องเรียนสดและตารางเรียน (Live Classroom Sessions)
-              </h2>
+    const lessonLockedByTeacher = (lesson: Lesson) => {
+      const topic = topics.find((t) => t.id === lesson.topicId);
+      const chapter = chapters.find((ch) => ch.id === topic?.chapterId);
+      return lesson.isLocked === true || topic?.isLocked === true || chapter?.isLocked === true;
+    };
+
+    const perCourse = enrolledCourses.map((course) => {
+      const all = orderedLessons(course.id);
+      const remaining = all.filter((l) => !lessonDone(course.id, l));
+      const next = remaining.find((l) => !lessonLockedByTeacher(l)) ?? null;
+      return { course, next, remaining: remaining.length, total: all.length };
+    });
+
+    // "Where was I": the course furthest along that is not finished, else the first with something to do.
+    const resumeCandidates = perCourse.filter((c) => c.next);
+    const resume =
+      [...resumeCandidates].sort((a, b) => b.course.progress - a.course.progress)[0] ?? null;
+
+    const todo = assignments
+      .filter(
+        (a): a is Assignment =>
+          enrolledIds.has(a.courseId) && !mySubmitted.has(a.id) && isAssignmentOpen(a, now),
+      )
+      .map((a) => ({
+        assignment: a,
+        course: enrolledCourses.find((c) => c.id === a.courseId)!,
+        deadlineMs: getSubmissionDeadlineMs(a.closeAt, a.dueDate),
+      }))
+      .sort((a, b) => (a.deadlineMs ?? Infinity) - (b.deadlineMs ?? Infinity));
+
+    let studyMinutes = 0;
+    const courseOfLesson = new Map<string, string | undefined>();
+    for (const l of lessons) {
+      const topic = topics.find((t) => t.id === l.topicId);
+      courseOfLesson.set(l.id, chapters.find((ch) => ch.id === topic?.chapterId)?.courseId);
+    }
+    for (const l of lessons) {
+      const courseId = courseOfLesson.get(l.id);
+      if (!completed.has(l.id) || !courseId || !enrolledIds.has(courseId)) continue;
+      studyMinutes += (l.subLessons ?? []).reduce((sum, seg) => sum + parseDurationMinutes(seg.duration), 0);
+    }
+
+    const quizAssignments = new Map(
+      assignments.filter((a) => a.type === "quiz" && enrolledIds.has(a.courseId)).map((a) => [a.id, a]),
+    );
+    const passedQuizzes = new Set(
+      submissions
+        .filter((s) => {
+          const a = quizAssignments.get(s.assignmentId);
+          return s.studentId === currentUserId && a && s.score !== undefined && s.score >= a.points * 0.5;
+        })
+        .map((s) => s.assignmentId),
+    ).size;
+
+    return { perCourse, resume, todo, studyMinutes, passedQuizzes };
+  }, [assignments, chapters, completedLessonIds, currentUserId, enrolledCourses, lessons, now, submissions, topics]);
+
+  const { perCourse, resume, todo, studyMinutes, passedQuizzes } = model;
+
+  const liveNow = liveClasses.filter((lc) => lc.is_active);
+  const upcoming = liveClasses
+    .filter((lc) => {
+      if (lc.is_active) return false;
+      if (!lc.scheduled_at) return true;
+      const start = new Date(lc.scheduled_at).getTime();
+      return Number.isNaN(start) || start + lc.duration_minutes * 60000 >= now;
+    })
+    .sort(
+      (a, b) =>
+        (a.scheduled_at ? new Date(a.scheduled_at).getTime() : Infinity) -
+        (b.scheduled_at ? new Date(b.scheduled_at).getTime() : Infinity),
+    );
+  const scheduleCount = liveNow.length + upcoming.length;
+
+  const openStudy = (courseId: string, lessonId: string | null, studyTab: StudyTabId = "overview") => {
+    setSelectedCourseId(courseId);
+    setActiveLessonId(lessonId);
+    setStudyTab(studyTab);
+    setTab("study");
+  };
+
+  const hours = Math.floor(studyMinutes / 60);
+  const mins = studyMinutes % 60;
+
+  return (
+    <div className="lg-stagger flex flex-col gap-8">
+      {/* ── Live now: one flat strip, only while a room is open ─── */}
+      {liveNow.length > 0 && (
+        <section
+          aria-label="ห้องเรียนสดที่เปิดอยู่"
+          className="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 py-4"
+          style={{ backgroundColor: lg.ink, color: lg.onInk, borderRadius: 6 }}
+        >
+          <span className="num flex items-center gap-2 text-xs">
+            <span
+              aria-hidden="true"
+              className="lg-pulse inline-block h-2 w-2 rounded-full"
+              style={{ backgroundColor: lg.accent }}
+            />
+            สดอยู่
+          </span>
+          <div className="min-w-0 flex-1 basis-56">
+            <div className="truncate text-base font-medium">{liveNow[0].title}</div>
+            <div className="text-[13px] opacity-75">
+              {liveNow[0].course_title ?? "ห้องเรียนสด"}
+              {liveNow[0].host_name && ` · ครู${liveNow[0].host_name}`}
+              {liveNow.length > 1 && ` · และอีก ${liveNow.length - 1} ห้อง`}
             </div>
-            <span className="text-xs font-bold" style={{ color: tx.muted }}>
-              {allLiveClasses.length} คาบเรียน
-            </span>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {allLiveClasses.map((lc) => (
-              <div
-                key={lc.id}
-                className="p-4 rounded-2xl border flex flex-col justify-between space-y-3 bg-slate-50/50 dark:bg-slate-900/40"
-                style={{ borderColor: tx.borderS }}
-              >
-                <div className="space-y-1">
-                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">
-                    {lc.course_title}
-                  </span>
-                  <h3 className="font-bold text-sm line-clamp-1" style={{ color: tx.primary }}>
-                    {lc.title}
-                  </h3>
-                  {lc.host_name && (
-                    <p className="text-xs" style={{ color: tx.muted }}>
-                      ผู้สอน: ครู{lc.host_name}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between pt-2 border-t" style={{ borderColor: tx.borderS }}>
-                  <span className="inline-flex items-center gap-1 text-[11px]" style={{ color: tx.secondary }}>
-                    <Clock className="h-3 w-3 shrink-0" />
-                    {lc.scheduled_at ? formatThaiShortDateTime(lc.scheduled_at) : "เร็วๆ นี้"}
-                  </span>
-                  <JoinLiveClassButton
-                    liveClassId={lc.id}
-                    roomName={lc.room_name}
-                    displayName={displayName}
-                    isActive={lc.is_active}
-                    size="sm"
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+          <JoinLiveClassButton
+            liveClassId={liveNow[0].id}
+            roomName={liveNow[0].room_name}
+            displayName={displayName}
+            isActive={true}
+            variant="ledger"
+          >
+            เข้าห้องเรียนสด
+          </JoinLiveClassButton>
+        </section>
       )}
 
-      {/* Courses Overview In Dashboard */}
-      <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <h2 className="text-xl font-bold tracking-tight">วิชาที่กำลังเรียน (Enrolled Courses)</h2>
-          <button onClick={() => setTab("courses")} className="text-xs text-indigo-500 dark:text-indigo-400 font-bold hover:underline flex items-center gap-1 transition-colors">
-            ดูทั้งหมด <ChevronRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
+      {/* ── Heading + one-line status ─────────────────────────── */}
+      <section aria-label="สรุป">
+        <h1 className="m-0 text-2xl font-medium">{displayName}</h1>
+        <p className="num mt-1 text-[13px]" style={{ color: lg.muted }}>
+          เรียนอยู่ {enrolledCourses.length} วิชา · งานที่ยังไม่ส่ง {todo.length} ชิ้น · ควิซที่ผ่าน {passedQuizzes} ชุด · เรียนสะสม{" "}
+          {hours} ชม. {mins} นาที
+        </p>
+      </section>
 
+      {/* ── 01 Continue ───────────────────────────────────────── */}
+      <section aria-label="เรียนต่อ" style={panelStyle}>
+        <SectionHead n={1} title="เรียนต่อ" />
         {enrolledCourses.length === 0 ? (
-          <EmptyState
-            illustration="bookshelf"
-            variant="hero"
-            accent="indigo"
-            title="ยังไม่มีวิชาที่กำลังเรียน"
-            description="คุณยังไม่ได้ลงทะเบียนเรียนในรายวิชาใดๆ เริ่มต้นค้นหาและเลือกเรียนคอร์สที่น่าสนใจเพื่อพัฒนาทักษะของคุณได้เลย"
-            action={
-              <button onClick={() => setTab("courses")} className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold px-6 py-3 rounded-2xl shadow-lg transition-all hover:-translate-y-1 hover:shadow-xl active:scale-95 flex items-center gap-2 animate-pulseGlow">
-                <Search className="h-5 w-5" /> สำรวจคอร์สเรียนทั้งหมด
-              </button>
-            }
-          />
+          <div className="px-6 py-6">
+            <p className="m-0 text-[15px]">ยังไม่ได้ลงทะเบียนวิชาใด</p>
+            <p className="mb-4 mt-1 text-[13px]" style={{ color: lg.muted }}>
+              เลือกคอร์สที่ต้องการ แล้วลงทะเบียนเพื่อเริ่มเรียน ทำงาน และทำแบบทดสอบ
+            </p>
+            <button type="button" onClick={() => setTab("courses")} className={btn.base} style={btn.primary}>
+              ดูคอร์สทั้งหมด →
+            </button>
+          </div>
+        ) : resume ? (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
+            <div className="min-w-0 flex-1 basis-64">
+              <div className="num text-xs" style={{ color: lg.muted }}>
+                {resume.course.title}
+              </div>
+              <div className="mt-1 truncate text-lg font-medium">{resume.next!.title}</div>
+              <div className="num mt-1 text-[13px]" style={{ color: lg.muted }}>
+                เหลืออีก {resume.remaining} จาก {resume.total} บท
+              </div>
+            </div>
+            <button
+              type="button"
+              className={btn.base}
+              style={btn.primary}
+              onClick={() => openStudy(resume.course.id, resume.next!.id)}
+            >
+              เรียนต่อ →
+            </button>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {enrolledCourses.slice(0, 3).map((course, i) => (
-              <div key={course.id} className={`rounded-3xl overflow-hidden shadow-lg flex flex-col relative group card-hover animate-slideInUp stagger-${i + 1}`} style={{ backgroundColor: tx.surface, border: `1px solid ${tx.borderS}` }}>
-                <div className={`h-28 bg-gradient-to-tr ${course.gradientClass} p-5 text-white flex flex-col justify-between relative`}>
-                  <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  <span className="text-[10px] font-extrabold uppercase px-3 py-1 rounded-full bg-white/20 backdrop-blur-md shadow-sm self-start">
-                    {course.levelLabel}
+          <Empty>
+            {perCourse.some((c) => c.total > 0)
+              ? "เรียนครบทุกบทที่เปิดอยู่แล้ว — ถ้าครูเพิ่มบทใหม่จะแสดงที่นี่"
+              : "วิชาที่ลงทะเบียนไว้ยังไม่มีบทเรียนที่เปิดให้เรียน"}
+          </Empty>
+        )}
+      </section>
+
+      {/* ── 02 To hand in ─────────────────────────────────────── */}
+      <section aria-label="งานที่ต้องส่ง" style={panelStyle}>
+        <SectionHead
+          n={2}
+          title="งานที่ต้องส่ง"
+          meta={todo.length > 0 ? `${todo.length} ชิ้น` : undefined}
+        />
+        {todo.length === 0 ? (
+          <Empty>ไม่มีงานหรือแบบทดสอบที่เปิดรับและยังไม่ได้ส่ง</Empty>
+        ) : (
+          <div>
+            {todo.slice(0, 5).map(({ assignment: a, course, deadlineMs }, i, arr) => {
+              const remaining = deadlineMs !== null ? deadlineMs - now : null;
+              const urgent = remaining !== null && remaining <= 24 * 3600000;
+              return (
+                <Row key={a.id} last={i === arr.length - 1 && todo.length <= 5}>
+                  <span
+                    className="num w-28 shrink-0 text-[13px]"
+                    style={{ color: urgent ? lg.danger : lg.ink2, fontWeight: urgent ? 500 : 400 }}
+                  >
+                    {remaining !== null ? formatDueIn(remaining) : "ไม่กำหนดส่ง"}
                   </span>
-                  <h3 className="font-extrabold text-base leading-snug line-clamp-2 drop-shadow-md z-10">{course.title}</h3>
-                </div>
-                <div className="p-5 flex-1 flex flex-col justify-between space-y-5">
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center text-xs font-medium" style={{ color: tx.secondary }}>
-                      <span className="flex items-center gap-1.5"><Book className="h-3.5 w-3.5" /> {course.lessonsCount} ตอน</span>
-                      <span className="flex items-center gap-1.5"><Award className="h-3.5 w-3.5 text-amber-500" /> {course.instructor}</span>
-                    </div>
-                    <div className="space-y-1.5 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl">
-                      <div className="flex justify-between text-[11px] font-extrabold uppercase tracking-wide">
-                        <span style={{ color: tx.muted }}>Progress</span>
-                        <span className="text-indigo-600 dark:text-indigo-400">{course.progress}%</span>
-                      </div>
-                      <div className="h-2 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden shadow-inner">
-                        <div className="bg-gradient-to-r from-indigo-500 to-purple-500 h-full rounded-full animate-progressFill" style={{ width: `${course.progress}%` }} />
-                      </div>
+                  <div className="min-w-0 flex-1 basis-56">
+                    <div className="truncate text-[15px]">{a.title}</div>
+                    <div className="text-[13px]" style={{ color: lg.muted }}>
+                      {course.title} · {a.type === "quiz" ? "แบบทดสอบ" : "ส่งไฟล์"} · {a.points} คะแนน
                     </div>
                   </div>
-                  <button onClick={() => {
-                    setSelectedCourseId(course.id);
-                    setTab("study");
-                  }}
-                    className="w-full py-3 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 hover:bg-indigo-600 dark:hover:bg-indigo-500 text-indigo-700 dark:text-indigo-300 hover:text-white dark:hover:text-white font-extrabold text-xs transition-all flex items-center justify-center gap-2 ring-1 ring-indigo-500/20 hover:ring-0 hover:shadow-lg active:scale-95">
-                    <Play className="h-4 w-4" /> เรียนต่อจากที่ค้างไว้
+                  <button
+                    type="button"
+                    className={linkBtn}
+                    style={{ color: lg.accent }}
+                    onClick={() => openStudy(a.courseId, a.lessonId ?? null, "tasks")}
+                  >
+                    {a.type === "quiz" ? "ทำข้อสอบ →" : "ส่งงาน →"}
                   </button>
+                </Row>
+              );
+            })}
+            {todo.length > 5 && (
+              <p className="num px-6 py-3 text-xs" style={{ color: lg.muted, borderTop: `1px solid ${lg.lineSoft}` }}>
+                และอีก {todo.length - 5} ชิ้น — เปิดดูในห้องเรียนของแต่ละวิชา
+              </p>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* ── 03 Live classes ───────────────────────────────────── */}
+      <section aria-label="ห้องเรียนสด" style={panelStyle}>
+        <SectionHead n={3} title="ห้องเรียนสด" meta={scheduleCount > 0 ? `${scheduleCount} คาบ` : undefined} />
+        {scheduleCount === 0 ? (
+          <Empty>{liveLoading ? "กำลังโหลด…" : "ยังไม่มีคาบเรียนสดที่กำลังจะถึง"}</Empty>
+        ) : (
+          <div>
+            {[...liveNow, ...upcoming].map((lc, i, arr) => (
+              <Row key={lc.id} last={i === arr.length - 1}>
+                {lc.is_active ? (
+                  <span
+                    className="num w-28 shrink-0 rounded-[3px] px-1.5 text-center text-xs"
+                    style={{ backgroundColor: lg.accent, color: lg.onAccent }}
+                  >
+                    สดอยู่
+                  </span>
+                ) : (
+                  <span className="num w-28 shrink-0 text-[13px]" style={{ color: lg.ink2 }}>
+                    {lc.scheduled_at ? formatThaiShortDateTime(lc.scheduled_at) : "เร็วๆ นี้"}
+                  </span>
+                )}
+                <div className="min-w-0 flex-1 basis-56">
+                  <div className="truncate text-[15px]">{lc.title}</div>
+                  <div className="text-[13px]" style={{ color: lg.muted }}>
+                    {lc.course_title ?? "ห้องเรียนสด"}
+                    {lc.host_name && ` · ครู${lc.host_name}`} · {lc.duration_minutes} นาที
+                  </div>
                 </div>
-              </div>
+                <JoinLiveClassButton
+                  liveClassId={lc.id}
+                  roomName={lc.room_name}
+                  displayName={displayName}
+                  isActive={lc.is_active}
+                  variant="ledger"
+                />
+              </Row>
             ))}
           </div>
         )}
-      </div>
+      </section>
+
+      {/* ── 04 Courses as a table of contents ─────────────────── */}
+      <section aria-label="วิชาที่เรียน" style={panelStyle}>
+        <SectionHead n={4} title="วิชาที่เรียน" meta={`${enrolledCourses.length} วิชา`}>
+          <button type="button" className={linkBtn} style={{ color: lg.accent }} onClick={() => setTab("courses")}>
+            คอร์สทั้งหมด →
+          </button>
+        </SectionHead>
+        {enrolledCourses.length === 0 ? (
+          <Empty>ยังไม่มีวิชาที่กำลังเรียน</Empty>
+        ) : (
+          <div>
+            {perCourse.map(({ course, next, remaining, total }, i) => (
+              <Row key={course.id} last={i === perCourse.length - 1}>
+                <span className="num w-8 text-[13px]" style={{ color: lg.accent }}>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <div className="min-w-0 flex-1 basis-56">
+                  <div className="truncate text-[15px]">{course.title}</div>
+                  <div className="text-[13px]" style={{ color: lg.muted }}>
+                    {course.levelLabel || "ทุกชั้นเรียน"} · ครู{course.instructor}
+                  </div>
+                </div>
+                <div className="flex w-44 items-center gap-3" title={`เรียนแล้ว ${total - remaining} จาก ${total} บท`}>
+                  <div
+                    className="h-[3px] flex-1"
+                    role="progressbar"
+                    aria-valuenow={course.progress}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`ความคืบหน้า ${course.title}`}
+                    style={{ backgroundColor: lg.track }}
+                  >
+                    <div
+                      className="lg-draw h-full"
+                      style={{ width: `${Math.min(100, Math.max(0, course.progress))}%`, backgroundColor: lg.accent }}
+                    />
+                  </div>
+                  <span className="num w-10 text-right text-[13px]" style={{ color: lg.ink2 }}>
+                    {course.progress}%
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={linkBtn}
+                  style={{ color: lg.accent }}
+                  onClick={() => openStudy(course.id, next?.id ?? null)}
+                >
+                  เข้าห้องเรียน →
+                </button>
+              </Row>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

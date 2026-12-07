@@ -1,22 +1,19 @@
 import React, { useEffect, useState } from "react";
 import type { useRouter } from "next/navigation";
-import {
-  Sparkles, Moon, Sun, Menu, X, LogOut, Video, BarChart2, BookOpen, Trophy, Radio,
-} from "lucide-react";
-import { tx } from "../../lib/theme";
-import { Avatar } from "../../components/Avatar";
+import { Moon, Sun, LogOut } from "lucide-react";
+import { lg, Initials } from "../../components/ledger";
 import { JoinLiveClassButton } from "../../components/JoinLiveClassButton";
 import { type LiveClassData } from "../../components/LiveClassCard";
 import { apiFetch } from "@/lib/api";
 
 type StudentTab = "dashboard" | "courses" | "study" | "profile";
 
-const NAV = [
-  { id: "dashboard", label: "หน้าแรก",            Icon: BarChart2 },
-  { id: "courses",   label: "คอร์สเรียนทั้งหมด", Icon: BookOpen  },
-  { id: "study",     label: "ห้องเรียนจำลอง",    Icon: Video     },
-  { id: "profile",   label: "แดชบอร์ดนักเรียน",  Icon: Trophy    },
-] as const;
+const NAV: { id: StudentTab; label: string }[] = [
+  { id: "dashboard", label: "หน้าแรก" },
+  { id: "courses", label: "คอร์สทั้งหมด" },
+  { id: "study", label: "ห้องเรียน" },
+  { id: "profile", label: "ประวัติการเรียน" },
+];
 
 interface StudentHeaderProps {
   displayName: string;
@@ -25,13 +22,11 @@ interface StudentHeaderProps {
   logout: () => void;
   tab: StudentTab;
   setTab: (tab: StudentTab) => void;
-  mobileOpen: boolean;
-  setMobileOpen: React.Dispatch<React.SetStateAction<boolean>>;
   router: ReturnType<typeof useRouter>;
 }
 
 export function StudentHeader({
-  displayName, darkMode, toggleDarkMode, logout, tab, setTab, mobileOpen, setMobileOpen, router,
+  displayName, darkMode, toggleDarkMode, logout, tab, setTab, router,
 }: StudentHeaderProps) {
   const [activeLiveClass, setActiveLiveClass] = useState<LiveClassData | null>(null);
 
@@ -51,131 +46,107 @@ export function StudentHeader({
     return () => clearInterval(interval);
   }, []);
 
+  const iconBtn =
+    "inline-flex h-11 w-11 items-center justify-center rounded-md transition-colors cursor-pointer";
+
   return (
-    <header className="sticky top-0 z-50 glass-panel shadow-sm animate-slideInDown" style={{ borderBottom: `1px solid ${tx.borderS}` }}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
-
-          {/* Logo */}
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-white shadow-lg animate-float">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-500 bg-clip-text text-transparent text-xl font-bold tracking-tight">
-                Math by Seng
-              </span>
-              <span className="block text-[10px] font-bold tracking-widest uppercase -mt-1" style={{ color: tx.muted }}>
-                Student Portal
-              </span>
-            </div>
-          </div>
-
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-1">
-            {NAV.map(({ id, label, Icon }) => {
-              const active = tab === id;
-              return (
-                <button key={id} onClick={() => setTab(id)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 active:scale-95 ${active ? "nav-active" : "hover:bg-slate-100 dark:hover:bg-slate-800/50"}`}
-                  style={active
-                    ? { backgroundColor: tx.accentBg, color: tx.accent, fontWeight: 600 }
-                    : { color: tx.secondary }}
-                >
-                  <Icon className="h-4 w-4" />
-                  {label}
-                </button>
-              );
-            })}
-
-            {/* Active Live Class shortcut in header */}
-            {activeLiveClass && (
-              <JoinLiveClassButton
-                liveClassId={activeLiveClass.id}
-                roomName={activeLiveClass.room_name}
-                displayName={displayName}
-                isActive={true}
-                size="sm"
-                className="ml-2"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  เข้าเรียนสด
-                  <Radio className="h-3.5 w-3.5 animate-pulse" />
-                </span>
-              </JoinLiveClassButton>
-            )}
-          </nav>
-
-          {/* Right Buttons */}
-          <div className="flex items-center gap-3">
-            <button onClick={toggleDarkMode} aria-label={darkMode ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"} aria-pressed={darkMode} title={darkMode ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"}
-              className="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-700/40 transition-all duration-200 active:scale-90"
-              style={{ color: tx.secondary }}>
-              {darkMode ? <Sun className="h-5 w-5 text-amber-500" /> : <Moon className="h-5 w-5 text-indigo-500 dark:text-indigo-400" />}
-            </button>
-
-            <div className="h-8 w-px" style={{ backgroundColor: tx.borderS }} />
-
-            <div className="flex items-center gap-3 pl-1">
-              <button onClick={() => router.push("/profile")} className="flex items-center gap-2.5 hover:opacity-80 transition-opacity active:scale-95 group" title="ดูโปรไฟล์">
-                <Avatar name={displayName} size="sm" />
-                <div className="hidden lg:block text-left">
-                  <p className="text-xs font-bold leading-tight">{displayName}</p>
-                  <p className="text-[10px]" style={{ color: tx.muted }}>ผู้เรียน</p>
-                </div>
-              </button>
-              <button onClick={logout} className="p-2 rounded-xl text-rose-500 hover:bg-rose-500/10 transition-all duration-200 active:scale-90" title="ออกจากระบบ">
-                <LogOut className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Mobile menu button */}
-            <button onClick={() => setMobileOpen(!mobileOpen)}
-              className="md:hidden p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-700/40 transition-all duration-200 active:scale-90"
-              style={{ color: tx.secondary }}>
-              {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
-          </div>
-
+    <header
+      className="lg-scope sticky top-0 z-50"
+      style={{ backgroundColor: lg.ground, borderBottom: `1px solid ${lg.ink}` }}
+    >
+      <div className="mx-auto flex min-h-16 max-w-[1240px] flex-wrap items-center gap-x-8 gap-y-2 px-4 sm:px-8">
+        <div className="flex items-baseline gap-2.5">
+          <span className="text-[19px] font-semibold tracking-tight">Math by Seng</span>
+          <span className="num text-xs" style={{ color: lg.muted }}>
+            / student
+          </span>
         </div>
-      </div>
 
-      {/* Mobile menu */}
-      <div className={`md:hidden glass-panel border-b overflow-hidden transition-all duration-300 ease-in-out ${mobileOpen ? "max-h-96 opacity-100" : "max-h-0 opacity-0 border-b-0"}`} style={{ borderColor: tx.borderS }}>
-        <div className="px-2 pt-2 pb-3 space-y-1">
-          {NAV.map(({ id, label, Icon }) => {
-            const active = tab === id;
+        <nav
+          aria-label="เมนูนักเรียน"
+          className="order-last -mx-3 flex w-full items-center gap-1 overflow-x-auto md:order-none md:mx-0 md:w-auto md:flex-1"
+        >
+          {NAV.map(({ id, label }) => {
+            const selected = tab === id;
             return (
-              <button key={id}
-                onClick={() => { setTab(id); setMobileOpen(false); }}
-                className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-base font-medium transition-all duration-200 active:scale-95"
-                style={active
-                  ? { backgroundColor: tx.accentBg, color: tx.accent, fontWeight: 600 }
-                  : { color: tx.secondary }}
+              <button
+                key={id}
+                type="button"
+                aria-current={selected ? "page" : undefined}
+                onClick={() => setTab(id)}
+                className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-3 pb-[18px] pt-5 text-[15px]"
+                style={{
+                  color: selected ? lg.ink : lg.ink2,
+                  fontWeight: selected ? 500 : 300,
+                  borderBottom: `2px solid ${selected ? lg.ink : "transparent"}`,
+                }}
               >
-                <Icon className="h-5 w-5" />
                 {label}
               </button>
             );
           })}
 
           {activeLiveClass && (
-            <div className="pt-1" onClick={() => setMobileOpen(false)}>
+            <span className="ml-2 flex shrink-0 items-center gap-2.5 pb-1.5 pt-2">
+              <span className="num flex items-center gap-1.5 text-xs" style={{ color: lg.accent }}>
+                <span
+                  aria-hidden="true"
+                  className="lg-pulse inline-block h-2 w-2 rounded-full"
+                  style={{ backgroundColor: lg.accent }}
+                />
+                สดอยู่
+              </span>
               <JoinLiveClassButton
                 liveClassId={activeLiveClass.id}
                 roomName={activeLiveClass.room_name}
                 displayName={displayName}
                 isActive={true}
-                size="md"
-                className="w-full"
+                variant="ledger"
               >
-                <span className="inline-flex items-center gap-1.5">
-                  เข้าห้องเรียนสดตอนนี้
-                  <Radio className="h-3.5 w-3.5 animate-pulse" />
-                </span>
+                เข้าห้องเรียนสด
               </JoinLiveClassButton>
-            </div>
+            </span>
           )}
+        </nav>
+
+        <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <button
+            type="button"
+            onClick={toggleDarkMode}
+            aria-label={darkMode ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"}
+            aria-pressed={darkMode}
+            title={darkMode ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"}
+            className={iconBtn}
+            style={{ border: `1px solid ${lg.line}`, backgroundColor: lg.surface, color: lg.ink }}
+          >
+            {darkMode ? (
+              <Sun className="h-[18px] w-[18px]" strokeWidth={1.6} />
+            ) : (
+              <Moon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => router.push("/profile")}
+            title="ดูโปรไฟล์ส่วนตัว"
+            className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md py-1 pl-1 pr-3"
+            style={{ border: `1px solid ${lg.line}`, backgroundColor: lg.surface, color: lg.ink }}
+          >
+            <Initials name={displayName} />
+            <span className="hidden text-sm font-normal sm:inline">{displayName}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={logout}
+            aria-label="ออกจากระบบ"
+            title="ออกจากระบบ"
+            className={iconBtn}
+            style={{ color: lg.ink2 }}
+          >
+            <LogOut className="h-[18px] w-[18px]" strokeWidth={1.6} />
+          </button>
         </div>
       </div>
     </header>

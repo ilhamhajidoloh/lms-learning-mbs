@@ -4,13 +4,13 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "../context/UserContext";
 import LoadingScreen from "../components/LoadingScreen";
-import Swal from "sweetalert2";
-import { tx } from "../lib/theme";
+import { lg } from "../components/ledger";
 import { StudentHeader } from "./_components/StudentHeader";
 import { DashboardTab } from "./_components/DashboardTab";
 import { CoursesTab } from "./_components/CoursesTab";
 import { StudyTab } from "./_components/StudyTab";
 import { ProfileTab } from "./_components/ProfileTab";
+import { EnrollModal } from "./_components/EnrollModal";
 
 export default function StudentDashboard() {
   const { role, isAuthenticated, displayName, logout, darkMode, toggleDarkMode, assignments, submissions, addSubmission, chapters, topics, lessons, courses, loadingData, enrollInCourse, currentUserId } = useUser();
@@ -18,7 +18,7 @@ export default function StudentDashboard() {
   const [tab,          setTab]          = useState<"dashboard"|"courses"|"study"|"profile">("dashboard");
   const [search,       setSearch]       = useState("");
   const [levelFilter,  setLevelFilter]  = useState<string>("all");
-  const [mobileOpen,   setMobileOpen]   = useState(false);
+  const [enrollTarget, setEnrollTarget] = useState<{ courseId: string; requiresCode: boolean } | null>(null);
   const [studyTab,     setStudyTab]     = useState<"overview"|"resources"|"tasks"|"scores"|"booking">("overview");
 
   // Student task states
@@ -35,38 +35,8 @@ export default function StudentDashboard() {
 
   const enrolledCourses = courses.filter(c => c.isEnrolled);
 
-  const handleEnroll = async (courseId: string, requiresCode: boolean) => {
-    if (requiresCode) {
-      const { value: code } = await Swal.fire({
-        title: 'ป้อนรหัสเข้าเรียน (Enroll Code)',
-        text: 'วิชานี้ต้องใส่รหัสเข้าเรียนจากครูผู้สอนในการลงทะเบียน',
-        input: 'text',
-        inputPlaceholder: 'กรอกรหัสเข้าเรียน...',
-        showCancelButton: true,
-        confirmButtonText: 'ยืนยันการลงทะเบียน',
-        cancelButtonText: 'ยกเลิก',
-        inputValidator: (value) => {
-          if (!value) {
-            return 'กรุณากรอกรหัสผ่านก่อนลงทะเบียนครับ';
-          }
-        }
-      });
-      if (code) {
-        await enrollInCourse(courseId, code);
-      }
-    } else {
-      const result = await Swal.fire({
-        title: 'ยืนยันการลงทะเบียน',
-        text: 'คุณต้องการลงทะเบียนเข้าเรียนในวิชานี้ใช่หรือไม่?',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonText: 'ยืนยัน',
-        cancelButtonText: 'ยกเลิก',
-      });
-      if (result.isConfirmed) {
-        await enrollInCourse(courseId);
-      }
-    }
+  const handleEnroll = (courseId: string, requiresCode: boolean) => {
+    setEnrollTarget({ courseId, requiresCode });
   };
 
   useEffect(() => {
@@ -94,7 +64,7 @@ export default function StudentDashboard() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: tx.base, color: tx.primary }}>
+    <div className="ledger-page flex min-h-screen flex-col antialiased">
 
       <StudentHeader
         displayName={displayName}
@@ -103,13 +73,11 @@ export default function StudentDashboard() {
         logout={logout}
         tab={tab}
         setTab={setTab}
-        mobileOpen={mobileOpen}
-        setMobileOpen={setMobileOpen}
         router={router}
       />
 
       {/* MAIN CONTAINER */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-8 sm:px-8">
 
         {/* ─── 1. TAB: DASHBOARD ─── */}
         {tab === "dashboard" && (
@@ -118,6 +86,8 @@ export default function StudentDashboard() {
             enrolledCourses={enrolledCourses}
             setTab={setTab}
             setSelectedCourseId={setSelectedCourseId}
+            setActiveLessonId={setActiveLessonId}
+            setStudyTab={setStudyTab}
           />
         )}
 
@@ -175,9 +145,18 @@ export default function StudentDashboard() {
       </main>
 
       {/* FOOTER */}
-      <footer className="py-8 border-t text-center text-xs mt-12" style={{ borderColor: tx.borderS, color: tx.faint }}>
-        <p>© 2026 Math by Seng — Student Learning Area</p>
+      <footer className="num mt-12 py-8 text-center text-xs" style={{ borderTop: `1px solid ${lg.line}`, color: lg.muted }}>
+        <p>© 2026 Math by Seng</p>
       </footer>
+
+      {enrollTarget && courses.find(c => c.id === enrollTarget.courseId) && (
+        <EnrollModal
+          course={courses.find(c => c.id === enrollTarget.courseId)!}
+          requiresCode={enrollTarget.requiresCode}
+          onClose={() => setEnrollTarget(null)}
+          onEnroll={enrollInCourse}
+        />
+      )}
     </div>
   );
 }
