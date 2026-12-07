@@ -151,7 +151,7 @@ export function CourseLevelsPanel({
   const th = "px-3 py-2.5 text-xs font-normal";
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="lg-stagger flex flex-col gap-8">
       {/* ── 1. Level presets ─────────────────────────────────── */}
       <section style={panelStyle}>
         <SectionHead n={1} title="ระดับชั้นในระบบ" meta={`${levels.length} ระดับ`} />
@@ -325,12 +325,12 @@ export function CourseLevelsPanel({
       {/* ── Course level edit modal ──────────────────────────── */}
       {selectedCourse && form && (
         <Portal>
-          <div className="lg-scope fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4 animate-fadeIn">
+          <div className="lg-scope lg-modal-backdrop fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="course-level-title"
-              className="w-full max-w-lg"
+              className="lg-modal w-full max-w-lg"
               style={{ ...panelStyle, boxShadow: "0 24px 48px rgba(0,0,0,0.18)" }}
             >
               <div

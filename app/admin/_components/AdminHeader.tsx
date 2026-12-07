@@ -73,7 +73,7 @@ export function AdminHeader({
                 {t.label}
                 {typeof t.count === "number" && (t.count > 0 || !t.urgent) && (
                   <span
-                    className="num rounded-[3px] text-xs"
+                    className={`num rounded-[3px] text-xs ${t.urgent ? "lg-pulse" : ""}`}
                     style={
                       t.urgent
                         ? { backgroundColor: lg.accent, color: lg.onAccent, padding: "1px 6px" }

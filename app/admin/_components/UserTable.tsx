@@ -119,7 +119,7 @@ export function UserTable({
 
       {selectedCount > 0 && (
         <div
-          className="flex flex-wrap items-center gap-3 px-6 py-2.5 text-sm"
+          className="lg-enter flex flex-wrap items-center gap-3 px-6 py-2.5 text-sm"
           style={{ backgroundColor: lg.ink, color: lg.onInk }}
         >
           <span>

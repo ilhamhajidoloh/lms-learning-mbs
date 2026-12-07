@@ -789,7 +789,8 @@ header a,
   animation: lg-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--i, 0) * 55ms + var(--d, 0ms));
 }
-.ledger-page .lg-draw {
+.ledger-page .lg-draw,
+.admin-ledger .lg-draw {
   transform-origin: left center;
   animation: lg-draw 0.7s cubic-bezier(0.6, 0, 0.2, 1) both;
   animation-delay: calc(var(--i, 0) * 55ms + var(--d, 0ms));
@@ -842,24 +843,36 @@ header a,
 
 /* Children of a .lg-stagger container rise in one after another
    (index comes from position, so no inline style is needed). */
-.ledger-page .lg-stagger > * {
+.ledger-page .lg-stagger > *,
+.admin-ledger .lg-stagger > * {
   --n: 10;
   animation: lg-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(var(--n) * 45ms);
 }
-.ledger-page .lg-stagger > :nth-child(1) { --n: 0; }
-.ledger-page .lg-stagger > :nth-child(2) { --n: 1; }
-.ledger-page .lg-stagger > :nth-child(3) { --n: 2; }
-.ledger-page .lg-stagger > :nth-child(4) { --n: 3; }
-.ledger-page .lg-stagger > :nth-child(5) { --n: 4; }
-.ledger-page .lg-stagger > :nth-child(6) { --n: 5; }
-.ledger-page .lg-stagger > :nth-child(7) { --n: 6; }
-.ledger-page .lg-stagger > :nth-child(8) { --n: 7; }
-.ledger-page .lg-stagger > :nth-child(9) { --n: 8; }
-.ledger-page .lg-stagger > :nth-child(10) { --n: 9; }
+.ledger-page .lg-stagger > :nth-child(1),
+.admin-ledger .lg-stagger > :nth-child(1) { --n: 0; }
+.ledger-page .lg-stagger > :nth-child(2),
+.admin-ledger .lg-stagger > :nth-child(2) { --n: 1; }
+.ledger-page .lg-stagger > :nth-child(3),
+.admin-ledger .lg-stagger > :nth-child(3) { --n: 2; }
+.ledger-page .lg-stagger > :nth-child(4),
+.admin-ledger .lg-stagger > :nth-child(4) { --n: 3; }
+.ledger-page .lg-stagger > :nth-child(5),
+.admin-ledger .lg-stagger > :nth-child(5) { --n: 4; }
+.ledger-page .lg-stagger > :nth-child(6),
+.admin-ledger .lg-stagger > :nth-child(6) { --n: 5; }
+.ledger-page .lg-stagger > :nth-child(7),
+.admin-ledger .lg-stagger > :nth-child(7) { --n: 6; }
+.ledger-page .lg-stagger > :nth-child(8),
+.admin-ledger .lg-stagger > :nth-child(8) { --n: 7; }
+.ledger-page .lg-stagger > :nth-child(9),
+.admin-ledger .lg-stagger > :nth-child(9) { --n: 8; }
+.ledger-page .lg-stagger > :nth-child(10),
+.admin-ledger .lg-stagger > :nth-child(10) { --n: 9; }
 
 /* A view that is swapped in (tab content, sub-panels). */
-.ledger-page .lg-enter {
+.ledger-page .lg-enter,
+.admin-ledger .lg-enter {
   animation: lg-rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
@@ -869,7 +882,8 @@ header a,
 
 /* Live indicator: the only thing that keeps moving. */
 .lg-scope .lg-pulse,
-.ledger-page .lg-pulse { animation: lg-pulse 1.6s ease-in-out infinite; }
+.ledger-page .lg-pulse,
+.admin-ledger .lg-pulse { animation: lg-pulse 1.6s ease-in-out infinite; }
 
 /* Hover / state changes ease instead of snapping. */
 .lg-scope button,
@@ -881,25 +895,38 @@ header a,
 .ledger-page .lg-row,
 .ledger-page input,
 .ledger-page select,
-.ledger-page textarea {
+.ledger-page textarea,
+.admin-ledger button,
+.admin-ledger .lg-row,
+.admin-ledger input,
+.admin-ledger select,
+.admin-ledger textarea {
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
 .lg-scope button:not(:disabled):active,
-.ledger-page button:not(:disabled):active { transform: translateY(1px); }
+.ledger-page button:not(:disabled):active,
+.admin-ledger button:not(:disabled):active { transform: translateY(1px); }
 
 @media (prefers-reduced-motion: reduce) {
   .ledger-page .lg-stagger > *,
   .ledger-page .lg-enter,
+  .admin-ledger .lg-stagger > *,
+  .admin-ledger .lg-enter,
+  .admin-ledger .lg-draw,
   .lg-scope .lg-modal-backdrop,
   .lg-scope .lg-modal,
   .lg-scope .lg-pulse,
-  .ledger-page .lg-pulse { animation: none; }
+  .ledger-page .lg-pulse,
+  .admin-ledger .lg-pulse { animation: none; }
   .lg-scope button,
   .lg-scope .lg-row,
   .ledger-page button,
-  .ledger-page .lg-row { transition: none; }
+  .ledger-page .lg-row,
+  .admin-ledger button,
+  .admin-ledger .lg-row { transition: none; }
   .lg-scope button:not(:disabled):active,
-  .ledger-page button:not(:disabled):active { transform: none; }
+  .ledger-page button:not(:disabled):active,
+  .admin-ledger button:not(:disabled):active { transform: none; }
 }
 
 /* Notebook-label input line: dotted at rest, solid accent while focused. */

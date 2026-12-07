@@ -38,12 +38,12 @@ export function UserFormModal({
 
   return (
     <Portal>
-      <div className="lg-scope fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4 animate-fadeIn">
+      <div className="lg-scope lg-modal-backdrop fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="user-form-title"
-          className="flex max-h-[90vh] w-full max-w-lg flex-col"
+          className="lg-modal flex max-h-[90vh] w-full max-w-lg flex-col"
           style={{ ...panelStyle, boxShadow: "0 24px 48px rgba(0,0,0,0.18)" }}
         >
           <div

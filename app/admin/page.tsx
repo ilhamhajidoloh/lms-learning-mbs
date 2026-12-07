@@ -331,7 +331,8 @@ export default function AdminPage() {
       />
 
       <main className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-8 px-4 pb-16 pt-8 sm:px-8">
-        {activeTab === "overview" && (
+        <div key={activeTab} className="lg-enter flex flex-col gap-8">
+          {activeTab === "overview" && (
           <StatsOverview
             counts={counts}
             users={dbUsers}
@@ -385,6 +386,7 @@ export default function AdminPage() {
             refreshData={refreshData}
           />
         )}
+        </div>
       </main>
 
       {showForm && (

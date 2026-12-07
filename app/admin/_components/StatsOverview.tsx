@@ -90,10 +90,10 @@ export function StatsOverview({
   );
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="lg-stagger flex flex-col gap-8">
       {/* ── Totals strip ─────────────────────────────────────── */}
       <section aria-label="สรุปจำนวนผู้ใช้" style={panelStyle}>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
+        <div className="lg-stagger grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
           <StatCell
             label="ผู้ใช้ทั้งหมด"
             value={counts.total}
@@ -126,14 +126,14 @@ export function StatsOverview({
             aria-label={`สัดส่วน: ผู้ดูแล ${counts.admin}, ครู ${counts.teacher}, นักเรียน ${counts.student}`}
           >
             {counts.admin > 0 && (
-              <div style={{ width: `${pct(counts.admin, counts.total)}%`, minWidth: 4, backgroundColor: lg.ink }} />
+              <div className="lg-draw transition-[width] duration-500 ease-out" style={{ width: `${pct(counts.admin, counts.total)}%`, minWidth: 4, backgroundColor: lg.ink }} />
             )}
             {counts.teacher > 0 && (
-              <div style={{ width: `${pct(counts.teacher, counts.total)}%`, minWidth: 4, backgroundColor: lg.muted }} />
+              <div className="lg-draw transition-[width] duration-500 ease-out" style={{ width: `${pct(counts.teacher, counts.total)}%`, minWidth: 4, backgroundColor: lg.muted }} />
             )}
             {counts.student > 0 && (
               <div
-                className="flex-1"
+                className="lg-draw flex-1"
                 style={{
                   background: `repeating-linear-gradient(90deg, ${lg.line} 0 1px, ${lg.lineSoft} 1px 8px)`,
                 }}
@@ -255,7 +255,7 @@ export function StatsOverview({
                   </span>
                 </div>
                 <div className="mt-2 h-1" style={{ backgroundColor: lg.track }} aria-hidden="true">
-                  <div className="h-1" style={{ width: `${(l.students / maxStudents) * 100}%`, backgroundColor: lg.ink }} />
+                  <div className="lg-draw h-1 transition-[width] duration-500 ease-out" style={{ width: `${(l.students / maxStudents) * 100}%`, backgroundColor: lg.ink }} />
                 </div>
               </div>
             ))

@@ -12,13 +12,13 @@ interface DeleteConfirmModalProps {
 export function DeleteConfirmModal({ target, onCancel, onConfirm }: DeleteConfirmModalProps) {
   return (
     <Portal>
-      <div className="lg-scope fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4 animate-fadeIn">
+      <div className="lg-scope lg-modal-backdrop fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4">
         <div
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="delete-user-title"
           aria-describedby="delete-user-desc"
-          className="w-full max-w-md"
+          className="lg-modal w-full max-w-md"
           style={{ ...panelStyle, boxShadow: "0 24px 48px rgba(0,0,0,0.18)" }}
         >
           <div className="px-6 py-4" style={{ borderBottom: `1px solid ${lg.ink}` }}>
