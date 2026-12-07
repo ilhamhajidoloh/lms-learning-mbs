@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Radio, Square, Video, ArrowLeft, Layers, Sparkles, AlertCircle, PlayCircle, Info } from "lucide-react";
 import { useUser } from "@/app/context/UserContext";
 import { apiFetch } from "@/lib/api";
 import { toast } from "@/lib/swal";
 import LoadingScreen from "@/app/components/LoadingScreen";
+import { lg, panelStyle, btn, inputClass, inputStyle, SectionHead } from "@/app/components/ledger";
+import { Field } from "@/app/components/LedgerModal";
 
 interface BroadcastLesson {
   lesson_id: string;
@@ -88,143 +89,135 @@ export default function TeacherBroadcastsPage() {
   if (loadingData || loading) return <LoadingScreen />;
   if (!isAuthenticated || (role !== "teacher" && role !== "admin")) return null;
 
+  const steps = [
+    "เลือกคอร์สและบทเรียนที่ต้องการ แล้วกด “เปิดสถานะไลฟ์สำหรับบทนี้”",
+    "นำลิงก์แชร์ของ YouTube Live มาวางในช่องที่ระบบขอ",
+    "เปิดโปรแกรม OBS Studio ในคอมพิวเตอร์ แล้วกด Start Streaming",
+    "เมื่อสอนจบคาบ ให้กด Stop Streaming ใน OBS และกลับมากด “ปิดสถานะไลฟ์” บนหน้านี้",
+  ];
+
   return (
-    <main className="mx-auto min-h-screen max-w-4xl space-y-6 p-4 sm:p-8 antialiased text-left">
-      {/* Back button */}
-      <Link
-        href="/teacher"
-        className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        <span>กลับหน้าคอนโซลผู้สอน</span>
-      </Link>
+    <div className="ledger-page min-h-screen antialiased">
+      <main className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 text-left sm:px-8">
+        <Link href="/teacher" className="num self-start text-xs hover:underline" style={{ color: lg.accent }}>
+          ← กลับภาพรวม
+        </Link>
 
-      {/* Header */}
-      <header className="space-y-2">
-        <div className="flex items-center gap-3">
-          <div className="h-12 w-12 rounded-2xl bg-rose-500/10 text-rose-600 flex items-center justify-center shrink-0">
-            <Video className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-              OBS ถ่ายทอดสดตามบทเรียน
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              เลือกบทเรียนก่อนเริ่ม OBS นักเรียนที่เรียนในบทเรียนนั้นจะเห็นสัญญาณไลฟ์อัตโนมัติ
-            </p>
-          </div>
-        </div>
-      </header>
-
-      {/* Broadcast Status Card */}
-      {activeBroadcast ? (
-        <section className="rounded-3xl border border-rose-300 dark:border-rose-900/60 bg-gradient-to-br from-rose-50/70 to-white dark:from-rose-950/30 dark:to-slate-900 p-6 sm:p-8 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-600 text-white shadow-xs">
-              <Radio className="h-4 w-4 animate-pulse" />
-              <span>ON AIR — กำลังถ่ายทอดสด</span>
-            </span>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              {activeBroadcast.course_title}
-            </p>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-              {activeBroadcast.lesson_title}
-            </h2>
-          </div>
-
-          <button
-            disabled={saving}
-            onClick={() => changeLiveStatus(false)}
-            className="inline-flex items-center gap-2 rounded-2xl bg-rose-600 hover:bg-rose-500 px-6 py-3 text-xs font-extrabold text-white shadow-md shadow-rose-600/30 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-          >
-            <Square className="h-4 w-4" />
-            <span>ปิดสถานะไลฟ์ของบทเรียนนี้</span>
-          </button>
-
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-rose-200/60 dark:border-rose-900/40">
-            * เมื่อสอนเสร็จ อย่าลืมกด <strong>Stop Streaming</strong> ในโปรแกรม OBS เพื่อหยุดส่งสัญญาณไป YouTube
+        <header>
+          <h1 className="m-0 text-2xl font-medium">ถ่ายทอดสดด้วย OBS</h1>
+          <p className="m-0 mt-1 text-[13px]" style={{ color: lg.muted }}>
+            เลือกบทเรียนก่อนเริ่ม OBS นักเรียนที่เรียนบทนั้นจะเห็นสัญญาณไลฟ์อัตโนมัติ
           </p>
-        </section>
-      ) : (
-        <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-xs space-y-5">
-          <div>
-            <h2 className="font-black text-base text-slate-900 dark:text-white">
-              เลือกบทเรียนเพื่อเริ่มถ่ายทอดสด
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              ระบบจะแสดงสัญญาณไลฟ์เฉพาะในบทเรียนที่คุณเลือกเท่านั้น
-            </p>
-          </div>
+        </header>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                1. เลือกคอร์สเรียน
-              </label>
-              <select
-                value={courseId}
-                onChange={(event) => {
-                  setCourseId(event.target.value);
-                  setSelectedLessonId("");
-                }}
-                className="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 text-xs font-bold text-slate-900 dark:text-white"
+        {activeBroadcast ? (
+          <section aria-label="กำลังถ่ายทอดสด" style={{ ...panelStyle, borderColor: lg.accent }}>
+            <div className="flex items-center gap-3 px-6 py-4" style={{ borderBottom: `1px solid ${lg.ink}` }}>
+              <span
+                className="num rounded-[3px] px-1.5 text-xs"
+                style={{ backgroundColor: lg.accent, color: lg.onAccent }}
               >
-                <option value="">-- เลือกคอร์ส --</option>
-                {courses.map(([id, title]) => (
-                  <option key={id} value={id}>
-                    {title}
-                  </option>
-                ))}
-              </select>
+                ON AIR
+              </span>
+              <h2 className="m-0 text-xl font-medium">กำลังถ่ายทอดสด</h2>
             </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                2. เลือกบทเรียน
-              </label>
-              <select
-                value={selectedLessonId}
-                onChange={(event) => setSelectedLessonId(event.target.value)}
-                disabled={!courseId}
-                className="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 text-xs font-bold text-slate-900 dark:text-white disabled:opacity-40"
+            <div className="flex flex-col gap-4 p-6">
+              <div>
+                <div className="text-[13px]" style={{ color: lg.muted }}>
+                  {activeBroadcast.course_title}
+                </div>
+                <div className="text-xl font-medium">{activeBroadcast.lesson_title}</div>
+              </div>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => changeLiveStatus(false)}
+                className={`${btn.base} self-start`}
+                style={btn.ink}
               >
-                <option value="">-- เลือกบทเรียน --</option>
-                {visibleLessons.map((item) => (
-                  <option key={item.lesson_id} value={item.lesson_id}>
-                    {item.lesson_title}
-                  </option>
-                ))}
-              </select>
+                ปิดสถานะไลฟ์ของบทเรียนนี้
+              </button>
+              <p className="m-0 pt-3 text-[13px]" style={{ color: lg.muted, borderTop: `1px solid ${lg.lineSoft}` }}>
+                เมื่อสอนเสร็จ อย่าลืมกด Stop Streaming ใน OBS เพื่อหยุดส่งสัญญาณไป YouTube
+              </p>
             </div>
-          </div>
+          </section>
+        ) : (
+          <section aria-label="เลือกบทเรียนเพื่อถ่ายทอดสด" style={panelStyle}>
+            <SectionHead n={1} title="เลือกบทเรียนเพื่อเริ่มถ่ายทอดสด" />
+            <div className="flex flex-col gap-5 p-6">
+              <p className="m-0 text-[13px]" style={{ color: lg.muted }}>
+                ระบบจะแสดงสัญญาณไลฟ์เฉพาะในบทเรียนที่คุณเลือกเท่านั้น
+              </p>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field label="1. คอร์สเรียน" htmlFor="bc-course">
+                  <select
+                    id="bc-course"
+                    value={courseId}
+                    onChange={(event) => {
+                      setCourseId(event.target.value);
+                      setSelectedLessonId("");
+                    }}
+                    className={`${inputClass} cursor-pointer`}
+                    style={inputStyle}
+                  >
+                    <option value="">เลือกคอร์ส</option>
+                    {courses.map(([id, title]) => (
+                      <option key={id} value={id}>
+                        {title}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="2. บทเรียน" htmlFor="bc-lesson">
+                  <select
+                    id="bc-lesson"
+                    value={selectedLessonId}
+                    onChange={(event) => setSelectedLessonId(event.target.value)}
+                    disabled={!courseId}
+                    className={`${inputClass} cursor-pointer disabled:opacity-40`}
+                    style={inputStyle}
+                  >
+                    <option value="">เลือกบทเรียน</option>
+                    {visibleLessons.map((item) => (
+                      <option key={item.lesson_id} value={item.lesson_id}>
+                        {item.lesson_title}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+              <button
+                type="button"
+                disabled={!selectedLesson || saving}
+                onClick={() => changeLiveStatus(true)}
+                className={`${btn.base} self-start`}
+                style={btn.primary}
+              >
+                เปิดสถานะไลฟ์สำหรับบทนี้
+              </button>
+            </div>
+          </section>
+        )}
 
-          <button
-            disabled={!selectedLesson || saving}
-            onClick={() => changeLiveStatus(true)}
-            className="inline-flex items-center gap-2 rounded-2xl bg-rose-600 hover:bg-rose-500 px-6 py-3 text-xs font-extrabold text-white shadow-md shadow-rose-600/30 active:scale-95 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Radio className="h-4 w-4" />
-            <span>เปิดสถานะไลฟ์สำหรับบทนี้</span>
-          </button>
+        <section aria-label="ขั้นตอนการถ่ายทอดสด" style={panelStyle}>
+          <SectionHead n={2} title="ขั้นตอนด้วย OBS Studio" />
+          <ol className="m-0 list-none p-0">
+            {steps.map((step, i) => (
+              <li
+                key={i}
+                className="flex gap-4 px-6 py-3.5 text-[15px]"
+                style={i === steps.length - 1 ? undefined : { borderBottom: `1px solid ${lg.lineSoft}` }}
+              >
+                <span className="num w-6 shrink-0 text-[13px]" style={{ color: lg.accent }}>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
         </section>
-      )}
-
-      {/* Guide Steps Card */}
-      <div className="p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/60 space-y-3">
-        <div className="flex items-center gap-2 text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-          <Info className="h-4 w-4 text-indigo-500" />
-          <span>ขั้นตอนการถ่ายทอดสดด้วย OBS Studio</span>
-        </div>
-        <ol className="list-decimal space-y-2 pl-5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-          <li>เลือกคอร์สและบทเรียนที่ต้องการ แล้วกด <strong>&ldquo;เปิดสถานะไลฟ์สำหรับบทนี้&rdquo;</strong></li>
-          <li>นำลิงก์แชร์ของ YouTube Live มาวางในช่องที่ระบบขอ</li>
-          <li>เปิดโปรแกรม OBS Studio ในคอมพิวเตอร์ แล้วกด <strong>Start Streaming</strong></li>
-          <li>เมื่อสอนจบคาบ ให้กด <strong>Stop Streaming</strong> ใน OBS และกลับมากด <strong>&ldquo;ปิดสถานะไลฟ์&rdquo;</strong> บนหน้านี้</li>
-        </ol>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Award, ChevronLeft, ChevronRight, Save, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import LoadingScreen from "../../components/LoadingScreen";
 import { QuizReviewItem } from "../../student/_components/QuizReviewItem";
 import { useUser, type QuizQuestion } from "../../context/UserContext";
 import { calculateQuestionScore, type QuizAnswer } from "@/lib/quizScoring";
 import { TeacherHeader } from "./TeacherHeader";
+import { lg, panelStyle, btn, inputClass, inputStyle } from "../../components/ledger";
 import { toast } from "@/lib/swal";
 
 export function QuizReviewPage({ submissionId }: { submissionId: string }) {
@@ -101,13 +101,10 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
 
   if (!submission || !assignment || submission.type !== "quiz" || questions.length === 0) {
     return (
-      <main className="min-h-screen grid place-items-center px-4 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white">
-        <div className="max-w-md text-center space-y-4">
-          <h1 className="text-xl font-bold">ไม่พบแบบทดสอบที่ต้องการตรวจ</h1>
-          <button
-            onClick={() => router.push("/teacher")}
-            className="px-5 py-2.5 rounded-2xl bg-emerald-600 text-white text-sm font-bold cursor-pointer"
-          >
+      <main className="ledger-page grid min-h-screen place-items-center px-4">
+        <div className="flex max-w-md flex-col items-center gap-4 text-center">
+          <h1 className="m-0 text-xl font-medium">ไม่พบแบบทดสอบที่ต้องการตรวจ</h1>
+          <button type="button" onClick={() => router.push("/teacher")} className={btn.base} style={btn.primary}>
             กลับหน้าผู้สอน
           </button>
         </div>
@@ -123,7 +120,7 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
   const maximum = Number(question.points ?? 1);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100/60 dark:bg-slate-950 text-slate-900 dark:text-white">
+    <div className="ledger-page flex min-h-screen flex-col antialiased">
       <TeacherHeader
         tab="courses"
         setTab={() => router.push("/teacher")}
@@ -134,74 +131,60 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
         router={router}
       />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-        {/* Top Breadcrumb & Score Overview */}
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <button
-              onClick={() => router.back()}
-              className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-emerald-600 transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>กลับไปหน้ารายการส่งงาน</span>
-            </button>
-            <div>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300">
-                ตรวจคำตอบรายข้อ
-              </span>
-              <h1 className="text-2xl font-black mt-1 text-slate-900 dark:text-white">
-                {assignment.title}
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                นักเรียน: <span className="font-bold text-slate-900 dark:text-white">{submission.studentName}</span>
-              </p>
-            </div>
-          </div>
+      <main className="mx-auto w-full max-w-5xl flex-1 space-y-5 px-4 py-8 text-left sm:px-8">
+        <button type="button" onClick={() => router.back()} className="num cursor-pointer text-xs hover:underline" style={{ color: lg.accent }}>
+          ← กลับรายการส่งงาน
+        </button>
 
-          <div className="p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 text-right min-w-44 shadow-xs">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+          <div>
+            <div className="num text-[13px]" style={{ color: lg.muted }}>
+              ตรวจคำตอบรายข้อ · {submission.studentName}
+            </div>
+            <h1 className="m-0 mt-1 text-2xl font-medium">{assignment.title}</h1>
+          </div>
+          <div className="text-right">
+            <div className="text-[13px]" style={{ color: lg.muted }}>
               คะแนนรวมปัจจุบัน
-            </p>
-            <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-              {totalScore.toFixed(2)}{" "}
-              <span className="text-xs font-normal text-slate-400">/ {assignment.points} คะแนน</span>
-            </p>
+            </div>
+            <div className="num text-3xl font-medium leading-tight">
+              {totalScore.toFixed(2)}
+              <span className="text-lg" style={{ color: lg.muted }}>
+                {" "}
+                / {assignment.points}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Stepper / Question Pagination */}
-        <div className="flex items-center justify-between p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">
-              ข้อที่ {questionIndex + 1} จาก {questions.length}
-            </span>
-          </div>
-
+        {/* Question pagination */}
+        <nav aria-label="เลือกข้อ" className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" style={panelStyle}>
+          <span className="num text-[13px]" style={{ color: lg.ink2 }}>
+            ข้อที่ {questionIndex + 1} จาก {questions.length}
+          </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setCurrentQuestionIndex((index) => Math.max(0, index - 1))}
               disabled={questionIndex === 0}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold disabled:opacity-30 cursor-pointer"
+              className={btn.base}
+              style={btn.ghost}
             >
-              <ChevronLeft className="h-4 w-4" /> ก่อนหน้า
+              ← ก่อนหน้า
             </button>
             <button
               type="button"
               onClick={() => setCurrentQuestionIndex((index) => Math.min(questions.length - 1, index + 1))}
               disabled={questionIndex === questions.length - 1}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold disabled:opacity-30 cursor-pointer"
+              className={btn.base}
+              style={btn.ghost}
             >
-              ถัดไป <ChevronRight className="h-4 w-4" />
+              ถัดไป →
             </button>
           </div>
-        </div>
+        </nav>
 
-        {/* Question Review Display */}
-        <section
-          key={questionIndex}
-          className="p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs space-y-5"
-        >
+        <section key={questionIndex} aria-label={`ข้อที่ ${questionIndex + 1}`} className="flex flex-col gap-5 p-6" style={panelStyle}>
           <QuizReviewItem
             question={question}
             questionIndex={questionIndex}
@@ -212,48 +195,45 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
             isTeacher={true}
           />
 
-          {/* Teacher Score Adjustment Bar */}
-          <div className="flex items-center justify-between gap-4 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850">
-            <label htmlFor={`question-score-${questionIndex}`} className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              คะแนนสำหรับข้อที่ {questionIndex + 1} (เต็ม {maximum} คะแนน)
+          <div
+            className="flex flex-wrap items-center justify-between gap-4 px-4 py-3"
+            style={{ backgroundColor: lg.track, border: `1px solid ${lg.line}`, borderRadius: 4 }}
+          >
+            <label htmlFor={`question-score-${questionIndex}`} className="text-[15px]">
+              คะแนนข้อที่ {questionIndex + 1}{" "}
+              <span className="num text-[13px]" style={{ color: lg.muted }}>
+                เต็ม {maximum}
+              </span>
             </label>
-            <div className="flex items-center gap-2">
-              <input
-                id={`question-score-${questionIndex}`}
-                type="number"
-                min="0"
-                max={maximum}
-                step="0.01"
-                value={questionScores[questionIndex] ?? 0}
-                onChange={(event) => updateQuestionScore(questionIndex, event.target.value)}
-                className="w-24 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-right text-xs font-black focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-              <span className="text-xs font-semibold text-slate-500">คะแนน</span>
-            </div>
+            <input
+              id={`question-score-${questionIndex}`}
+              type="number"
+              min="0"
+              max={maximum}
+              step="0.01"
+              value={questionScores[questionIndex] ?? 0}
+              onChange={(event) => updateQuestionScore(questionIndex, event.target.value)}
+              className={`${inputClass} num !w-28 text-right`}
+              style={inputStyle}
+            />
           </div>
         </section>
 
-        {/* Sticky Bottom Save Bar */}
-        <div className="sticky bottom-6 flex justify-end p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-xl">
+        <div
+          className="sticky bottom-4 flex justify-end px-4 py-3"
+          style={{ ...panelStyle, boxShadow: `0 -1px 0 ${lg.line}` }}
+        >
           <button
             type="button"
             onClick={saveScores}
             disabled={isSaving || questionScores.length !== questions.length}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+            className={btn.base}
+            style={btn.primary}
           >
-            <Save className="h-4 w-4" />
-            <span>
-              {isSaving
-                ? "กำลังบันทึก..."
-                : `บันทึกคะแนนรวม (${totalScore.toFixed(2)} / ${assignment.points} คะแนน)`}
-            </span>
+            {isSaving ? "กำลังบันทึก…" : `บันทึกคะแนนรวม (${totalScore.toFixed(2)} / ${assignment.points})`}
           </button>
         </div>
       </main>
-
-      <footer className="py-6 mt-12 border-t border-slate-200/60 dark:border-slate-800/60 text-center text-xs text-slate-400">
-        <p>© 2026 Math by Seng — Teacher Workspace Console</p>
-      </footer>
     </div>
   );
 }

@@ -2,13 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Video, Radio, RefreshCw, Calendar, ArrowLeft, BookOpen, Layers, Sparkles } from "lucide-react";
 import { useUser } from "../../context/UserContext";
 import { TeacherHeader } from "../_components/TeacherHeader";
 import { LiveClassCard, type LiveClassData } from "../../components/LiveClassCard";
 import { CreateLiveClassModal } from "../../components/CreateLiveClassModal";
-import { EmptyState } from "../../components/EmptyState";
-import { StatCard } from "../../components/StatCard";
+import { lg, panelStyle, btn, inputClass, inputStyle, SectionHead } from "../../components/ledger";
 import LoadingScreen from "../../components/LoadingScreen";
 import { apiFetch } from "@/lib/api";
 import { toast, alert as swalAlert } from "@/lib/swal";
@@ -191,13 +189,22 @@ export default function TeacherLiveClassesPage() {
     }, new Map<string, { id: string; title: string; liveClasses: LiveClassData[] }>()).values()
   );
 
+  const FILTERS = [
+    { id: "all" as const, label: "ทั้งหมด", count: liveClasses.length },
+    { id: "active" as const, label: "กำลังสอนสด", count: activeClasses.length },
+    { id: "scheduled" as const, label: "ยังไม่เริ่ม / นัดหมาย", count: scheduledClasses.length },
+  ];
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100/60 dark:bg-slate-950 text-slate-900 dark:text-white antialiased transition-colors">
+    <div className="ledger-page flex min-h-screen flex-col antialiased">
       <TeacherHeader
         tab="courses"
+        current="live"
+        liveNow={activeClasses.length}
         setTab={(t) => {
           if (t === "dashboard") router.push("/teacher");
           if (t === "courses") router.push("/teacher");
+          if (t === "availability") router.push("/teacher?tab=availability");
         }}
         darkMode={darkMode}
         toggleDarkMode={toggleDarkMode}
@@ -206,130 +213,71 @@ export default function TeacherLiveClassesPage() {
         router={router}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn text-left">
-        {/* Back Link & Header Title */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <button
-              onClick={() => router.push("/teacher")}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-emerald-600 transition-colors cursor-pointer group"
-            >
-              <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-              <span>กลับแดชบอร์ดหลัก</span>
-            </button>
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-gradient-to-tr from-rose-500 to-red-600 flex items-center justify-center text-white shadow-md shadow-rose-500/20">
-                <Radio className="h-5 w-5 animate-pulse" />
-              </div>
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                  ระบบจัดการห้องเรียนสด (Live Classroom Studio)
-                </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  สร้างและควบคุมห้องเรียนออนไลน์ผ่าน Jitsi Meet พร้อมระบบซิงก์นักเรียนอัตโนมัติ
-                </p>
-              </div>
-            </div>
+      <main className="mx-auto w-full max-w-[1240px] flex-1 space-y-6 px-4 py-8 text-left sm:px-8">
+        <button
+          type="button"
+          onClick={() => router.push("/teacher")}
+          className="num cursor-pointer text-xs hover:underline"
+          style={{ color: lg.accent }}
+        >
+          ← กลับภาพรวม
+        </button>
+
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+          <div>
+            <h1 className="m-0 text-2xl font-medium">ห้องเรียนสด</h1>
+            <p className="num m-0 mt-1 text-[13px]" style={{ color: lg.muted }}>
+              ทั้งหมด {liveClasses.length} · สดอยู่ {activeClasses.length} · ยังไม่เริ่ม {scheduledClasses.length}
+            </p>
           </div>
-
-          {/* Action buttons */}
-          <div className="flex items-center gap-2 self-start sm:self-center">
-            <button
-              onClick={() => fetchLiveClasses(true)}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 text-emerald-500 ${refreshing ? "animate-spin" : ""}`} />
-              <span>{refreshing ? "กำลังอัปเดต..." : "รีเฟรช"}</span>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => fetchLiveClasses(true)} disabled={refreshing} className={btn.base} style={btn.ghost}>
+              {refreshing ? "กำลังอัปเดต…" : "รีเฟรช"}
             </button>
-
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-md shadow-rose-600/30 transition-all active:scale-95 cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-              <span>สร้างห้องเรียนสดใหม่</span>
+            <button type="button" onClick={() => setShowCreateModal(true)} className={btn.base} style={btn.primary}>
+              + สร้างห้องเรียนสด
             </button>
           </div>
         </div>
 
-        {/* Stats Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-          <div className="p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs flex items-center gap-4">
-            <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400">
-              <Video className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-slate-400">ห้องเรียนทั้งหมดที่สร้าง</p>
-              <p className="text-2xl font-black text-slate-900 dark:text-white">{liveClasses.length} คาบ</p>
-            </div>
+        {/* Filters */}
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3" style={{ borderBottom: `1px solid ${lg.line}` }}>
+          <div role="tablist" aria-label="กรองห้องเรียนสด" className="flex gap-1 overflow-x-auto">
+            {FILTERS.map((f) => {
+              const selected = filter === f.id;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setFilter(f.id)}
+                  className="-mb-px flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-3 pb-3 pt-2 text-[15px]"
+                  style={{
+                    color: selected ? lg.ink : lg.ink2,
+                    fontWeight: selected ? 500 : 300,
+                    borderBottom: `2px solid ${selected ? lg.ink : "transparent"}`,
+                  }}
+                >
+                  {f.label}
+                  <span className="num text-xs" style={{ color: lg.muted }}>
+                    {f.count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="p-5 rounded-3xl border border-rose-200/80 dark:border-rose-900/50 bg-rose-50/40 dark:bg-rose-950/20 shadow-xs flex items-center gap-4">
-            <div className="p-3 rounded-2xl bg-rose-500 text-white shadow-xs">
-              <Radio className="h-6 w-6 animate-pulse" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-rose-600 dark:text-rose-400">กำลังเปิดสอนสด (Active)</p>
-              <p className="text-2xl font-black text-rose-600 dark:text-rose-400">{activeClasses.length} ห้อง</p>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs flex items-center gap-4">
-            <div className="p-3 rounded-2xl bg-purple-50 dark:bg-purple-950/30 text-purple-600 dark:text-purple-400">
-              <Calendar className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-slate-400">รอเปิดสอน / กำหนดการ</p>
-              <p className="text-2xl font-black text-slate-900 dark:text-white">{scheduledClasses.length} คาบ</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Filter Toolbar */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-          <button
-            onClick={() => setFilter("all")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              filter === "all"
-                ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs"
-                : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-            }`}
-          >
-            ทั้งหมด ({liveClasses.length})
-          </button>
-          <button
-            onClick={() => setFilter("active")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-              filter === "active"
-                ? "bg-rose-600 text-white shadow-xs"
-                : "text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-            }`}
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-            </span>
-            <span>กำลังสอนสด ({activeClasses.length})</span>
-          </button>
-          <button
-            onClick={() => setFilter("scheduled")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              filter === "scheduled"
-                ? "bg-purple-600 text-white shadow-xs"
-                : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-            }`}
-          >
-            ยังไม่เริ่ม / นัดหมาย ({scheduledClasses.length})
-          </button>
-
-          <div className="ml-auto flex items-center gap-2 text-xs font-bold text-slate-500">
-            <BookOpen className="h-4 w-4 text-emerald-500" />
-            <span>กรองตามวิชา:</span>
+          <div className="flex items-center gap-2 pb-2">
+            <label htmlFor="live-course-filter" className="text-[13px]" style={{ color: lg.muted }}>
+              วิชา
+            </label>
             <select
+              id="live-course-filter"
               value={selectedCourseId}
               onChange={(event) => setSelectedCourseId(event.target.value)}
-              className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-white"
+              className={`${inputClass} cursor-pointer !w-auto min-w-48`}
+              style={inputStyle}
             >
               <option value="all">ทุกวิชา ({courseOptions.length})</option>
               {courseOptions.map((course) => (
@@ -341,68 +289,45 @@ export default function TeacherLiveClassesPage() {
           </div>
         </div>
 
-        {/* Live Classes Grid */}
         {filteredClasses.length === 0 ? (
-          <EmptyState
-            illustration="inbox"
-            variant="hero"
-            accent="rose"
-            title={filter === "active" ? "ไม่มีห้องเรียนที่กำลังสอนสดอยู่ขณะนี้" : "ยังไม่มีรายการห้องเรียนสด"}
-            description={
-              filter === "active"
-                ? "คุณสามารถกดเริ่มสอนสดจากรายการห้องเรียนด้านล่าง เพื่อเปิดห้องให้นักเรียนเข้าเรียนได้ทันที"
-                : "เริ่มต้นสร้างห้องเรียนสดเพื่อสอนรายวิชาแบบเรียลไทม์ให้กับนักเรียนของคุณ"
-            }
-            action={
-              <button
-                onClick={() => setShowCreateModal(true)}
-                className="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white font-extrabold px-6 py-3 rounded-2xl shadow-lg shadow-rose-600/30 transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-              >
-                <Plus className="h-5 w-5" /> สร้างห้องเรียนสดแรก
+          <section style={panelStyle} aria-label="ไม่มีห้องเรียนสด">
+            <div className="px-6 py-6">
+              <p className="m-0 text-[15px]">
+                {filter === "active" ? "ไม่มีห้องเรียนที่กำลังสอนสดอยู่ขณะนี้" : "ยังไม่มีรายการห้องเรียนสด"}
+              </p>
+              <p className="mb-4 mt-1 text-[13px]" style={{ color: lg.muted }}>
+                {filter === "active"
+                  ? "กดเริ่มสอนสดจากรายการที่ยังไม่เริ่มเพื่อเปิดห้องให้นักเรียนเข้าเรียน"
+                  : "สร้างห้องเรียนสดเพื่อสอนแบบเรียลไทม์กับนักเรียนของคุณ"}
+              </p>
+              <button type="button" onClick={() => setShowCreateModal(true)} className={btn.base} style={btn.primary}>
+                + สร้างห้องเรียนสดแรก
               </button>
-            }
-          />
+            </div>
+          </section>
         ) : (
-          <div className="space-y-8">
-            {groupedClasses.map((group) => (
-              <section key={group.id} className="space-y-4" aria-labelledby={`course-${group.id}`}>
-                <div className="flex items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-9 w-9 shrink-0 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-                      <BookOpen className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <h2 id={`course-${group.id}`} className="font-extrabold text-slate-900 dark:text-white truncate">
-                        {group.title}
-                      </h2>
-                      <p className="text-xs text-slate-400">ห้องเรียนสดของรายวิชานี้</p>
-                    </div>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                    {group.liveClasses.length} ห้องเรียน
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {group.liveClasses.map((lc) => (
-                    <LiveClassCard
-                      key={lc.id}
-                      liveClass={lc}
-                      isTeacher={true}
-                      displayName={displayName || "อาจารย์"}
-                      onStart={handleStartClass}
-                      onEnd={handleEndClass}
-                      onDelete={handleDeleteClass}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
+          groupedClasses.map((group, groupIndex) => (
+            <section key={group.id} aria-label={group.title} style={panelStyle}>
+              <SectionHead n={groupIndex + 1} title={group.title} meta={`${group.liveClasses.length} ห้อง`} />
+              <ul className="m-0 list-none p-0">
+                {group.liveClasses.map((lc, i) => (
+                  <LiveClassCard
+                    key={lc.id}
+                    liveClass={lc}
+                    isTeacher={true}
+                    displayName={displayName || "อาจารย์"}
+                    onStart={handleStartClass}
+                    onEnd={handleEndClass}
+                    onDelete={handleDeleteClass}
+                    last={i === group.liveClasses.length - 1}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))
         )}
       </main>
 
-      {/* Create Live Class Modal */}
       {showCreateModal && (
         <CreateLiveClassModal
           isOpen={showCreateModal}
@@ -411,11 +336,6 @@ export default function TeacherLiveClassesPage() {
           courses={teacherCourses}
         />
       )}
-
-      {/* Footer */}
-      <footer className="py-8 mt-12 border-t border-slate-200/80 dark:border-slate-800/80 text-center text-xs text-slate-400 dark:text-slate-500">
-        <p>© 2026 Math by Seng — Live Classroom Management System</p>
-      </footer>
     </div>
   );
 }

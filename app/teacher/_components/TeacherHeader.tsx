@@ -21,6 +21,8 @@ interface TeacherHeaderProps {
   liveNow?: number;
   /** Things waiting on the teacher (ungraded work + pending private-lesson requests). */
   pendingCount?: number;
+  /** Set on pages that are not one of the three tabs, e.g. the live studio. */
+  current?: "live";
 }
 
 export function TeacherHeader({
@@ -33,6 +35,7 @@ export function TeacherHeader({
   router,
   liveNow = 0,
   pendingCount = 0,
+  current,
 }: TeacherHeaderProps) {
   const iconBtn =
     "inline-flex h-11 w-11 items-center justify-center rounded-md transition-colors cursor-pointer";
@@ -83,7 +86,7 @@ export function TeacherHeader({
           className="order-last -mx-3 flex w-full gap-1 overflow-x-auto md:order-none md:mx-0 md:w-auto md:flex-1"
         >
           {navItems.map((item) => {
-            const selected = item.id === tab;
+            const selected = !current && item.id === tab;
             return (
               <button
                 key={item.id}
@@ -113,8 +116,13 @@ export function TeacherHeader({
 
           <Link
             href="/teacher/live-classes"
+            aria-current={current === "live" ? "page" : undefined}
             className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-3 pb-[18px] pt-5 text-[15px]"
-            style={{ color: lg.ink2, fontWeight: 300, borderBottom: "2px solid transparent" }}
+            style={{
+              color: current === "live" ? lg.ink : lg.ink2,
+              fontWeight: current === "live" ? 500 : 300,
+              borderBottom: `2px solid ${current === "live" ? lg.ink : "transparent"}`,
+            }}
           >
             ห้องเรียนสด
             {liveNow > 0 && (

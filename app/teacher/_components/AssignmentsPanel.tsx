@@ -1,19 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import {
-  Eye,
-  EyeOff,
-  Clock,
-  PencilLine,
-  Undo2,
-  RotateCcw,
-  Settings,
-  X,
-  Lock,
-  Unlock,
-  Save,
-} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useUser, type Assignment, type StudentSubmission } from "../../context/UserContext";
 import Swal from "sweetalert2";
@@ -21,8 +8,8 @@ import { toast } from "@/lib/swal";
 import { formatThaiDate, formatThaiDateTime, isoToDateInput, isoToLocalInput } from "../../lib/date";
 import { EditAssignmentModal } from "./EditAssignmentModal";
 import { QuizEditorPanel } from "./QuizEditorPanel";
-import { Portal } from "@/app/components/Portal";
 import { lg, panelStyle, btn, SectionHead } from "@/app/components/ledger";
+import { LedgerModal, Field, FormSection, SwitchRow, OptionCards, inputClass, inputStyle } from "@/app/components/LedgerModal";
 
 interface AssignmentsPanelProps {
   courseId: string;
@@ -91,243 +78,107 @@ function AssignmentControlModal({ assignment: a, onClose }: AssignmentControlMod
   };
 
   return (
-    <Portal>
-      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/60 backdrop-blur-md animate-fadeIn">
-        <div className="w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-scaleIn overflow-y-auto max-h-[90vh] text-left border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-          {/* Modal Header */}
-          <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
-                <Settings className="h-5 w-5" />
-              </div>
-              <div>
-                <h4 className="font-extrabold text-base line-clamp-1">{a.title}</h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  ตั้งค่าการเปิด/ปิด สิทธิ์นักเรียน และการแสดงผลคะแนน
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
+    <LedgerModal
+      title={a.title}
+      subtitle="ตั้งค่าการเปิด/ปิด สิทธิ์นักเรียน และการแสดงผลคะแนน"
+      onClose={onClose}
+      busy={saving}
+      maxWidth="max-w-lg"
+      footer={
+        <>
+          <button type="button" onClick={onClose} disabled={saving} className={btn.base} style={btn.ghost}>
+            ยกเลิก
+          </button>
+          <button type="button" onClick={handleSaveAll} disabled={saving} className={btn.base} style={btn.primary}>
+            {saving ? "กำลังบันทึก…" : "บันทึกการตั้งค่า"}
+          </button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <FormSection n={1} title="การรับส่งงาน">
+          <SwitchRow
+            label="เปิดให้นักเรียนทำ/ส่งงาน"
+            desc="หากปิด นักเรียนจะส่งงานหรือทำควิซไม่ได้"
+            checked={isOpenState}
+            onChange={setIsOpenState}
+          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="เริ่มรับส่งงาน" htmlFor="ctl-open-at">
+              <input
+                id="ctl-open-at"
+                type="datetime-local"
+                value={openAtInput}
+                onChange={(e) => setOpenAtInput(e.target.value)}
+                className={`${inputClass} num`}
+                style={inputStyle}
+              />
+            </Field>
+            <Field label="สิ้นสุดการรับส่งงาน" htmlFor="ctl-close-at">
+              <input
+                id="ctl-close-at"
+                type="datetime-local"
+                value={closeAtInput}
+                onChange={(e) => setCloseAtInput(e.target.value)}
+                className={`${inputClass} num`}
+                style={inputStyle}
+              />
+            </Field>
           </div>
+        </FormSection>
 
-          {/* Section 1: Submission availability */}
-          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {isOpenState ? <Unlock className="h-4 w-4 text-emerald-500" /> : <Lock className="h-4 w-4 text-rose-500" />}
-                <div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">เปิดให้นักเรียนทำ/ส่งงาน</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                    หากปิด นักเรียนจะไม่สามารถส่งงานหรือทำควิซได้
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsOpenState(!isOpenState)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
-                  isOpenState ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                    isOpenState ? "translate-x-6" : "translate-x-1"
-                  }`}
-                />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-200 dark:border-slate-800 pt-3">
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold flex items-center gap-1 text-slate-600 dark:text-slate-400">
-                  <Clock className="h-3 w-3 text-emerald-500" /> เริ่มรับส่งงาน
-                </label>
-                <input
-                  type="datetime-local"
-                  value={openAtInput}
-                  onChange={(e) => setOpenAtInput(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-[11px] bg-white dark:bg-slate-900 font-mono"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold flex items-center gap-1 text-slate-600 dark:text-slate-400">
-                  <Clock className="h-3 w-3 text-rose-500" /> สิ้นสุดการรับส่งงาน
-                </label>
-                <input
-                  type="datetime-local"
-                  value={closeAtInput}
-                  onChange={(e) => setCloseAtInput(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-[11px] bg-white dark:bg-slate-900 font-mono"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Section 2: Score Display & Quiz Review */}
-          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {showScores ? <Eye className="h-4 w-4 text-emerald-500" /> : <EyeOff className="h-4 w-4 text-slate-400" />}
-                <div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">แสดงคะแนนให้นักเรียนเห็น</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                    หากปิด นักเรียนจะเห็นสถานะ &ldquo;ส่งแล้ว (รอประกาศผล)&rdquo;
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowScores(!showScores)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
-                  showScores ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                    showScores ? "translate-x-6" : "translate-x-1"
-                  }`}
-                />
-              </button>
-            </div>
-
-            {a.type === "quiz" && (
-              <div className="border-t border-slate-200 dark:border-slate-800 pt-3 space-y-2">
-                <label className="text-[10px] font-bold text-slate-600 dark:text-slate-400 block">
-                  โหมดเฉลยแบบทดสอบ (Quiz Review Mode)
-                </label>
-                <div className="space-y-1.5">
-                  {QUIZ_REVIEW_OPTIONS.map((opt) => (
-                    <label
-                      key={opt.value}
-                      className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                        quizReviewMode === opt.value
-                          ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-900 dark:text-emerald-200"
-                          : "border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="quizReviewMode"
-                        value={opt.value}
-                        checked={quizReviewMode === opt.value}
-                        onChange={() => setQuizReviewMode(opt.value)}
-                        className="mt-0.5 text-emerald-600"
-                      />
-                      <div>
-                        <p className="text-xs font-bold">{opt.label}</p>
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400">{opt.desc}</p>
-                      </div>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Section 3: File Submission Rules OR Quiz Attempt Limits */}
-          {a.type === "file" && (
-            <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <PencilLine className="h-4 w-4 text-indigo-500" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-900 dark:text-white">อนุญาตให้แก้ไขไฟล์ที่ส่งแล้ว</p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                      นักเรียนสามารถอัปโหลดไฟล์ใหม่มาส่งแทนไฟล์เดิมได้
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setAllowEdit(!allowEdit)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
-                    allowEdit ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                      allowEdit ? "translate-x-6" : "translate-x-1"
-                    }`}
-                  />
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-3">
-                <div className="flex items-center gap-2">
-                  <Undo2 className="h-4 w-4 text-rose-500" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-900 dark:text-white">อนุญาตให้ยกเลิก/ลบการส่งไฟล์</p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                      นักเรียนสามารถกดลบไฟล์เดิมออกเพื่อส่งใหม่ได้
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setAllowCancel(!allowCancel)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
-                    allowCancel ? "bg-rose-500" : "bg-slate-300 dark:bg-slate-700"
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                      allowCancel ? "translate-x-6" : "translate-x-1"
-                    }`}
-                  />
-                </button>
-              </div>
+        <FormSection n={2} title="การแสดงผลคะแนน">
+          <SwitchRow
+            label="แสดงคะแนนให้นักเรียนเห็น"
+            desc="หากปิด นักเรียนจะเห็นสถานะ “ส่งแล้ว (รอประกาศผล)”"
+            checked={showScores}
+            onChange={setShowScores}
+          />
+          {a.type === "quiz" && (
+            <div className="flex flex-col gap-2">
+              <span className="text-[13px]" style={{ color: lg.muted }}>
+                โหมดเฉลยแบบทดสอบ
+              </span>
+              <OptionCards name="quizReviewMode" value={quizReviewMode} options={QUIZ_REVIEW_OPTIONS} onChange={setQuizReviewMode} />
             </div>
           )}
+        </FormSection>
 
-          {a.type === "quiz" && (
-            <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <RotateCcw className="h-4 w-4 text-purple-500" />
-                <div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">จำนวนครั้งที่ทำควิซได้</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                    ระบุตัวเลข (เช่น 1, 2, 3) หรือเว้นว่างเพื่อทำได้ไม่จำกัด
-                  </p>
-                </div>
-              </div>
+        {a.type === "file" && (
+          <FormSection n={3} title="การส่งไฟล์">
+            <SwitchRow
+              label="อนุญาตให้แก้ไขไฟล์ที่ส่งแล้ว"
+              desc="นักเรียนอัปโหลดไฟล์ใหม่มาส่งแทนไฟล์เดิมได้"
+              checked={allowEdit}
+              onChange={setAllowEdit}
+            />
+            <SwitchRow
+              label="อนุญาตให้ยกเลิก/ลบการส่งไฟล์"
+              desc="นักเรียนลบไฟล์เดิมออกเพื่อส่งใหม่ได้"
+              checked={allowCancel}
+              onChange={setAllowCancel}
+            />
+          </FormSection>
+        )}
+
+        {a.type === "quiz" && (
+          <FormSection n={3} title="จำนวนครั้งที่ทำควิซได้">
+            <Field label="ระบุตัวเลข หรือเว้นว่างเพื่อไม่จำกัด" htmlFor="ctl-attempts">
               <input
+                id="ctl-attempts"
                 type="number"
                 min={1}
                 value={attemptInput}
                 onChange={(e) => setAttemptInput(e.target.value)}
                 placeholder="ไม่จำกัด"
-                className="w-24 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold bg-white dark:bg-slate-900 text-right font-mono"
+                className={`${inputClass} num !w-32`}
+                style={inputStyle}
               />
-            </div>
-          )}
-
-          {/* Modal Actions */}
-          <div className="flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              ยกเลิก
-            </button>
-            <button
-              type="button"
-              onClick={handleSaveAll}
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-            >
-              <Save className="h-4 w-4" />
-              <span>{saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่า"}</span>
-            </button>
-          </div>
-        </div>
+            </Field>
+          </FormSection>
+        )}
       </div>
-    </Portal>
+    </LedgerModal>
   );
 }
 

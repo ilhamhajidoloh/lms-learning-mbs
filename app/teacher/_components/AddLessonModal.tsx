@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState, type FormEvent } from "react";
-import { X, Video, Plus, Layers, BookOpen, AlertCircle, Sparkles } from "lucide-react";
 import type { Chapter, Topic } from "../../context/UserContext";
-import { Portal } from "@/app/components/Portal";
+import { lg, btn } from "../../components/ledger";
+import { LedgerModal, Field, FormError, FormSection, textareaClass, inputClass, inputStyle } from "../../components/LedgerModal";
 
 interface AddLessonModalProps {
   setShowAddLessonModal: (show: boolean) => void;
@@ -110,171 +110,132 @@ export function AddLessonModal({
   };
 
   return (
-    <Portal>
-      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/60 backdrop-blur-md animate-fadeIn">
-        <div className="w-full max-w-2xl rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white animate-scaleIn">
-          {/* Header */}
-          <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-                <BookOpen className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-lg font-black">เพิ่มบทเรียนใหม่ (New Lesson)</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  เพิ่มบทเรียนวิดีโอ คำอธิบาย และจัดหมวดหมู่ในโครงสร้างวิชา
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={() => setShowAddLessonModal(false)}
-              className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+    <LedgerModal
+      title="เพิ่มบทเรียนใหม่"
+      subtitle="เพิ่มบทเรียนวิดีโอ คำอธิบาย และจัดหมวดหมู่ในโครงสร้างวิชา"
+      onClose={() => setShowAddLessonModal(false)}
+      busy={isCreatingTopic}
+      footer={
+        <>
+          <button type="button" onClick={() => setShowAddLessonModal(false)} className={btn.base} style={btn.ghost}>
+            ยกเลิก
+          </button>
+          <button type="submit" form="addLessonForm" disabled={isCreatingTopic} className={btn.base} style={btn.primary}>
+            {isCreatingTopic ? "กำลังสร้าง…" : "เพิ่มบทเรียน"}
+          </button>
+        </>
+      }
+    >
+      <form id="addLessonForm" onSubmit={handleSubmit} className="flex flex-col gap-5">
+        {topicError && <FormError>{topicError}</FormError>}
 
-          {/* Form Content */}
-          <div className="p-6 overflow-y-auto flex-1 text-left space-y-5">
-            <form id="addLessonForm" onSubmit={handleSubmit} className="space-y-4">
-              {topicError && (
-                <div className="p-3.5 rounded-2xl bg-rose-50 text-rose-600 text-xs font-bold border border-rose-200 flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{topicError}</span>
-                </div>
-              )}
-
-              {/* Topic Selector / Creator Mode */}
-              <div className="space-y-2 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                    หัวข้อ / เรื่อง (Topic) *
-                  </label>
-                  {courseTopics.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setIsNewTopicMode(!isNewTopicMode)}
-                      className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-                    >
-                      {isNewTopicMode ? "เลือกจากหัวข้อเดิม" : "+ สร้างหัวข้อใหม่"}
-                    </button>
-                  )}
-                </div>
-
-                {!isNewTopicMode && courseTopics.length > 0 ? (
-                  <select
-                    value={selectedTopicId}
-                    onChange={(e) => setSelectedTopicId(e.target.value)}
-                    required
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
-                  >
-                    <option value="" disabled>-- เลือกหัวข้อเรื่อง --</option>
-                    {courseTopics.map((topic) => {
-                      const chapter = chapters.find((c) => c.id === topic.chapterId);
-                      return (
-                        <option key={topic.id} value={topic.id}>
-                          {chapter ? `${chapter.title} › ` : ""}{topic.title}
-                        </option>
-                      );
-                    })}
-                  </select>
-                ) : (
-                  <div className="space-y-3">
-                    {courseChapters.length === 0 && (
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-bold text-slate-500">ชื่อหน่วยการเรียนรู้แรก</label>
-                        <input
-                          type="text"
-                          value={newChapterTitle}
-                          onChange={(e) => setNewChapterTitle(e.target.value)}
-                          placeholder="เช่น หน่วยที่ 1: ตรรกศาสตร์"
-                          className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
-                        />
-                      </div>
-                    )}
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-slate-500">ชื่อหัวข้อเรื่องใหม่</label>
-                      <input
-                        type="text"
-                        value={newTopicTitle}
-                        onChange={(e) => setNewTopicTitle(e.target.value)}
-                        placeholder="เช่น เรื่องที่ 1.1 ประพจน์และค่าความจริง"
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Lesson Title */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  ชื่อบทเรียน (Lesson Title) *
-                </label>
-                <input
-                  type="text"
-                  value={addLessonTitle}
-                  onChange={(e) => setAddLessonTitle(e.target.value)}
-                  required
-                  placeholder="เช่น ตอนที่ 1: ทำความเข้าใจตารางค่าความจริงเบื้องต้น"
-                  className="w-full px-4 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                />
-              </div>
-
-              {/* Lesson Description */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  รายละเอียด / คำชี้แจงบทเรียน
-                </label>
-                <textarea
-                  value={addLessonDescription}
-                  onChange={(e) => setAddLessonDescription(e.target.value)}
-                  rows={3}
-                  placeholder="อธิบายสรุปเนื้อหา สิ่งที่นักเรียนจะได้เรียนรู้ หรือดาวน์โหลดเอกสารประกอบ..."
-                  className="w-full px-4 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                />
-              </div>
-
-              {/* YouTube Video URL */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <Video className="h-3.5 w-3.5 text-rose-500" />
-                  <span>ลิงก์วิดีโอ YouTube (ไม่บังคับ)</span>
-                </label>
-                <input
-                  type="url"
-                  value={addLessonVideoUrl}
-                  onChange={(e) => setAddLessonVideoUrl(e.target.value)}
-                  placeholder="https://www.youtube.com/watch?v=..."
-                  className="w-full px-4 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 font-mono"
-                />
-                <p className="text-[10px] text-slate-400">
-                  รองรับทั้งคลิป YouTube ปกติ ลิงก์แบบไม่เป็นสาธารณะ (Unlisted) หรือไลฟ์สตรีม
-                </p>
-              </div>
-            </form>
-          </div>
-
-          {/* Footer */}
-          <div className="p-6 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 shrink-0 bg-slate-50/70 dark:bg-slate-850">
+        <FormSection n={1} title="หัวข้อที่บทเรียนสังกัด">
+          {courseTopics.length > 0 && (
             <button
               type="button"
-              onClick={() => setShowAddLessonModal(false)}
-              className="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              onClick={() => setIsNewTopicMode(!isNewTopicMode)}
+              className="num cursor-pointer self-start text-xs hover:underline"
+              style={{ color: lg.accent }}
             >
-              ยกเลิก
+              {isNewTopicMode ? "← เลือกจากหัวข้อเดิม" : "+ สร้างหัวข้อใหม่"}
             </button>
-            <button
-              type="submit"
-              form="addLessonForm"
-              disabled={isCreatingTopic}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-            >
-              {isCreatingTopic ? "กำลังสร้าง..." : <><Plus className="h-4 w-4" /> ยืนยันเพิ่มบทเรียน</>}
-            </button>
-          </div>
-        </div>
-      </div>
-    </Portal>
+          )}
+
+          {!isNewTopicMode && courseTopics.length > 0 ? (
+            <Field label="หัวข้อ *" htmlFor="lesson-topic">
+              <select
+                id="lesson-topic"
+                value={selectedTopicId}
+                onChange={(e) => setSelectedTopicId(e.target.value)}
+                required
+                className={`${inputClass} cursor-pointer`}
+                style={inputStyle}
+              >
+                <option value="" disabled>
+                  เลือกหัวข้อ
+                </option>
+                {courseTopics.map((topic) => {
+                  const chapter = chapters.find((c) => c.id === topic.chapterId);
+                  return (
+                    <option key={topic.id} value={topic.id}>
+                      {chapter ? `${chapter.title} › ` : ""}
+                      {topic.title}
+                    </option>
+                  );
+                })}
+              </select>
+            </Field>
+          ) : (
+            <>
+              {courseChapters.length === 0 && (
+                <Field label="ชื่อหน่วยการเรียนรู้แรก" htmlFor="lesson-new-chapter">
+                  <input
+                    id="lesson-new-chapter"
+                    type="text"
+                    value={newChapterTitle}
+                    onChange={(e) => setNewChapterTitle(e.target.value)}
+                    placeholder="เช่น หน่วยที่ 1: ตรรกศาสตร์"
+                    className={inputClass}
+                    style={inputStyle}
+                  />
+                </Field>
+              )}
+              <Field label="ชื่อหัวข้อใหม่" htmlFor="lesson-new-topic">
+                <input
+                  id="lesson-new-topic"
+                  type="text"
+                  value={newTopicTitle}
+                  onChange={(e) => setNewTopicTitle(e.target.value)}
+                  placeholder="เช่น 1.1 ประพจน์และค่าความจริง"
+                  className={inputClass}
+                  style={inputStyle}
+                />
+              </Field>
+            </>
+          )}
+        </FormSection>
+
+        <Field label="ชื่อบทเรียน *" htmlFor="lesson-title">
+          <input
+            id="lesson-title"
+            type="text"
+            value={addLessonTitle}
+            onChange={(e) => setAddLessonTitle(e.target.value)}
+            required
+            placeholder="เช่น ตอนที่ 1: ตารางค่าความจริงเบื้องต้น"
+            className={inputClass}
+            style={inputStyle}
+          />
+        </Field>
+
+        <Field label="รายละเอียดบทเรียน" htmlFor="lesson-desc">
+          <textarea
+            id="lesson-desc"
+            value={addLessonDescription}
+            onChange={(e) => setAddLessonDescription(e.target.value)}
+            rows={3}
+            placeholder="สรุปเนื้อหา สิ่งที่นักเรียนจะได้เรียนรู้ หรือเอกสารประกอบ"
+            className={textareaClass}
+            style={inputStyle}
+          />
+        </Field>
+
+        <Field
+          label="ลิงก์วิดีโอ YouTube (ไม่บังคับ)"
+          htmlFor="lesson-video"
+          hint="รองรับคลิปปกติ ลิงก์แบบไม่เป็นสาธารณะ (Unlisted) หรือไลฟ์สตรีม"
+        >
+          <input
+            id="lesson-video"
+            type="url"
+            value={addLessonVideoUrl}
+            onChange={(e) => setAddLessonVideoUrl(e.target.value)}
+            placeholder="https://www.youtube.com/watch?v=…"
+            className={`${inputClass} num`}
+            style={inputStyle}
+          />
+        </Field>
+      </form>
+    </LedgerModal>
   );
 }

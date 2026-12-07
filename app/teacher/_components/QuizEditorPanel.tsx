@@ -1,19 +1,8 @@
 "use client";
 
 import React, { useState, type FormEvent } from "react";
-import {
-  ArrowLeft,
-  Plus,
-  Save,
-  Clock,
-  Calendar,
-  BookOpen,
-  Award,
-  CheckCircle2,
-  Trash2,
-  Sparkles,
-  Layers,
-} from "lucide-react";
+import { lg, panelStyle, btn, SectionHead, inputClass, inputStyle } from "../../components/ledger";
+import { Field } from "../../components/LedgerModal";
 import { useUser, type Assignment, type Lesson, type MultiSelectScoringMode, type QuizQuestion } from "../../context/UserContext";
 import { QuestionEditor } from "./QuestionEditor";
 import { isoToDateInput } from "../../lib/date";
@@ -141,7 +130,7 @@ export function QuizEditorPanel({
       Swal.fire({
         icon: "warning",
         title: "กรุณาระบุชื่อชุดแบบทดสอบ",
-        confirmButtonColor: "#059669",
+        confirmButtonColor: "#1f6b45",
       });
       return;
     }
@@ -152,7 +141,7 @@ export function QuizEditorPanel({
         icon: "warning",
         title: "กรุณากรอกคำถามให้ครบทุกข้อ",
         text: "พบคำถามที่ยังไม่มีเนื้อหาคำถาม",
-        confirmButtonColor: "#059669",
+        confirmButtonColor: "#1f6b45",
       });
       return;
     }
@@ -201,165 +190,143 @@ export function QuizEditorPanel({
   const activeQuestion = quizQuestions[activeQuestionIndex] || quizQuestions[0];
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 text-left animate-fadeIn">
-      {/* Top Header & Save Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white">
-              {isNew ? "สร้างชุดแบบทดสอบใหม่ (Quiz Creator)" : `แก้ไข: ${a?.title}`}
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              สร้างคำถาม กำหนดตัวเลือก และระบบตรวจคะแนนอัตโนมัติ
-            </p>
-          </div>
-        </div>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5 text-left">
+      <button type="button" onClick={onBack} className="num cursor-pointer self-start text-xs hover:underline" style={{ color: lg.accent }}>
+        ← กลับรายการงาน
+      </button>
 
-        <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-          <button
-            type="button"
-            onClick={onBack}
-            className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-          >
+      {/* Title + save */}
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div>
+          <h2 className="m-0 text-2xl font-medium">{isNew ? "สร้างแบบทดสอบใหม่" : `แก้ไข: ${a?.title}`}</h2>
+          <p className="m-0 mt-1 text-[13px]" style={{ color: lg.muted }}>
+            สร้างคำถาม กำหนดตัวเลือก และให้ระบบตรวจคะแนนอัตโนมัติ
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onBack} className={btn.base} style={btn.ghost}>
             ยกเลิก
           </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-          >
-            <Save className="h-4 w-4" />
-            <span>{saving ? "กำลังบันทึก..." : isNew ? "บันทึก & สร้างแบบทดสอบ" : "บันทึกการแก้ไข"}</span>
+          <button type="submit" disabled={saving} className={btn.base} style={btn.primary}>
+            {saving ? "กำลังบันทึก…" : isNew ? "บันทึกและสร้างแบบทดสอบ" : "บันทึกการแก้ไข"}
           </button>
         </div>
       </div>
 
-      {/* Quiz Global Settings Card */}
-      <div className="p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs space-y-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-1.5 md:col-span-2">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              ชื่อแบบทดสอบ (Quiz Title) *
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="เช่น แบบทดสอบย่อยบทที่ 1: ตรรกศาสตร์และการพิสูจน์"
-              value={assignTitle}
-              onChange={(e) => setAssignTitle(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
+      {/* Settings */}
+      <section aria-label="ตั้งค่าแบบทดสอบ" style={panelStyle}>
+        <SectionHead
+          n={1}
+          title="ตั้งค่าแบบทดสอบ"
+          meta={`${quizQuestions.length} ข้อ · เต็ม ${totalCalculatedPoints}`}
+        />
+        <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
+          <div className="md:col-span-2">
+            <Field label="ชื่อแบบทดสอบ *" htmlFor="quiz-title">
+              <input
+                id="quiz-title"
+                type="text"
+                required
+                placeholder="เช่น แบบทดสอบย่อยบทที่ 1: ตรรกศาสตร์และการพิสูจน์"
+                value={assignTitle}
+                onChange={(e) => setAssignTitle(e.target.value)}
+                className={inputClass}
+                style={inputStyle}
+              />
+            </Field>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              สังกัดบทเรียน (Lesson)
-            </label>
+          <Field label="สังกัดบทเรียน" htmlFor="quiz-lesson">
             <select
+              id="quiz-lesson"
               value={assignLessonId}
               onChange={(e) => setAssignLessonId(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white"
+              className={`${inputClass} cursor-pointer`}
+              style={inputStyle}
             >
-              <option value="">-- ไม่ระบุบทเรียน (งานรวมวิชา) --</option>
+              <option value="">ไม่ระบุบทเรียน (งานรวมวิชา)</option>
               {lessons.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.title}
                 </option>
               ))}
             </select>
-          </div>
+          </Field>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              กำหนดส่ง (Due Date)
-            </label>
+          <Field label="กำหนดส่ง" htmlFor="quiz-due">
             <input
+              id="quiz-due"
               type="date"
               value={assignDueDate}
               onChange={(e) => setAssignDueDate(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold font-mono"
+              className={`${inputClass} num`}
+              style={inputStyle}
             />
-          </div>
+          </Field>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              เวลาทำข้อสอบ (นาที / Time Limit)
-            </label>
+          <Field label="เวลาทำข้อสอบ (นาที)" htmlFor="quiz-time">
             <input
+              id="quiz-time"
               type="number"
               min={1}
               value={assignTimeLimit}
               onChange={(e) => setAssignTimeLimit(Number(e.target.value))}
               placeholder="15"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold font-mono"
+              className={`${inputClass} num`}
+              style={inputStyle}
             />
-          </div>
+          </Field>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              เกณฑ์คำนวณข้อปรนัยหลายคำตอบ
-            </label>
+          <Field label="เกณฑ์คำนวณข้อปรนัยหลายคำตอบ" htmlFor="quiz-scoring">
             <select
+              id="quiz-scoring"
               value={multiSelectScoringMode}
               onChange={(e) => setMultiSelectScoringMode(e.target.value as MultiSelectScoringMode)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
+              className={`${inputClass} cursor-pointer`}
+              style={inputStyle}
             >
-              <option value="correct_only">ต้องตอบถูกครบทุกข้อจึงจะได้คะแนน (All or Nothing)</option>
-              <option value="partial">ให้คะแนนตามสัดส่วนข้อที่ถูก (Partial Credit)</option>
+              <option value="correct_only">ได้คะแนนตามสัดส่วนข้อที่เลือกถูก (ไม่หักข้อที่เลือกผิด)</option>
+              <option value="penalize_incorrect">ได้คะแนนตามสัดส่วน และหักคะแนนข้อที่เลือกผิด</option>
             </select>
-          </div>
+          </Field>
         </div>
+      </section>
 
-        {/* Total Points Badge */}
-        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-slate-500">
-          <span>รวมทั้งหมด: {quizQuestions.length} ข้อ</span>
-          <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-sm">
-            คะแนนเต็มรวม: {totalCalculatedPoints} คะแนน
-          </span>
-        </div>
-      </div>
-
-      {/* Questions Stepper Strip */}
-      <div className="p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs flex items-center justify-between gap-3 overflow-x-auto">
-        <div className="flex items-center gap-2 overflow-x-auto py-1">
+      {/* Question stepper */}
+      <nav
+        aria-label="เลือกข้อคำถาม"
+        className="flex items-center justify-between gap-3 overflow-x-auto px-4 py-3"
+        style={panelStyle}
+      >
+        <div className="flex items-center gap-1.5">
           {quizQuestions.map((_, qIdx) => {
             const isActive = qIdx === activeQuestionIndex;
             return (
               <button
                 key={qIdx}
                 type="button"
+                aria-current={isActive ? "step" : undefined}
+                aria-label={`ข้อ ${qIdx + 1}`}
                 onClick={() => setActiveQuestionIndex(qIdx)}
-                className={`h-9 w-9 rounded-xl font-extrabold text-xs transition-all cursor-pointer shrink-0 ${
+                className="num h-9 w-9 shrink-0 cursor-pointer text-sm"
+                style={
                   isActive
-                    ? "bg-emerald-600 text-white shadow-sm scale-105"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
-                }`}
+                    ? { backgroundColor: lg.ink, color: lg.onInk, border: `1px solid ${lg.ink}`, borderRadius: 4 }
+                    : { backgroundColor: lg.surface, color: lg.ink2, border: `1px solid ${lg.line}`, borderRadius: 4 }
+                }
               >
                 {qIdx + 1}
               </button>
             );
           })}
         </div>
-
-        <button
-          type="button"
-          onClick={handleAddQuestion}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold text-xs hover:bg-emerald-100 transition-colors cursor-pointer shrink-0"
-        >
-          <Plus className="h-4 w-4" />
-          <span>เพิ่มข้อใหม่</span>
+        <button type="button" onClick={handleAddQuestion} className="num shrink-0 cursor-pointer text-xs hover:underline" style={{ color: lg.accent }}>
+          + เพิ่มข้อใหม่
         </button>
-      </div>
+      </nav>
 
-      {/* Active Question Editor Surface */}
-      <div className="p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs">
+      {/* Active question */}
+      <section aria-label={`คำถามข้อที่ ${activeQuestionIndex + 1}`} className="p-6" style={panelStyle}>
         <QuestionEditor
           key={activeQuestionIndex}
           question={activeQuestion}
@@ -368,7 +335,7 @@ export function QuizEditorPanel({
           onRemove={handleRemoveQuestion}
           onUpdateQuestion={handleUpdateQuestion}
         />
-      </div>
+      </section>
     </form>
   );
 }

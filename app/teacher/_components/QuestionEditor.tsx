@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Trash2, Plus, Check, CheckSquare, Square, HelpCircle, ArrowLeftRight, X } from "lucide-react";
+import { lg, inputClass, inputStyle } from "../../components/ledger";
+import { textareaClass } from "../../components/LedgerModal";
 import type { QuizQuestion, QuestionType } from "../../context/UserContext";
 import { QuestionTypeSelector } from "./QuestionTypeSelector";
 
@@ -162,248 +163,230 @@ export function QuestionEditor({
   };
 
   const currentType = question.questionType || "multiple_choice";
+  const linkBtn = "num cursor-pointer text-xs hover:underline";
+  const field = (extra = "") => ({ className: `${inputClass} ${extra}`.trim(), style: inputStyle });
 
   return (
-    <div className="space-y-6 text-left">
-      {/* Top Header: Question number & Type selector & Points */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
-          <div className="flex items-center gap-3">
-            <span className="h-8 w-8 rounded-xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center shrink-0">
-              {index + 1}
-            </span>
-            <div>
-              <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
-                คำถามข้อที่ {index + 1}
-              </h3>
-              <p className="text-[11px] text-slate-400">
-                เลือกรูปแบบโจทย์ กำหนดคำตอบที่ถูกต้อง และคะแนน
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 self-end sm:self-center">
-            <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
-              <label htmlFor={`pts-${index}`} className="text-xs font-bold text-slate-500">
-                คะแนน:
-              </label>
-              <input
-                id={`pts-${index}`}
-                type="number"
-                min="0.5"
-                step="0.5"
-                value={question.points ?? 1}
-                onChange={(e) => handlePointsChange(parseFloat(e.target.value))}
-                className="w-16 px-2 py-0.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold text-center font-mono"
-              />
-            </div>
-
-            {canRemove && (
-              <button
-                type="button"
-                onClick={() => onRemove(index)}
-                className="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
-                title="ลบคำถามข้อนี้"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            )}
-          </div>
+    <div className="flex flex-col gap-5 text-left">
+      {/* Number, points, remove */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3" style={{ borderBottom: `1px solid ${lg.lineSoft}` }}>
+        <div className="flex items-baseline gap-3">
+          <span className="num text-[13px] font-semibold" style={{ color: lg.accent }}>
+            {String(index + 1).padStart(2, "0")}
+          </span>
+          <h3 className="m-0 text-[17px] font-medium">คำถามข้อที่ {index + 1}</h3>
         </div>
 
-        {/* Question Type Selector */}
-        <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            ประเภทของคำถาม (Question Format)
-          </label>
-          <QuestionTypeSelector
-            selectedType={currentType}
-            onSelectType={(newType) => handleTypeChange(newType)}
-          />
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <label htmlFor={`pts-${index}`} className="text-[13px]" style={{ color: lg.muted }}>
+              คะแนน
+            </label>
+            <input
+              id={`pts-${index}`}
+              type="number"
+              min="0.5"
+              step="0.5"
+              value={question.points ?? 1}
+              onChange={(e) => handlePointsChange(parseFloat(e.target.value))}
+              {...field("num !w-20 text-center")}
+            />
+          </div>
+          {canRemove && (
+            <button
+              type="button"
+              onClick={() => onRemove(index)}
+              className={linkBtn}
+              style={{ color: lg.danger }}
+              title="ลบคำถามข้อนี้"
+            >
+              ลบข้อนี้
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Question Prompt Textarea */}
-      <div className="space-y-1.5">
-        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
-          <span>โจทย์คำถาม *</span>
-          <span className="text-[10px] text-slate-400 font-normal">
-            รองรับข้อความและสมการทางคณิตศาสตร์
-          </span>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[13px]" style={{ color: lg.muted }}>
+          ประเภทของคำถาม
+        </span>
+        <QuestionTypeSelector selectedType={currentType} onSelectType={(newType) => handleTypeChange(newType)} />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`q-${index}`} className="text-[13px]" style={{ color: lg.muted }}>
+          โจทย์คำถาม *
         </label>
         <textarea
+          id={`q-${index}`}
           rows={3}
           value={question.question}
           onChange={(e) => handleQuestionTextChange(e.target.value)}
-          placeholder="พิมพ์ข้อความคำถามที่ต้องการถามนักเรียนที่นี่..."
+          placeholder="พิมพ์ข้อความคำถามที่ต้องการถามนักเรียน"
           required
-          className="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+          className={textareaClass}
+          style={inputStyle}
         />
       </div>
 
-      {/* Options Body based on Question Type */}
-      <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/60 space-y-4">
-        {/* MULTIPLE CHOICE */}
+      {/* Answer body by type */}
+      <div className="flex flex-col gap-4 p-4" style={{ border: `1px solid ${lg.line}`, borderRadius: 4, backgroundColor: lg.surface }}>
         {currentType === "multiple_choice" && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                ตัวเลือกคำตอบ (ติ๊กถูกหน้าข้อที่เป็นคำตอบที่ถูกต้อง)
-              </label>
-              <button
-                type="button"
-                onClick={handleAddOption}
-                className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>เพิ่มตัวเลือก</span>
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[13px]" style={{ color: lg.muted }}>
+                ตัวเลือกคำตอบ — กดตัวอักษรหน้าข้อเพื่อเลือกเป็นคำตอบที่ถูก
+              </span>
+              <button type="button" onClick={handleAddOption} className={linkBtn} style={{ color: lg.accent }}>
+                + เพิ่มตัวเลือก
               </button>
             </div>
 
-            <div className="space-y-2.5">
-              {currentOptions.map((opt, optIdx) => {
-                const isCorrect = currentCorrectIndices.includes(optIdx);
-                const letter = String.fromCharCode(65 + optIdx); // A, B, C, D...
+            {currentOptions.map((opt, optIdx) => {
+              const isCorrect = currentCorrectIndices.includes(optIdx);
+              const letter = String.fromCharCode(65 + optIdx);
 
-                return (
-                  <div key={optIdx} className="flex items-center gap-2.5">
-                    {/* Toggle Correct Button */}
-                    <button
-                      type="button"
-                      onClick={() => handleToggleCorrectOption(optIdx)}
-                      className={`h-9 w-9 rounded-xl flex items-center justify-center font-extrabold text-xs transition-all cursor-pointer shrink-0 ${
-                        isCorrect
-                          ? "bg-emerald-600 text-white shadow-sm"
-                          : "bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-500 hover:border-emerald-500"
-                      }`}
-                      title={isCorrect ? "คำตอบที่ถูกต้อง (คลิกเพื่อยกเลิก)" : "คลิกเพื่อให้เป็นคำตอบที่ถูกต้อง"}
-                    >
-                      {isCorrect ? <Check className="h-4 w-4" /> : letter}
-                    </button>
+              return (
+                <div key={optIdx} className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    aria-pressed={isCorrect}
+                    aria-label={`ตัวเลือก ${letter}${isCorrect ? " (คำตอบที่ถูก)" : ""}`}
+                    onClick={() => handleToggleCorrectOption(optIdx)}
+                    className="num flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center text-sm"
+                    style={
+                      isCorrect
+                        ? { backgroundColor: lg.accent, color: lg.onAccent, border: `1px solid ${lg.accent}`, borderRadius: 4 }
+                        : { backgroundColor: lg.surface, color: lg.ink2, border: `1px solid ${lg.line}`, borderRadius: 4 }
+                    }
+                    title={isCorrect ? "คำตอบที่ถูกต้อง (คลิกเพื่อยกเลิก)" : "คลิกเพื่อให้เป็นคำตอบที่ถูกต้อง"}
+                  >
+                    {isCorrect ? "✓" : letter}
+                  </button>
 
-                    <input
-                      type="text"
-                      value={opt}
-                      onChange={(e) => handleOptionChange(optIdx, e.target.value)}
-                      placeholder={`ตัวเลือก ${letter}...`}
-                      className={`flex-1 px-4 py-2.5 rounded-xl border text-xs sm:text-sm bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 ${
-                        isCorrect
-                          ? "border-emerald-500 text-emerald-950 dark:text-emerald-200 font-bold"
-                          : "border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                      }`}
-                    />
-
-                    {currentOptions.length > 2 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveOption(optIdx)}
-                        className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors cursor-pointer"
-                        title="ลบตัวเลือกนี้"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* FILL IN THE BLANK */}
-        {currentType === "fill_blank" && (
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              คำตอบที่ถูกต้อง (พิมพ์คำตอบตรงตัว ระบบจะตรวจตรงกับข้อความนี้)
-            </label>
-            <input
-              type="text"
-              value={question.correctAnswer || ""}
-              onChange={(e) => handleFillBlankAnswerChange(e.target.value)}
-              placeholder="ระบุคำตอบที่ถูกต้อง เช่น 42 หรือ x^2+1"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
-          </div>
-        )}
-
-        {/* MATCHING */}
-        {currentType === "matching" && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                คู่จับคู่คำตอบ (ฝั่งซ้าย - ฝั่งขวา)
-              </label>
-              <button
-                type="button"
-                onClick={handleAddMatchingPair}
-                className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>เพิ่มคู่จับคู่</span>
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              {(question.matchingPairs || []).map((pair, pIdx) => (
-                <div key={pIdx} className="flex items-center gap-2">
                   <input
                     type="text"
-                    value={pair.left}
-                    onChange={(e) => handleMatchingPairChange(pIdx, "left", e.target.value)}
-                    placeholder={`คำถามคู่ที่ ${pIdx + 1} (ซ้าย)`}
-                    className="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
+                    value={opt}
+                    onChange={(e) => handleOptionChange(optIdx, e.target.value)}
+                    placeholder={`ตัวเลือก ${letter}`}
+                    aria-label={`ข้อความตัวเลือก ${letter}`}
+                    className={`${inputClass} flex-1`}
+                    style={isCorrect ? { ...inputStyle, borderColor: lg.accent } : inputStyle}
                   />
-                  <ArrowLeftRight className="h-4 w-4 text-slate-400 shrink-0" />
-                  <input
-                    type="text"
-                    value={pair.right}
-                    onChange={(e) => handleMatchingPairChange(pIdx, "right", e.target.value)}
-                    placeholder={`คำตอบคู่ที่ ${pIdx + 1} (ขวา)`}
-                    className="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
-                  />
-                  {(question.matchingPairs || []).length > 2 && (
+
+                  {currentOptions.length > 2 && (
                     <button
                       type="button"
-                      onClick={() => handleRemoveMatchingPair(pIdx)}
-                      className="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg cursor-pointer"
+                      onClick={() => handleRemoveOption(optIdx)}
+                      className="cursor-pointer px-2 text-lg leading-none"
+                      style={{ color: lg.muted }}
+                      aria-label={`ลบตัวเลือก ${letter}`}
+                      title="ลบตัวเลือกนี้"
                     >
-                      <X className="h-4 w-4" />
+                      ×
                     </button>
                   )}
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         )}
 
-        {/* ESSAY */}
-        {currentType === "essay" && (
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              แนวคำตอบ / เกณฑ์การให้คะแนน (สำหรับครูตรวจเอง)
+        {currentType === "fill_blank" && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`fb-${index}`} className="text-[13px]" style={{ color: lg.muted }}>
+              คำตอบที่ถูกต้อง — ระบบตรวจให้ตรงกับข้อความนี้
             </label>
-            <textarea
-              rows={3}
+            <input
+              id={`fb-${index}`}
+              type="text"
               value={question.correctAnswer || ""}
               onChange={(e) => handleFillBlankAnswerChange(e.target.value)}
-              placeholder="ระบุจุดสำคัญที่นักเรียนต้องตอบ หรือเฉลยละเอียดสำหรับครูนำไปตรวจ..."
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white"
+              placeholder="เช่น 42 หรือ x^2+1"
+              {...field("num")}
             />
           </div>
         )}
 
-        {/* Explanation / Solution Details */}
-        <div className="space-y-1.5 pt-2 border-t border-slate-200/80 dark:border-slate-800">
-          <label className="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-            <HelpCircle className="h-3.5 w-3.5 text-indigo-500" />
-            <span>คำอธิบายเฉลยละเอียด (Explanation — แสดงเมื่อเฉลยข้อสอบ)</span>
+        {currentType === "matching" && (
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[13px]" style={{ color: lg.muted }}>
+                คู่จับคู่ (ซ้าย — ขวา)
+              </span>
+              <button type="button" onClick={handleAddMatchingPair} className={linkBtn} style={{ color: lg.accent }}>
+                + เพิ่มคู่
+              </button>
+            </div>
+
+            {(question.matchingPairs || []).map((pair, pIdx) => (
+              <div key={pIdx} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={pair.left}
+                  onChange={(e) => handleMatchingPairChange(pIdx, "left", e.target.value)}
+                  placeholder={`คู่ที่ ${pIdx + 1} (ซ้าย)`}
+                  aria-label={`คู่ที่ ${pIdx + 1} ฝั่งซ้าย`}
+                  className={`${inputClass} flex-1`}
+                  style={inputStyle}
+                />
+                <span aria-hidden="true" className="num" style={{ color: lg.muted }}>
+                  ↔
+                </span>
+                <input
+                  type="text"
+                  value={pair.right}
+                  onChange={(e) => handleMatchingPairChange(pIdx, "right", e.target.value)}
+                  placeholder={`คู่ที่ ${pIdx + 1} (ขวา)`}
+                  aria-label={`คู่ที่ ${pIdx + 1} ฝั่งขวา`}
+                  className={`${inputClass} flex-1`}
+                  style={inputStyle}
+                />
+                {(question.matchingPairs || []).length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveMatchingPair(pIdx)}
+                    className="cursor-pointer px-2 text-lg leading-none"
+                    style={{ color: lg.muted }}
+                    aria-label={`ลบคู่ที่ ${pIdx + 1}`}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {currentType === "essay" && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`essay-${index}`} className="text-[13px]" style={{ color: lg.muted }}>
+              แนวคำตอบ / เกณฑ์การให้คะแนน (สำหรับครูตรวจเอง)
+            </label>
+            <textarea
+              id={`essay-${index}`}
+              rows={3}
+              value={question.correctAnswer || ""}
+              onChange={(e) => handleFillBlankAnswerChange(e.target.value)}
+              placeholder="จุดสำคัญที่นักเรียนต้องตอบ หรือเฉลยละเอียดสำหรับครู"
+              className={textareaClass}
+              style={inputStyle}
+            />
+          </div>
+        )}
+
+        <div className="flex flex-col gap-1.5 pt-3" style={{ borderTop: `1px solid ${lg.lineSoft}` }}>
+          <label htmlFor={`expl-${index}`} className="text-[13px]" style={{ color: lg.muted }}>
+            คำอธิบายเฉลยละเอียด — แสดงเมื่อเปิดเฉลย
           </label>
           <textarea
+            id={`expl-${index}`}
             rows={2}
             value={question.explanation || ""}
             onChange={(e) => handleExplanationChange(e.target.value)}
-            placeholder="อธิบายวิธีคิดหรือที่มาของคำตอบ เพื่อให้นักเรียนเข้าใจเมื่อเปิดดูเฉลย..."
-            className="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            placeholder="อธิบายวิธีคิดหรือที่มาของคำตอบ"
+            className={textareaClass}
+            style={inputStyle}
           />
         </div>
       </div>

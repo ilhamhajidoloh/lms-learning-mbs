@@ -2,72 +2,46 @@
 
 import React from "react";
 import type { QuestionType } from "../../context/UserContext";
-import { CheckCircle2, AlignLeft, ArrowLeftRight, FileText } from "lucide-react";
+import { lg } from "../../components/ledger";
 
 interface QuestionTypeSelectorProps {
   selectedType: QuestionType;
   onSelectType: (type: QuestionType) => void;
 }
 
+const TYPES: { value: QuestionType; label: string; subLabel: string }[] = [
+  { value: "multiple_choice", label: "ปรนัย", subLabel: "เลือกตอบ 1 หรือหลายข้อ" },
+  { value: "fill_blank", label: "เติมคำตอบ", subLabel: "พิมพ์คำตอบที่ถูกต้อง" },
+  { value: "matching", label: "จับคู่", subLabel: "จับคู่ซ้าย–ขวา" },
+  { value: "essay", label: "อัตนัย", subLabel: "เขียนตอบความเรียง" },
+];
+
 export function QuestionTypeSelector({ selectedType, onSelectType }: QuestionTypeSelectorProps) {
   const current = selectedType || "multiple_choice";
-  const types: { value: QuestionType; label: string; subLabel: string; icon: React.ReactNode }[] = [
-    {
-      value: "multiple_choice",
-      label: "ปรนัย (Multiple Choice)",
-      subLabel: "เลือกตอบ 1 หรือหลายข้อ",
-      icon: <CheckCircle2 className="h-4 w-4" />,
-    },
-    {
-      value: "fill_blank",
-      label: "เติมคำตอบ (Fill in Blank)",
-      subLabel: "พิมพ์คำตอบที่ถูกต้อง",
-      icon: <AlignLeft className="h-4 w-4" />,
-    },
-    {
-      value: "matching",
-      label: "จับคู่คำตอบ (Matching)",
-      subLabel: "จับคู่ความสัมพันธ์ ซ้าย-ขวา",
-      icon: <ArrowLeftRight className="h-4 w-4" />,
-    },
-    {
-      value: "essay",
-      label: "อัตนัย / บรรยาย (Essay)",
-      subLabel: "เขียนตอบความเรียง",
-      icon: <FileText className="h-4 w-4" />,
-    },
-  ];
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-      {types.map((type) => {
-        const isSelected = current === type.value;
+    <div role="radiogroup" aria-label="ประเภทของคำถาม" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {TYPES.map((type) => {
+        const selected = current === type.value;
         return (
           <button
             key={type.value}
             type="button"
+            role="radio"
+            aria-checked={selected}
             onClick={() => onSelectType(type.value)}
-            className={`p-3 rounded-2xl border text-left font-bold text-xs transition-all cursor-pointer flex flex-col justify-between gap-2 ${
-              isSelected
-                ? "border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 shadow-xs"
-                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-850"
-            }`}
+            className="flex cursor-pointer flex-col gap-0.5 p-2.5 text-left"
+            style={{
+              border: `${selected ? 2 : 1}px solid ${selected ? lg.ink : lg.line}`,
+              borderRadius: 4,
+              backgroundColor: selected ? lg.selected : lg.surface,
+              color: lg.ink,
+            }}
           >
-            <div
-              className={`h-7 w-7 rounded-xl flex items-center justify-center shrink-0 ${
-                isSelected
-                  ? "bg-emerald-600 text-white"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
-              }`}
-            >
-              {type.icon}
-            </div>
-            <div>
-              <span className="block font-extrabold text-xs leading-snug">{type.label}</span>
-              <span className="block text-[10px] font-normal text-slate-400 dark:text-slate-500 mt-0.5">
-                {type.subLabel}
-              </span>
-            </div>
+            <span className="text-[15px]">{type.label}</span>
+            <span className="text-xs" style={{ color: lg.muted }}>
+              {type.subLabel}
+            </span>
           </button>
         );
       })}

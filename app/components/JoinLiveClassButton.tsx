@@ -12,6 +12,8 @@ interface JoinLiveClassButtonProps {
   isActive?: boolean;
   isModerator?: boolean;
   size?: "sm" | "md" | "lg";
+  /** "ledger" is the flat teacher-console look; default keeps the student styling. */
+  variant?: "default" | "ledger";
   className?: string;
   children?: React.ReactNode;
 }
@@ -23,6 +25,7 @@ export function JoinLiveClassButton({
   isActive = false,
   isModerator = false,
   size = "md",
+  variant = "default",
   className = "",
   children,
 }: JoinLiveClassButtonProps) {
@@ -55,6 +58,26 @@ export function JoinLiveClassButton({
     md: "px-5 py-2.5 text-xs rounded-xl gap-2",
     lg: "px-7 py-3.5 text-sm rounded-2xl gap-2 font-black shadow-lg shadow-red-500/30 animate-pulseGlow",
   }[size];
+
+  if (variant === "ledger") {
+    return (
+      <button
+        type="button"
+        onClick={handleJoin}
+        disabled={loading}
+        className={`num inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 px-3.5 text-sm disabled:opacity-50 ${className}`}
+        style={{
+          backgroundColor: isActive ? "var(--lg-accent)" : "var(--lg-surface)",
+          color: isActive ? "var(--lg-on-accent)" : "var(--lg-ink-2)",
+          border: `1px solid ${isActive ? "var(--lg-accent)" : "var(--lg-line)"}`,
+          borderRadius: 4,
+        }}
+      >
+        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+        {children || (isActive ? "เข้าห้องเรียน" : "เข้าห้อง")}
+      </button>
+    );
+  }
 
   return (
     <button

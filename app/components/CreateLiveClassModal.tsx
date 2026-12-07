@@ -1,13 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Video, Sparkles, Loader2 } from "lucide-react";
-import { tx } from "../lib/theme";
 import { apiFetch } from "@/lib/api";
 import { toast } from "@/lib/swal";
 import type { Course } from "../context/UserContext";
 import type { LiveClassData } from "./LiveClassCard";
-import { Portal } from "./Portal";
+import { btn } from "./ledger";
+import { LedgerModal, Field, textareaClass, inputClass, inputStyle } from "./LedgerModal";
 
 interface CreateLiveClassModalProps {
   isOpen: boolean;
@@ -85,161 +84,98 @@ export function CreateLiveClassModal({
   };
 
   return (
-    <Portal>
-      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/60 backdrop-blur-md animate-fadeIn">
-        <div
-          className="w-full max-w-lg rounded-3xl border shadow-2xl p-6 sm:p-8 space-y-6 animate-scaleIn relative"
-          style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}
-        >
-        {/* Modal Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-red-600 to-rose-600 flex items-center justify-center text-white shadow-lg">
-              <Video className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold tracking-tight" style={{ color: tx.primary }}>
-                สร้างห้องเรียนสด (Live Class)
-              </h2>
-              <p className="text-xs" style={{ color: tx.muted }}>
-                กำหนดการสอนสดผ่าน Jitsi Meet แบบไม่มีค่าใช้จ่าย
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-          >
-            <X className="h-5 w-5" />
+    <LedgerModal
+      title="สร้างห้องเรียนสด"
+      subtitle="กำหนดการสอนสดผ่าน Jitsi Meet แบบไม่มีค่าใช้จ่าย"
+      maxWidth="max-w-lg"
+      onClose={onClose}
+      busy={loading}
+      footer={
+        <>
+          <button type="button" onClick={onClose} disabled={loading} className={btn.base} style={btn.ghost}>
+            ยกเลิก
           </button>
-        </div>
+          <button type="submit" form="createLiveClassForm" disabled={loading} className={btn.base} style={btn.primary}>
+            {loading ? "กำลังสร้างห้อง…" : "สร้างห้องเรียนสด"}
+          </button>
+        </>
+      }
+    >
+      <form id="createLiveClassForm" onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <Field label="วิชา / คอร์สเรียน *" htmlFor="live-course">
+          <select
+            id="live-course"
+            value={courseId}
+            onChange={(e) => setCourseId(e.target.value)}
+            required
+            className={`${inputClass} cursor-pointer`}
+            style={inputStyle}
+          >
+            {courses.length === 0 ? (
+              <option value="">ไม่มีคอร์สเรียน</option>
+            ) : (
+              courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title} ({c.levelLabel || c.level})
+                </option>
+              ))
+            )}
+          </select>
+        </Field>
 
-        {/* Modal Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Select Course */}
-          <div>
-            <label className="block text-xs font-bold mb-1.5" style={{ color: tx.secondary }}>
-              เลือกวิชา / คอร์สเรียน *
-            </label>
-            <div className="relative">
-              <select
-                value={courseId}
-                onChange={(e) => setCourseId(e.target.value)}
-                required
-                className="w-full px-4 py-3 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                style={{ backgroundColor: tx.elevated, borderColor: tx.border, color: tx.primary }}
-              >
-                {courses.length === 0 ? (
-                  <option value="">ไม่มีคอร์สเรียน</option>
-                ) : (
-                  courses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.title} ({c.levelLabel || c.level})
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
-          </div>
+        <Field label="หัวข้อการสอนสด *" htmlFor="live-title">
+          <input
+            id="live-title"
+            type="text"
+            placeholder="เช่น เฉลยโจทย์เตรียมสอบเข้มข้น EP.1"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            autoFocus
+            className={inputClass}
+            style={inputStyle}
+          />
+        </Field>
 
-          {/* Title */}
-          <div>
-            <label className="block text-xs font-bold mb-1.5" style={{ color: tx.secondary }}>
-              หัวข้อการสอนสด (Title) *
-            </label>
+        <Field label="รายละเอียดเพิ่มเติม" htmlFor="live-desc">
+          <textarea
+            id="live-desc"
+            rows={2}
+            placeholder="เนื้อหาที่สอนในคาบนี้"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className={textareaClass}
+            style={inputStyle}
+          />
+        </Field>
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field label="วันและเวลาที่เริ่มเรียน" htmlFor="live-when">
             <input
-              type="text"
-              placeholder="เช่น Live Class: เฉลยโจทย์เตรียมสอบเข้มข้น EP.1"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              className="w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              style={{ backgroundColor: tx.elevated, borderColor: tx.border, color: tx.primary }}
+              id="live-when"
+              type="datetime-local"
+              value={scheduledAt}
+              onChange={(e) => setScheduledAt(e.target.value)}
+              className={`${inputClass} num`}
+              style={inputStyle}
             />
-          </div>
-
-          {/* Description */}
-          <div>
-            <label className="block text-xs font-bold mb-1.5" style={{ color: tx.secondary }}>
-              รายละเอียดเพิ่มเติม (Description)
-            </label>
-            <textarea
-              rows={2}
-              placeholder="รายละเอียดเนื้อหาที่สอนในคาบนี้..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              style={{ backgroundColor: tx.elevated, borderColor: tx.border, color: tx.primary }}
+          </Field>
+          <Field label="ระยะเวลา (นาที)" htmlFor="live-duration">
+            <input
+              id="live-duration"
+              type="number"
+              min={10}
+              max={300}
+              value={expectedDurationMin}
+              onChange={(e) => setExpectedDurationMin(Number(e.target.value))}
+              className={`${inputClass} num`}
+              style={inputStyle}
             />
-          </div>
-
-          {/* Schedule Date & Duration */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold mb-1.5" style={{ color: tx.secondary }}>
-                วันและเวลาที่เริ่มเรียน
-              </label>
-              <input
-                type="datetime-local"
-                value={scheduledAt}
-                onChange={(e) => setScheduledAt(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                style={{ backgroundColor: tx.elevated, borderColor: tx.border, color: tx.primary }}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold mb-1.5" style={{ color: tx.secondary }}>
-                ระยะเวลา (นาที)
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={10}
-                  max={300}
-                  value={expectedDurationMin}
-                  onChange={(e) => setExpectedDurationMin(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  style={{ backgroundColor: tx.elevated, borderColor: tx.border, color: tx.primary }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Action buttons */}
-          <div className="pt-4 flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-5 py-2.5 rounded-xl border text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              style={{ borderColor: tx.borderS, color: tx.secondary }}
-            >
-              ยกเลิก
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white text-xs font-bold shadow-lg transition-all active:scale-95 disabled:opacity-50"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  กำลังสร้างห้อง...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4" />
-                  สร้างห้องเรียนสด
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-    </Portal>
+          </Field>
+        </div>
+      </form>
+    </LedgerModal>
   );
 }
 
 export default CreateLiveClassModal;
-
