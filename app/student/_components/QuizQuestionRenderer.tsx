@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Check, CheckSquare, Square, Zap, PenLine } from "lucide-react";
+import { Check } from "lucide-react";
 import type { QuizQuestion } from "../../context/UserContext";
 import { getQuestionCorrectIndices, getStudentSelectedIndices } from "@/lib/quizScoring";
+import { lg, inputClass, inputStyle } from "../../components/ledger";
 
 interface QuizQuestionRendererProps {
   question: QuizQuestion;
@@ -32,6 +33,31 @@ function shuffleWithoutOriginalPositions(items: string[]): MatchingOption[] {
   return [...original.slice(1), original[0]];
 }
 
+/** Answer-sheet mark: a circle (pick one) or a square (pick several), filled when chosen. */
+function Bubble({ label, selected, square }: { label?: string; selected: boolean; square?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="num inline-flex h-7 w-7 shrink-0 items-center justify-center text-[13px] transition-colors"
+      style={{
+        borderRadius: square ? 4 : 999,
+        border: `1.5px solid ${selected ? lg.ink : lg.line}`,
+        backgroundColor: selected ? lg.ink : "transparent",
+        color: selected ? lg.onInk : lg.ink2,
+      }}
+    >
+      {square ? (selected ? <Check className="h-4 w-4" strokeWidth={2.4} /> : null) : label}
+    </span>
+  );
+}
+
+const choiceStyle = (selected: boolean): React.CSSProperties => ({
+  border: `1px solid ${selected ? lg.ink : lg.line}`,
+  borderRadius: 4,
+  backgroundColor: selected ? lg.selected : lg.surface,
+  boxShadow: selected ? `inset 3px 0 0 ${lg.accent}` : undefined,
+});
+
 function MatchingQuestionRenderer({
   question,
   userAnswer,
@@ -50,15 +76,11 @@ function MatchingQuestionRenderer({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <p className="text-xs font-bold text-slate-600 dark:text-slate-400">
-          จับคู่รายการซ้ายกับรายการขวา (คลิกซ้ายก่อน แล้วคลิกขวาเพื่อจับคู่)
-        </p>
-        <span className="text-[10px] text-indigo-500 font-semibold bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded">
-          * ให้คะแนนตามสัดส่วนคู่ที่จับคู่ถูกต้อง
-        </span>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <p className="m-0 text-sm" style={{ color: lg.ink2 }}>
+        จับคู่รายการซ้ายกับรายการขวา — เลือกซ้ายก่อน แล้วเลือกขวาที่ต้องการ (กดคู่ที่จับแล้วอีกครั้งเพื่อยกเลิก)
+      </p>
+      <p className="num m-0 text-xs" style={{ color: lg.muted }}>ให้คะแนนตามสัดส่วนคู่ที่ถูกต้อง</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* Left column */}
         <div className="space-y-2">
           {leftItems.map((item, idx) => {
@@ -68,6 +90,7 @@ function MatchingQuestionRenderer({
               <button
                 key={idx}
                 type="button"
+                aria-pressed={isSelected || isMatched}
                 onClick={() => {
                   if (isMatched) {
                     const newAnswer = { ...userAnswer };
@@ -78,26 +101,27 @@ function MatchingQuestionRenderer({
                     setSelectedLeft(idx);
                   }
                 }}
-                className={`w-full text-left p-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                  isSelected
-                    ? "border-purple-500 bg-purple-500/20 text-purple-600 dark:text-purple-400 shadow-lg"
-                    : isMatched
-                      ? "border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
-                      : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                }`}
+                className="flex w-full cursor-pointer items-start gap-3 p-3 text-left text-[15px]"
+                style={{
+                  ...choiceStyle(isSelected || isMatched),
+                  outline: isSelected ? `2px solid ${lg.accent}` : undefined,
+                  outlineOffset: isSelected ? 1 : undefined,
+                }}
               >
-                {idx + 1}. {item}
-                {isMatched && (
-                  <span className="block text-[10px] mt-1 text-indigo-500">
-                    → จับคู่กับ: {shuffledRight.find((option) => option.originalIndex === userAnswer[idx])?.text}
-                  </span>
-                )}
-                {isSelected && (
-                  <span className="inline-flex items-center gap-1 text-[10px] mt-1 text-purple-500">
-                    <Zap className="h-3 w-3" />
-                    เลือกรายการขวาเพื่อจับคู่
-                  </span>
-                )}
+                <span className="num w-5 shrink-0 pt-px text-[13px]" style={{ color: lg.muted }}>{idx + 1}</span>
+                <span className="min-w-0 flex-1">
+                  {item}
+                  {isMatched && (
+                    <span className="num mt-1 block text-xs" style={{ color: lg.accent }}>
+                      → {shuffledRight.find((option) => option.originalIndex === userAnswer[idx])?.text}
+                    </span>
+                  )}
+                  {isSelected && (
+                    <span className="num mt-1 block text-xs" style={{ color: lg.accent }}>
+                      เลือกรายการทางขวาเพื่อจับคู่
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}
@@ -118,21 +142,25 @@ function MatchingQuestionRenderer({
                   }
                 }}
                 disabled={selectedLeft === null}
-                className={`w-full text-left p-3 rounded-xl border text-xs font-bold transition-all disabled:opacity-50 ${
-                  isMatched
-                    ? "border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                    : selectedLeft !== null
-                      ? "border-purple-300 dark:border-purple-700 text-slate-600 dark:text-slate-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 cursor-pointer"
-                      : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                }`}
+                className="flex w-full items-start gap-3 p-3 text-left text-[15px] disabled:cursor-default"
+                style={{
+                  ...choiceStyle(false),
+                  cursor: selectedLeft !== null && !isMatched ? "pointer" : "default",
+                  opacity: isMatched ? 0.55 : selectedLeft === null ? 0.85 : 1,
+                  borderStyle: isMatched ? "dashed" : "solid",
+                }}
               >
-                {String.fromCharCode(65 + idx)}. {item.text}
-                {isMatched && (
-                  <span className="inline-flex items-center gap-1 text-[10px] mt-1 text-emerald-500">
-                    <Check className="h-3 w-3" />
-                    ถูกจับคู่แล้ว
-                  </span>
-                )}
+                <span className="num w-5 shrink-0 pt-px text-[13px]" style={{ color: lg.muted }}>
+                  {String.fromCharCode(65 + idx)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  {item.text}
+                  {isMatched && (
+                    <span className="num mt-1 flex items-center gap-1 text-xs" style={{ color: lg.muted }}>
+                      <Check className="h-3 w-3" strokeWidth={2} /> จับคู่แล้ว
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}
@@ -169,61 +197,38 @@ export function QuizQuestionRenderer({
     };
 
     return (
-      <div className="space-y-2.5 text-left">
+      <div className="space-y-3 text-left">
         {isMultiSelect && (
-          <div className="p-2.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/50 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300">
-              <CheckSquare className="h-3.5 w-3.5 shrink-0" />
-              ข้อนี้มีคำตอบที่ถูกต้อง {correctIndices.length} ข้อ (เลือกคำตอบที่ถูกต้องทั้งหมด)
-            </span>
-            <span className="text-[10px] font-semibold text-slate-500">
-              *ให้คะแนนตามสัดส่วน
-            </span>
-          </div>
+          <p className="num m-0 text-[13px]" style={{ color: lg.ink2 }}>
+            ข้อนี้มีคำตอบที่ถูกต้อง {correctIndices.length} ข้อ — เลือกให้ครบ (ให้คะแนนตามสัดส่วน)
+          </p>
         )}
 
-        <div className="grid grid-cols-1 gap-2.5">
+        <div
+          role={isMultiSelect ? "group" : "radiogroup"}
+          aria-label="ตัวเลือกคำตอบ"
+          className="grid grid-cols-1 gap-2"
+        >
           {(question.options || []).map((opt, oIdx) => {
             const isSelected = selectedIndices.includes(oIdx);
             return (
               <button
                 key={oIdx}
                 type="button"
+                role={isMultiSelect ? "checkbox" : "radio"}
+                aria-checked={isSelected}
                 onClick={() => handleOptionClick(oIdx)}
-                className={`w-full text-left p-3.5 rounded-2xl border text-xs sm:text-sm font-bold flex items-center justify-between active:scale-[0.98] cursor-pointer ${
-                  isSelected
-                    ? "border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 animate-borderGlow shadow-sm"
-                    : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                } transition-all duration-200`}
+                className="lg-row flex w-full cursor-pointer items-center gap-3.5 px-3.5 py-3 text-left text-[15px] leading-snug"
+                style={choiceStyle(isSelected)}
               >
-                <div className="flex items-center gap-3">
-                  {isMultiSelect ? (
-                    isSelected ? (
-                      <CheckSquare className="h-4 w-4 text-indigo-500 shrink-0" />
-                    ) : (
-                      <Square className="h-4 w-4 text-slate-400 shrink-0" />
-                    )
-                  ) : (
-                    <span
-                      className={`w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
-                        isSelected
-                          ? "bg-indigo-500 text-white"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                      }`}
-                    >
-                      {String.fromCharCode(65 + oIdx)}
-                    </span>
-                  )}
-                  <span>
-                    {!isMultiSelect && <span className="font-mono mr-1.5">{String.fromCharCode(65 + oIdx)}.</span>}
-                    {opt}
-                  </span>
-                </div>
-                {isSelected && !isMultiSelect && (
-                  <div className="h-5 w-5 rounded-full bg-indigo-500 flex items-center justify-center shrink-0 animate-scaleIn">
-                    <Check className="h-3 w-3 text-white" />
-                  </div>
-                )}
+                <Bubble
+                  selected={isSelected}
+                  square={isMultiSelect}
+                  label={String.fromCharCode(65 + oIdx)}
+                />
+                <span className="min-w-0 flex-1" style={{ color: lg.ink, fontWeight: isSelected ? 500 : 300 }}>
+                  {opt}
+                </span>
               </button>
             );
           })}
@@ -235,16 +240,18 @@ export function QuizQuestionRenderer({
   if (qType === "fill_blank") {
     const answerText = typeof userAnswer === "string" ? userAnswer : "";
     return (
-      <div className="space-y-2 text-left">
-        <label className="text-xs font-bold text-slate-600 dark:text-slate-400">
-          กรอกคำตอบของคุณ:
+      <div className="space-y-1.5 text-left">
+        <label htmlFor="quiz-fill-blank" className="num text-xs" style={{ color: lg.muted }}>
+          กรอกคำตอบของคุณ
         </label>
         <input
+          id="quiz-fill-blank"
           type="text"
           value={answerText}
           onChange={(e) => onAnswerChange(e.target.value)}
-          className="w-full px-4 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          placeholder="พิมพ์คำตอบที่นี่..."
+          className={`${inputClass} lg-focus`}
+          style={{ ...inputStyle, minHeight: 44, fontSize: 16 }}
+          placeholder="พิมพ์คำตอบที่นี่"
         />
       </div>
     );
@@ -253,22 +260,21 @@ export function QuizQuestionRenderer({
   if (qType === "essay") {
     const answerText = typeof userAnswer === "string" ? userAnswer : "";
     return (
-      <div className="space-y-2 text-left">
-        <div className="flex justify-between items-center">
-          <label className="text-xs font-bold text-slate-600 dark:text-slate-400">
-            คำตอบ / แสดงวิธีทำของคุณ:
+      <div className="space-y-1.5 text-left">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <label htmlFor="quiz-essay" className="num text-xs" style={{ color: lg.muted }}>
+            คำตอบ / แสดงวิธีทำของคุณ
           </label>
-          <span className="inline-flex items-center gap-1 text-[10px] text-purple-600 dark:text-purple-400 font-bold bg-purple-50 dark:bg-purple-950/50 px-2 py-0.5 rounded-md">
-            <PenLine className="h-3 w-3" />
-            อัตนัย / บรรยาย
-          </span>
+          <span className="num text-xs" style={{ color: lg.muted }}>อัตนัย · ครูตรวจให้คะแนน</span>
         </div>
         <textarea
-          rows={6}
+          id="quiz-essay"
+          rows={8}
           value={answerText}
           onChange={(e) => onAnswerChange(e.target.value)}
-          className="w-full p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed font-sans"
-          placeholder="พิมพ์คำตอบ แสดงวิธีคิด หรืออธิบายคำตอบของคุณที่นี่..."
+          className={`${inputClass} lg-focus py-2.5 leading-relaxed`}
+          style={{ ...inputStyle, fontSize: 16 }}
+          placeholder="พิมพ์คำตอบ แสดงวิธีคิด หรืออธิบายคำตอบของคุณที่นี่"
         />
       </div>
     );

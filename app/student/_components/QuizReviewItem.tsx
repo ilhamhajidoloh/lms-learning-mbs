@@ -1,8 +1,7 @@
 import React from "react";
-import { ArrowRight, Check, Clock, Lightbulb, PenLine, X, Zap } from "lucide-react";
-import { tx } from "../../lib/theme";
 import type { QuizQuestion } from "../../context/UserContext";
-import { calculateQuestionScore, getQuestionCorrectIndices, getStudentSelectedIndices } from "@/lib/quizScoring";
+import { calculateQuestionScore, getQuestionCorrectIndices } from "@/lib/quizScoring";
+import { lg } from "../../components/ledger";
 
 interface QuizReviewItemProps {
   question: QuizQuestion;
@@ -53,78 +52,53 @@ export function QuizReviewItem({
       : "รอผู้สอนตรวจให้คะแนน";
   }
 
-  const borderColor = showCorrectAnswer && isGraded
-    ? (isCorrect ? "#10b981" : isPartial ? "#f59e0b" : "#f43f5e")
-    : undefined;
+  // Marked-paper cues: a glyph and a word as well as a colour.
+  const marked = showCorrectAnswer && isGraded;
+  const outcome = !marked
+    ? null
+    : isCorrect
+      ? { glyph: "✓", label: "ถูกต้อง", color: lg.accent }
+      : isPartial
+        ? { glyph: "◐", label: "ได้คะแนนบางส่วน", color: lg.ink2 }
+        : { glyph: "✗", label: "ไม่ถูกต้อง", color: lg.danger };
+
+  const typeLabel =
+    qType === "multiple_choice"
+      ? (getQuestionCorrectIndices(question).length > 1 ? "ปรนัย (หลายคำตอบ)" : "ปรนัย")
+      : qType === "fill_blank"
+        ? "เติมคำ"
+        : qType === "matching"
+          ? "จับคู่"
+          : "อัตนัย";
 
   return (
-    <div
-      className={`p-4 rounded-2xl border text-xs space-y-3 animate-slideInUp stagger-${Math.min(questionIndex + 1, 6)} ${
-        showCorrectAnswer && isGraded && isCorrect === true
-          ? "bg-emerald-50/20 dark:bg-emerald-950/10"
-          : showCorrectAnswer && isGraded && isPartial
-            ? "bg-amber-50/20 dark:bg-amber-950/10"
-            : showCorrectAnswer && isGraded && isCorrect === false
-              ? "bg-rose-50/20 dark:bg-rose-950/10"
-              : ""
-      }`}
-      style={{ borderColor: borderColor ?? tx.borderS }}
+    <article
+      className="lg-enter space-y-4 p-5"
+      style={{
+        backgroundColor: lg.surface,
+        border: `1px solid ${lg.line}`,
+        borderLeft: `3px solid ${outcome ? outcome.color : lg.line}`,
+        borderRadius: 6,
+      }}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="font-extrabold px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 text-[11px]">
-            ข้อที่ {questionIndex + 1}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="num text-[13px] font-medium" style={{ color: lg.accent }}>
+            ข้อ {String(questionIndex + 1).padStart(2, "0")}
           </span>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
-            {qType === "multiple_choice"
-              ? (getQuestionCorrectIndices(question).length > 1 ? "ปรนัย (หลายคำตอบ)" : "ปรนัย")
-              : qType === "fill_blank"
-                ? "เติมคำ"
-                : qType === "matching"
-                  ? "จับคู่"
-                  : (
-                    <span className="inline-flex items-center gap-1">
-                      <PenLine className="h-3 w-3" />
-                      อัตนัย/บรรยาย
-                    </span>
-                  )}
+          <span className="num rounded-[3px] px-1.5 text-xs" style={{ border: `1px solid ${lg.line}`, color: lg.ink2 }}>
+            {typeLabel}
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          {showCorrectAnswer && isGraded && (
-            <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-md ${
-              isCorrect
-                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
-                : isPartial
-                  ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
-                  : "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400"
-            }`}>
-              {isCorrect ? (
-                <>
-                  <Check className="h-3 w-3" />
-                  ถูกต้อง (เต็ม)
-                </>
-              ) : isPartial ? (
-                <>
-                  <Zap className="h-3 w-3" />
-                  ได้คะแนนบางส่วน
-                </>
-              ) : (
-                <>
-                  <X className="h-3 w-3" />
-                  ไม่ถูกต้อง / 0 คะแนน
-                </>
-              )}
+        <div className="num flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+          {outcome && (
+            <span style={{ color: outcome.color, fontWeight: 500 }}>
+              <span aria-hidden="true">{outcome.glyph} </span>{outcome.label}
             </span>
           )}
-          {!isGraded && !isTeacher && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
-              <Clock className="h-3 w-3" />
-              รอผู้สอนตรวจ
-            </span>
-          )}
+          {!isGraded && !isTeacher && <span style={{ color: lg.muted }}>รอผู้สอนตรวจ</span>}
           {showScore && (
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0">
+            <span style={{ color: lg.ink2 }}>
               {isGraded
                 ? `${displayEarned.toFixed(2)} / ${pts} คะแนน`
                 : isTeacher
@@ -135,91 +109,94 @@ export function QuizReviewItem({
         </div>
       </div>
 
-      <h6 className="font-bold text-sm leading-relaxed" style={{ color: tx.primary }}>
+      <h3 className="m-0 text-[17px] font-normal leading-relaxed" style={{ color: lg.ink }}>
         {question.question}
-      </h6>
+      </h3>
 
-      {/* Student Answer Block */}
-      <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60 space-y-1">
-        <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
-          <span>{isTeacher ? "คำตอบที่นักเรียนส่ง:" : "คำตอบของคุณ:"}</span>
+      {/* Student answer */}
+      <div>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="num m-0 text-xs" style={{ color: lg.muted }}>
+            {isTeacher ? "คำตอบที่นักเรียนส่ง" : "คำตอบของคุณ"}
+          </p>
           {showCorrectAnswer && scoreResult.detailText && (
-            <span className="text-[10px] font-bold text-indigo-500">{scoreResult.detailText}</span>
+            <span className="num text-xs" style={{ color: lg.ink2 }}>{scoreResult.detailText}</span>
           )}
         </div>
         {qType === "essay" ? (
-          <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-sans whitespace-pre-wrap leading-relaxed">
-            {typeof studentAnswer === "string" && studentAnswer.trim() ? studentAnswer : <em className="text-slate-400">ไม่ได้ตอบ</em>}
+          <div
+            className="mt-1.5 whitespace-pre-wrap px-3 py-2.5 text-[15px] leading-relaxed"
+            style={{ border: `1px solid ${lg.lineSoft}`, borderRadius: 4, backgroundColor: lg.ground, color: lg.ink }}
+          >
+            {typeof studentAnswer === "string" && studentAnswer.trim()
+              ? studentAnswer
+              : <em style={{ color: lg.muted }}>ไม่ได้ตอบ</em>}
           </div>
         ) : (
           <p
-            className={
-              showCorrectAnswer && isGraded
-                ? (isCorrect ? "text-emerald-600 font-bold" : isPartial ? "text-amber-600 font-bold" : "text-rose-600 font-bold")
-                : "font-semibold"
-            }
-            style={!showCorrectAnswer || !isGraded ? { color: tx.secondary } : {}}
+            className="mb-0 mt-1 text-[15px]"
+            style={{ color: outcome ? outcome.color : lg.ink2, fontWeight: outcome ? 500 : 400 }}
           >
             {answerDisplay}
           </p>
         )}
       </div>
 
-      {/* Matching Breakdown */}
+      {/* Matching breakdown */}
       {qType === "matching" && typeof studentAnswer === "object" && !Array.isArray(studentAnswer) && question.matchingPairs && (
-        <div className="p-3 rounded-xl border space-y-1.5" style={{ borderColor: tx.borderS, backgroundColor: tx.surface }}>
-          <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">
-            {showCorrectAnswer ? "รายละเอียดการจับคู่:" : "คู่ที่คุณเลือก:"}
-          </span>
-          {question.matchingPairs.map((pair, i) => {
-            const userMatchedRight = studentAnswer[i];
-            const correctRight = i;
-            const pairCorrect = userMatchedRight === correctRight;
-            const matchedRight = typeof userMatchedRight === "number"
-              ? question.matchingPairs![userMatchedRight]?.right
-              : undefined;
+        <div>
+          <p className="num m-0 pb-1 text-xs" style={{ color: lg.muted }}>
+            {showCorrectAnswer ? "รายละเอียดการจับคู่" : "คู่ที่คุณเลือก"}
+          </p>
+          <div style={{ borderTop: `1px solid ${lg.ink}` }}>
+            {question.matchingPairs.map((pair, i) => {
+              const userMatchedRight = studentAnswer[i];
+              const pairCorrect = userMatchedRight === i;
+              const matchedRight = typeof userMatchedRight === "number"
+                ? question.matchingPairs![userMatchedRight]?.right
+                : undefined;
+              const pairColor = !showCorrectAnswer ? lg.ink2 : pairCorrect ? lg.accent : lg.danger;
 
-            return (
-              <div key={i} className={`flex items-center justify-between gap-2 text-xs p-1.5 rounded-lg ${
-                showCorrectAnswer
-                  ? (pairCorrect ? "bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300" : "bg-rose-50/50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300")
-                  : "bg-slate-50 dark:bg-slate-800/50"
-              }`}>
-                <span className="inline-flex items-center gap-1.5 flex-wrap">
-                  {i + 1}. {pair.left}
-                  <ArrowRight className="h-3 w-3 shrink-0 text-slate-400" />
-                  {matchedRight ?? "ไม่ได้จับคู่"}
-                </span>
-                {showCorrectAnswer && !pairCorrect && <span className="text-[10px] opacity-75 font-semibold shrink-0">(เฉลย: {pair.right})</span>}
-              </div>
-            );
-          })}
+              return (
+                <div
+                  key={i}
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 text-sm"
+                  style={{ borderBottom: `1px solid ${lg.lineSoft}`, color: pairColor }}
+                >
+                  <span>
+                    {showCorrectAnswer && <span aria-hidden="true" className="num mr-2">{pairCorrect ? "✓" : "✗"}</span>}
+                    <span className="num mr-2" style={{ color: lg.muted }}>{i + 1}</span>
+                    {pair.left} <span aria-hidden="true">→</span> {matchedRight ?? "ไม่ได้จับคู่"}
+                  </span>
+                  {showCorrectAnswer && !pairCorrect && (
+                    <span className="num text-xs" style={{ color: lg.ink2 }}>เฉลย: {pair.right}</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {/* Correct Answer Display */}
+      {/* Correct answer */}
       {showCorrectAnswer && qType !== "matching" && (
-        <div className="text-xs space-y-0.5 text-emerald-600 dark:text-emerald-400 font-semibold">
-          <span className="text-[10px] font-bold text-slate-400 block uppercase">
-            {qType === "essay" ? "แนวทางคำตอบ / เกณฑ์เฉลย:" : "คำตอบที่ถูกต้อง:"}
-          </span>
-          <p className="font-bold">{correctAnswerDisplay}</p>
+        <div>
+          <p className="num m-0 text-xs" style={{ color: lg.muted }}>
+            {qType === "essay" ? "แนวทางคำตอบ / เกณฑ์เฉลย" : "คำตอบที่ถูกต้อง"}
+          </p>
+          <p className="mb-0 mt-1 text-[15px] font-medium" style={{ color: lg.accent }}>{correctAnswerDisplay}</p>
         </div>
       )}
 
       {/* Explanation */}
       {showCorrectAnswer && question.explanation && (
-        <div
-          className="p-3 rounded-xl border text-[11px] space-y-0.5"
-          style={{ borderColor: tx.borderS, backgroundColor: tx.elevated }}
-        >
-          <span className="font-bold text-indigo-500 flex items-center gap-1.5">
-            <Lightbulb className="h-3.5 w-3.5" />
-            คำอธิบายเฉลย:
-          </span>
-          <p style={{ color: tx.secondary }}>{question.explanation}</p>
+        <div className="px-4 py-3" style={{ borderLeft: `2px solid ${lg.accent}`, backgroundColor: lg.selected }}>
+          <p className="num m-0 text-xs" style={{ color: lg.accent }}>คำอธิบายเฉลย</p>
+          <p className="mb-0 mt-1 whitespace-pre-wrap text-sm leading-relaxed" style={{ color: lg.ink2 }}>
+            {question.explanation}
+          </p>
         </div>
       )}
-    </div>
+    </article>
   );
 }

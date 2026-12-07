@@ -1,16 +1,15 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Clock, Award, CheckCircle2, AlertCircle, HelpCircle, ClipboardList, Target, FileEdit, Check } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Swal from "sweetalert2";
-import { tx, card } from "../../lib/theme";
 import { useUser, type Assignment, type QuizQuestion, type StudentSubmission } from "../../context/UserContext";
-import { EmptyState } from "../../components/EmptyState";
 import { formatThaiDateTime } from "../../lib/date";
 import { QuizQuestionRenderer } from "./QuizQuestionRenderer";
 import { QuizReviewItem } from "./QuizReviewItem";
 import { calculateQuestionScore } from "@/lib/quizScoring";
 import { toast } from "@/lib/swal";
+import { lg, panelStyle, btn } from "../../components/ledger";
 
 interface QuizPlayerProps {
   activeTask: Assignment;
@@ -52,6 +51,68 @@ function getAutomaticQuestionScore(
   return calculateQuestionScore(question, answer).score;
 }
 
+interface SheetCell {
+  answered?: boolean;
+  required?: boolean;
+  /** Marked-paper result for review: glyph + colour. */
+  mark?: { glyph: string; color: string; label: string };
+}
+
+/** The answer sheet: one numbered box per question, shaded once answered (or marked, in review). */
+function AnswerSheet({ cells, activeIndex, onSelect, caption }: {
+  cells: SheetCell[];
+  activeIndex: number;
+  onSelect: (index: number) => void;
+  caption: string;
+}) {
+  return (
+    <nav aria-label="กระดาษคำตอบ" className="px-5 py-4" style={panelStyle}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="num m-0 text-xs" style={{ color: lg.muted }}>กระดาษคำตอบ</p>
+        <p className="num m-0 text-xs" style={{ color: lg.muted }}>{caption}</p>
+      </div>
+      <div className="mt-2.5 flex flex-wrap gap-1.5">
+        {cells.map((cell, idx) => {
+          const active = idx === activeIndex;
+          const shaded = !!cell.answered && !cell.mark;
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => onSelect(idx)}
+              aria-current={active ? "step" : undefined}
+              aria-label={`ข้อ ${idx + 1}${cell.mark ? ` ${cell.mark.label}` : cell.answered ? " ตอบแล้ว" : " ยังไม่ตอบ"}${cell.required ? " (ต้องตอบ)" : ""}`}
+              className="num inline-flex h-9 min-w-9 cursor-pointer items-center justify-center gap-1 px-1.5 text-[13px]"
+              style={{
+                border: `1.5px solid ${cell.mark ? cell.mark.color : shaded ? lg.ink : lg.line}`,
+                backgroundColor: shaded ? lg.ink : "transparent",
+                color: shaded ? lg.onInk : cell.mark ? cell.mark.color : lg.ink2,
+                borderRadius: 4,
+                outline: active ? `2px solid ${lg.accent}` : undefined,
+                outlineOffset: active ? 1 : undefined,
+                fontWeight: active ? 600 : 400,
+              }}
+            >
+              {idx + 1}
+              {cell.mark ? <span aria-hidden="true">{cell.mark.glyph}</span> : cell.required && !cell.answered ? <span aria-hidden="true">*</span> : null}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+function Notice({ title, children, action }: { title: string; children?: React.ReactNode; action: React.ReactNode }) {
+  return (
+    <section className="lg-enter mx-auto max-w-xl space-y-3 px-6 py-8" style={panelStyle}>
+      <h3 className="m-0 text-lg font-medium leading-snug">{title}</h3>
+      {children && <p className="m-0 text-[13px]" style={{ color: lg.muted }}>{children}</p>}
+      <div>{action}</div>
+    </section>
+  );
+}
+
 export function QuizPlayer({
   activeTask,
   sub,
@@ -86,7 +147,7 @@ export function QuizPlayer({
         showCancelButton: true,
         confirmButtonText: "ออกจากแบบทดสอบ",
         cancelButtonText: "ทำต่อ",
-        confirmButtonColor: "#e11d48",
+        confirmButtonColor: "#9b3b2f",
       });
       if (!res.isConfirmed) return;
     }
@@ -136,14 +197,14 @@ export function QuizPlayer({
         icon: "info",
         title: "หมดเวลาทำแบบทดสอบ",
         text: "ระบบส่งคำตอบที่ทำไว้ให้โดยอัตโนมัติแล้ว",
-        confirmButtonColor: "#4f46e5",
+        confirmButtonColor: "#1f6b45",
       });
     } else if (hasManualGraded) {
       await Swal.fire({
         icon: "info",
         title: "ส่งแบบทดสอบเรียบร้อยแล้ว",
         text: "ระบบบันทึกคำตอบแล้ว โดยข้ออัตนัยจะได้รับการตรวจจากผู้สอนต่อไป",
-        confirmButtonColor: "#4f46e5",
+        confirmButtonColor: "#1f6b45",
       });
     }
   }, [activeLessonId, activeTask.id, activeTask.lessonId, addSubmission, currentUserId, displayName, questions, quizAnswers, setQuizAnswers, setSelectedAssignmentId, toggleLessonComplete]);
@@ -165,43 +226,39 @@ export function QuizPlayer({
     void submitQuiz(true);
   }, [isTimedQuiz, remainingSeconds, sub, submitQuiz]);
 
+  const backButton = (label: string) => (
+    <button type="button" onClick={() => setSelectedAssignmentId(null)} className={btn.base} style={btn.ghost}>
+      {label}
+    </button>
+  );
+
   if (sub) {
     // QUIZ REVIEW (SUBMITTED)
     if (quizReviewMode === "none") {
       return (
-        <div className="max-w-4xl mx-auto p-8 rounded-3xl border text-center space-y-4 animate-scaleIn" style={card.style}>
-          <HelpCircle className="h-12 w-12 text-slate-400 mx-auto" />
-          <h4 className="text-lg font-bold" style={{ color: tx.primary }}>
-            ผู้สอนไม่เปิดให้ดูผลแบบทดสอบชุดนี้
-          </h4>
-          <p className="text-xs" style={{ color: tx.muted }}>
-            ระบบได้บันทึกคำตอบของคุณเรียบร้อยแล้ว
-          </p>
-          <button
-            type="button"
-            onClick={() => setSelectedAssignmentId(null)}
-            className="btn-primary px-6 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
-          >
-            กลับไปยังบทเรียน
-          </button>
-        </div>
+        <Notice
+          title="ผู้สอนไม่เปิดให้ดูผลแบบทดสอบชุดนี้"
+          action={backButton("กลับไปยังบทเรียน")}
+        >
+          ระบบบันทึกคำตอบของคุณเรียบร้อยแล้ว
+        </Notice>
       );
     }
 
     const totalPts = activeTask.points;
     const scoreGot = sub.score !== undefined && sub.score !== null ? sub.score : 0;
     const isPassing = scoreGot >= (totalPts * 0.5);
+    const scorePercent = totalPts > 0 ? (scoreGot / totalPts) * 100 : 0;
     const reviewQuestions = activeTask.questions ?? [];
     const reviewQuestionIndex = Math.min(
       currentQuizQuestionIndex,
       Math.max(0, reviewQuestions.length - 1),
     );
     const reviewQuestion = reviewQuestions[reviewQuestionIndex];
-    const reviewStudentAnswer = reviewQuestion
-      ? (Array.isArray(sub.answers)
-          ? sub.answers[reviewQuestionIndex]
-          : (sub.answers as Record<number, number | string | Record<number, number>> | undefined)?.[reviewQuestionIndex])
-      : undefined;
+    const answerAt = (index: number) => Array.isArray(sub.answers)
+      ? sub.answers[index]
+      : (sub.answers as Record<number, number | string | Record<number, number>> | undefined)?.[index];
+    const reviewStudentAnswer = reviewQuestion ? answerAt(reviewQuestionIndex) : undefined;
     // For student review: prefer saved question_scores from teacher grading
     // If not available, try automatic scoring, but accept undefined for manual-graded questions
     const savedQuestionScore = sub.questionScores?.[reviewQuestionIndex];
@@ -217,74 +274,68 @@ export function QuizPlayer({
       reviewQuestionScore = undefined;
     }
 
+    // Marked answer sheet: same rule as the question card, so the two never disagree.
+    const reviewCells: SheetCell[] = reviewQuestions.map((question, index) => {
+      const answer = answerAt(index);
+      const answered = isQuestionAnswered(question, answer);
+      if (quizReviewMode !== "full") return { answered };
+      const saved = sub.questionScores?.[index];
+      const manual = typeof saved === "number" && Number.isFinite(saved);
+      const result = calculateQuestionScore(question, answer);
+      const earned = manual ? Number(saved) : result.score;
+      const pts = question.points !== undefined ? question.points : 1;
+      const graded = manual || result.isCorrect !== null;
+      if (!graded) return { answered, mark: { glyph: "·", color: lg.muted, label: "รอตรวจ" } };
+      const correct = result.isCorrect !== null ? result.isCorrect : earned >= pts;
+      const partial = result.isPartial || (manual && earned > 0 && earned < pts);
+      return {
+        answered,
+        mark: correct
+          ? { glyph: "✓", color: lg.accent, label: "ถูกต้อง" }
+          : partial
+            ? { glyph: "◐", color: lg.ink2, label: "ได้คะแนนบางส่วน" }
+            : { glyph: "✗", color: lg.danger, label: "ไม่ถูกต้อง" },
+      };
+    });
+
     return (
-      <div className="max-w-4xl mx-auto space-y-6 text-left animate-fadeIn pb-16">
-        {/* Top bar */}
-        <div
-          className="p-5 rounded-3xl border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-          style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}
-        >
-          <div className="flex items-center gap-3">
+      <div className="lg-enter mx-auto flex max-w-3xl flex-col gap-5 pb-16 text-left">
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 px-6 py-5" style={panelStyle}>
+          <div className="min-w-0 flex-1 basis-64">
             <button
               type="button"
               onClick={() => setSelectedAssignmentId(null)}
-              className="p-2.5 rounded-xl border hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer active:scale-95"
-              style={{ borderColor: tx.border, color: tx.secondary }}
-              title="กลับไปยังบทเรียน"
+              className="num cursor-pointer text-xs hover:underline"
+              style={{ color: lg.accent }}
             >
-              <ArrowLeft className="h-4 w-4" />
+              ← กลับสู่บทเรียน
             </button>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
-                  {quizReviewMode === "answers_only" ? (
-                    <>
-                      <ClipboardList className="h-3 w-3" />
-                      คำตอบของคุณ
-                    </>
-                  ) : (
-                    <>
-                      <Target className="h-3 w-3" />
-                      ผลคะแนนและเฉลย
-                    </>
-                  )}
-                </span>
-                <span className="text-xs" style={{ color: tx.muted }}>
-                  ส่งเมื่อ {formatThaiDateTime(sub.submittedAt)}
-                </span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-black mt-0.5" style={{ color: tx.primary }}>
-                {activeTask.title}
-              </h2>
+            <p className="num m-0 mt-3 text-xs" style={{ color: lg.muted }}>
+              {quizReviewMode === "answers_only" ? "คำตอบของคุณ" : "ผลคะแนนและเฉลย"} · ส่งเมื่อ {formatThaiDateTime(sub.submittedAt)}
+            </p>
+            <h2 className="m-0 mt-1 text-xl font-medium leading-snug">{activeTask.title}</h2>
+          </div>
+          {showScores && (
+            <div className="text-right" aria-label="คะแนนที่ได้">
+              <p className="num m-0 text-3xl font-medium" style={{ color: isPassing ? lg.accent : lg.ink }}>
+                {scoreGot.toFixed(2)}
+                <span className="text-lg" style={{ color: lg.muted }}> / {totalPts}</span>
+              </p>
+              <p className="num m-0 mt-0.5 text-xs" style={{ color: lg.muted }}>{scorePercent.toFixed(1)}%</p>
             </div>
-          </div>
+          )}
+        </header>
 
-          <div className="flex items-center gap-3 self-end sm:self-center">
-            {showScores && (
-              <div className={`px-4 py-2 rounded-2xl border text-center ${
-                isPassing
-                  ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/50 text-emerald-600 dark:text-emerald-400"
-                  : "bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/50 text-amber-600 dark:text-amber-400"
-              }`}>
-                <span className="text-[10px] font-bold block uppercase tracking-wider">คะแนนที่ได้</span>
-                <span className="text-base sm:text-lg font-black">{scoreGot.toFixed(2)} / {totalPts} คะแนน</span>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => setSelectedAssignmentId(null)}
-              className="btn-primary px-5 py-2.5 rounded-xl text-xs font-bold shadow-md cursor-pointer"
-            >
-              กลับสู่บทเรียน
-            </button>
-          </div>
-        </div>
-
-        {/* Review one question at a time */}
         {reviewQuestion && (
           <>
-            <div className="flex items-center justify-between rounded-2xl border px-4 py-3" style={{ borderColor: tx.borderS, backgroundColor: tx.surface }}>
-              <span className="text-xs font-black text-indigo-600 dark:text-indigo-400">
+            <AnswerSheet
+              cells={reviewCells}
+              activeIndex={reviewQuestionIndex}
+              onSelect={setCurrentQuizQuestionIndex}
+              caption={quizReviewMode === "full" ? "✓ ถูก  ✗ ผิด  ◐ บางส่วน  · รอตรวจ" : `${reviewQuestions.length} ข้อ`}
+            />
+            <div className="flex items-center justify-between gap-3">
+              <span className="num text-xs" style={{ color: lg.muted }}>
                 ข้อที่ {reviewQuestionIndex + 1} จาก {reviewQuestions.length}
               </span>
               <div className="flex items-center gap-2">
@@ -293,8 +344,8 @@ export function QuizPlayer({
                   onClick={() => setCurrentQuizQuestionIndex(Math.max(0, reviewQuestionIndex - 1))}
                   disabled={reviewQuestionIndex === 0}
                   aria-label="ข้อก่อนหน้า"
-                  className="flex items-center px-3 py-2 rounded-xl border text-xs font-bold disabled:opacity-30"
-                  style={{ borderColor: tx.border, color: tx.secondary }}
+                  className={btn.base}
+                  style={btn.ghost}
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -303,14 +354,15 @@ export function QuizPlayer({
                   onClick={() => setCurrentQuizQuestionIndex(Math.min(reviewQuestions.length - 1, reviewQuestionIndex + 1))}
                   disabled={reviewQuestionIndex === reviewQuestions.length - 1}
                   aria-label="ข้อถัดไป"
-                  className="flex items-center px-3 py-2 rounded-xl border text-xs font-bold disabled:opacity-30"
-                  style={{ borderColor: tx.border, color: tx.secondary }}
+                  className={btn.base}
+                  style={btn.ghost}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             </div>
             <QuizReviewItem
+              key={reviewQuestionIndex}
               question={reviewQuestion}
               questionIndex={reviewQuestionIndex}
               studentAnswer={reviewStudentAnswer}
@@ -333,29 +385,24 @@ export function QuizPlayer({
 
   if (!isOpen) {
     return (
-      <div className="max-w-xl mx-auto p-8 rounded-3xl border text-center space-y-4 animate-scaleIn" style={card.style}>
-        <AlertCircle className="h-12 w-12 text-rose-500 mx-auto" />
-        <h4 className="text-lg font-bold text-rose-500">
-          {notOpenYet
+      <Notice
+        title={
+          notOpenYet
             ? `แบบทดสอบนี้จะเปิดให้ทำในวันที่ ${formatThaiDateTime(activeTask.openAt)}`
             : alreadyClosed
               ? `แบบทดสอบนี้หมดเวลาทำแล้ว (ปิดรับส่งเมื่อ ${formatThaiDateTime(activeTask.closeAt)})`
-              : "แบบทดสอบนี้ปิดรับการส่งแล้ว"}
-        </h4>
-        <button
-          type="button"
-          onClick={() => setSelectedAssignmentId(null)}
-          className="btn-primary px-6 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
-        >
-          กลับไปยังบทเรียน
-        </button>
-      </div>
+              : "แบบทดสอบนี้ปิดรับการส่งแล้ว"
+        }
+        action={backButton("กลับไปยังบทเรียน")}
+      />
     );
   }
 
   const q = questions[currentQuizQuestionIndex];
-  if (!q) return <EmptyState illustration="quiz" variant="compact" accent="purple" title="ไม่มีคำถามในชุดแบบทดสอบนี้" />;
-  
+  if (!q) {
+    return <Notice title="ไม่มีคำถามในชุดแบบทดสอบนี้" action={backButton("กลับไปยังบทเรียน")} />;
+  }
+
   const totalQuestions = questions.length;
   const answeredCount = questions.filter((question, index) => isQuestionAnswered(question, quizAnswers[index])).length;
   const unansweredRequiredIndexes = questions
@@ -363,7 +410,6 @@ export function QuizPlayer({
     .filter(({ question, index }) => question.required !== false && !isQuestionAnswered(question, quizAnswers[index]))
     .map(({ index }) => index);
   const allRequiredAnswered = unansweredRequiredIndexes.length === 0;
-  const progressPercent = Math.round((answeredCount / totalQuestions) * 100);
 
   const handleManualSubmit = async () => {
     if (!allRequiredAnswered) {
@@ -378,7 +424,7 @@ export function QuizPlayer({
       showCancelButton: true,
       confirmButtonText: "ยืนยันส่งข้อสอบ",
       cancelButtonText: "ตรวจสอบอีกครั้ง",
-      confirmButtonColor: "#059669",
+      confirmButtonColor: "#1f6b45",
     });
 
     if (confirmed.isConfirmed) {
@@ -386,176 +432,123 @@ export function QuizPlayer({
     }
   };
 
+  const sheetCells: SheetCell[] = questions.map((question, index) => ({
+    answered: isQuestionAnswered(question, quizAnswers[index]),
+    required: question.required !== false,
+  }));
+  const timeIsShort = remainingSeconds <= 60;
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6 text-left animate-fadeIn pb-16">
-      {/* Sticky Top Header Bar */}
-      <div
-        className="sticky top-0 z-30 p-4 sm:p-5 rounded-3xl border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 backdrop-blur-md"
-        style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}
+    <div className="lg-enter mx-auto flex max-w-3xl flex-col gap-5 pb-16 text-left">
+      {/* Paper header: title, where you are, the clock */}
+      <header
+        className="z-30 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-4 md:sticky md:top-[65px]"
+        style={panelStyle}
       >
-        <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1 basis-60">
           <button
             type="button"
             onClick={handleBackWithConfirm}
-            className="p-2.5 rounded-xl border hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer shrink-0 active:scale-95"
-            style={{ borderColor: tx.border, color: tx.secondary }}
-            title="ออกจากแบบทดสอบ"
+            className="num cursor-pointer text-xs hover:underline"
+            style={{ color: lg.accent }}
           >
-            <ArrowLeft className="h-4 w-4" />
+            ← ออกจากแบบทดสอบ
           </button>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
-                <FileEdit className="h-3 w-3" />
-                ห้องสอบแบบทดสอบ (Quiz Room)
-              </span>
-              <span className="text-xs font-bold" style={{ color: tx.muted }}>
-                ข้อที่ {currentQuizQuestionIndex + 1} จาก {totalQuestions} ข้อ
-              </span>
-            </div>
-            <h2 className="text-base sm:text-xl font-black truncate max-w-md mt-0.5" style={{ color: tx.primary }}>
-              {activeTask.title}
-            </h2>
+          <h2 className="m-0 mt-1 truncate text-lg font-medium">{activeTask.title}</h2>
+          <p className="num m-0 text-xs" style={{ color: lg.muted }}>
+            ข้อ {currentQuizQuestionIndex + 1} / {totalQuestions} · เต็ม {activeTask.points} คะแนน
+          </p>
+        </div>
+        {isTimedQuiz && (
+          <div className="text-right">
+            <p className="num m-0 text-xs" style={{ color: lg.muted }}>เหลือเวลา</p>
+            <p
+              className="num m-0 text-2xl font-medium"
+              style={{ color: timeIsShort ? lg.danger : lg.ink }}
+              role="timer"
+            >
+              {formatCountdown(remainingSeconds)}
+            </p>
           </div>
-        </div>
+        )}
+      </header>
 
-        <div className="flex items-center gap-2.5 flex-wrap self-end sm:self-center">
-          {isTimedQuiz && (
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold ${
-              remainingSeconds <= 60
-                ? "bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800/40 text-rose-600 dark:text-rose-300"
-                : "bg-purple-50 dark:bg-purple-950/50 border-purple-200 dark:border-purple-800/40 text-purple-600 dark:text-purple-300"
-            }`}>
-              <Clock className="h-3.5 w-3.5" />
-              <span>เหลือ {formatCountdown(remainingSeconds)}</span>
-            </div>
-          )}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/40 text-indigo-600 dark:text-indigo-300 text-xs font-bold">
-            <Award className="h-3.5 w-3.5" />
-            <span>เต็ม {activeTask.points} คะแนน</span>
-          </div>
-        </div>
-      </div>
+      <AnswerSheet
+        cells={sheetCells}
+        activeIndex={currentQuizQuestionIndex}
+        onSelect={setCurrentQuizQuestionIndex}
+        caption={`ตอบแล้ว ${answeredCount}/${totalQuestions} · * ต้องตอบ`}
+      />
 
-      {/* Quick Jump Navigator Bar */}
-      <div
-        className="p-3.5 rounded-2xl border shadow-sm flex items-center justify-between gap-2 overflow-hidden"
-        style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}
-      >
-        <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-1 scrollbar-none flex-1">
-          {questions.map((question, idx) => {
-            const isActive = idx === currentQuizQuestionIndex;
-            const isAnswered = isQuestionAnswered(question, quizAnswers[idx]);
-            return (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setCurrentQuizQuestionIndex(idx)}
-                className={`min-w-[42px] h-9 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer shrink-0 active:scale-95 ${
-                  isActive
-                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/20 scale-105"
-                    : isAnswered
-                      ? "border border-indigo-200 dark:border-indigo-800/50 bg-indigo-50/50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50"
-                      : "border border-slate-200 dark:border-slate-700 bg-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                }`}
-              >
-                <span>ข้อ {idx + 1}{question.required !== false ? " *" : ""}</span>
-                {isAnswered && <CheckCircle2 className={`h-3 w-3 ${isActive ? "text-white" : "text-emerald-500"}`} />}
-              </button>
-            );
-          })}
-        </div>
-        <span className="text-[11px] font-bold text-slate-400 shrink-0 hidden sm:inline-block pl-2">
-          ตอบแล้ว {answeredCount}/{totalQuestions}
-        </span>
-      </div>
-
-      {/* Question Main Card */}
-      <div
-        className="p-6 sm:p-8 rounded-3xl border shadow-md space-y-6 animate-scaleIn"
-        key={currentQuizQuestionIndex}
-        style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}
-      >
-        <div className="flex items-start justify-between gap-4 border-b pb-4" style={{ borderColor: tx.borderS }}>
-          <div className="space-y-1">
-            <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
-              โจทย์ข้อที่ {currentQuizQuestionIndex + 1}
+      {/* The question */}
+      <section key={currentQuizQuestionIndex} className="lg-enter" style={panelStyle} aria-label={`ข้อ ${currentQuizQuestionIndex + 1}`}>
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 px-6 py-3"
+          style={{ borderBottom: `1px solid ${lg.ink}` }}
+        >
+          <div className="flex items-baseline gap-3">
+            <span className="num text-[13px] font-semibold" style={{ color: lg.accent }}>
+              ข้อ {String(currentQuizQuestionIndex + 1).padStart(2, "0")}
             </span>
-            {q.required !== false && <span className="text-[10px] font-bold text-rose-500">* จำเป็นต้องตอบ</span>}
-            <h3 className="font-bold text-base sm:text-lg leading-relaxed pt-2" style={{ color: tx.primary }}>
-              {q.question}
-            </h3>
+            {q.required !== false && <span className="num text-xs" style={{ color: lg.muted }}>ต้องตอบ</span>}
           </div>
-          <span className="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0 border border-slate-200 dark:border-slate-700">
-            {q.points !== undefined ? q.points : 1} คะแนน
-          </span>
+          <span className="num text-[13px]" style={{ color: lg.ink2 }}>{q.points !== undefined ? q.points : 1} คะแนน</span>
         </div>
+        <div className="space-y-6 px-6 py-6">
+          <h3 className="m-0 text-xl font-normal leading-relaxed" style={{ color: lg.ink }}>
+            {q.question}
+          </h3>
+          <QuizQuestionRenderer
+            question={q}
+            questionIndex={currentQuizQuestionIndex}
+            userAnswer={quizAnswers[currentQuizQuestionIndex]}
+            onAnswerChange={(answer) => {
+              setQuizAnswers(prev => ({
+                ...prev,
+                [currentQuizQuestionIndex]: answer,
+              }));
+            }}
+          />
+        </div>
+      </section>
 
-        <QuizQuestionRenderer
-          question={q}
-          questionIndex={currentQuizQuestionIndex}
-          userAnswer={quizAnswers[currentQuizQuestionIndex]}
-          onAnswerChange={(answer) => {
-            setQuizAnswers(prev => ({
-              ...prev,
-              [currentQuizQuestionIndex]: answer,
-            }));
-          }}
-        />
-      </div>
-
-      {/* Bottom Action / Submission Bar */}
-      <div
-        className="p-4 sm:p-5 rounded-3xl border shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4"
-        style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}
-      >
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+      {/* Move / hand in */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setCurrentQuizQuestionIndex(prev => Math.max(0, prev - 1))}
             disabled={currentQuizQuestionIndex === 0}
-            className="px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all disabled:opacity-30 cursor-pointer active:scale-95 hover:bg-slate-50 dark:hover:bg-slate-800"
-            style={{ borderColor: tx.border, color: tx.secondary }}
+            className={btn.base}
+            style={btn.ghost}
           >
             <ChevronLeft className="h-4 w-4" /> ข้อก่อนหน้า
           </button>
-
           {currentQuizQuestionIndex < totalQuestions - 1 && (
             <button
               type="button"
               onClick={() => setCurrentQuizQuestionIndex(prev => Math.min(totalQuestions - 1, prev + 1))}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer active:scale-95"
+              className={btn.base}
+              style={btn.ink}
             >
               ข้อถัดไป <ChevronRight className="h-4 w-4" />
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-          <div className="text-right hidden sm:block">
-            <span className="text-[11px] font-bold text-slate-400 block">
-              ความคืบหน้า: {progressPercent}%
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {!allRequiredAnswered && (
+            <span className="num text-xs" style={{ color: lg.muted }}>
+              ต้องตอบอีก {unansweredRequiredIndexes.length} ข้อ
             </span>
-            <span className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">
-              ตอบแล้ว {answeredCount} / {totalQuestions} ข้อ
-            </span>
-          </div>
-
+          )}
           <button
             type="button"
             onClick={handleManualSubmit}
-            className={`inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-white shadow-md transition-all cursor-pointer active:scale-95 ${
-              allRequiredAnswered
-                ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-500/20"
-                : "bg-slate-700 hover:bg-slate-600 opacity-90"
-            }`}
+            className={btn.base}
+            style={allRequiredAnswered ? btn.primary : btn.ghost}
           >
-            <span>ส่งข้อสอบ</span>
-            {allRequiredAnswered ? (
-              <Check className="h-4 w-4" />
-            ) : (
-              <span>(ต้องตอบอีก {unansweredRequiredIndexes.length} ข้อ)</span>
-            )}
+            ส่งข้อสอบ
           </button>
         </div>
       </div>
