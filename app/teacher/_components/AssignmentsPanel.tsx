@@ -711,7 +711,7 @@ export function AssignmentsPanel({
               title={group.lessonTitle}
               meta={group.chapterTopicBreadcrumb ? `${group.chapterTopicBreadcrumb} · ${group.items.length} งาน` : `${group.items.length} งาน`}
             />
-            <ul className="m-0 list-none p-0">
+            <ul className="lg-stagger m-0 list-none p-0">
               {group.items.map((assignment, itemIndex) => {
                 const isClosed = assignment.closeAt && new Date(assignment.closeAt).getTime() < Date.now();
                 const latest = new Map<string, StudentSubmission>();

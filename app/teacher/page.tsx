@@ -281,6 +281,7 @@ function TeacherDashboardContent() {
         )}
 
         {activeTab === "courses" && (
+          <div className="lg-enter">
           <CoursesTab
             selectedCourseId={selectedCourseId}
             teacherCourses={teacherCourses}
@@ -310,9 +311,14 @@ function TeacherDashboardContent() {
             setShowAddStudentModal={setShowAddStudentModal}
             teacherRemoveStudent={teacherRemoveStudent}
           />
+          </div>
         )}
 
-        {activeTab === "availability" && <TeacherPrivateLessonAvailabilityPanel />}
+        {activeTab === "availability" && (
+          <div className="lg-enter">
+            <TeacherPrivateLessonAvailabilityPanel />
+          </div>
+        )}
       </main>
 
       {/* Lesson Edit Modal */}

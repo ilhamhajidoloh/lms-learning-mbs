@@ -129,7 +129,7 @@ export function TeacherHeader({
               <span className="num flex items-center gap-1.5 text-xs" style={{ color: lg.accent }}>
                 <span
                   aria-hidden="true"
-                  className="inline-block h-2 w-2 rounded-full"
+                  className="lg-pulse inline-block h-2 w-2 rounded-full"
                   style={{ backgroundColor: lg.accent }}
                 />
                 {liveNow} ห้องเปิดอยู่

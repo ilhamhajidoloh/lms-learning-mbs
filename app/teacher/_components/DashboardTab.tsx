@@ -61,7 +61,7 @@ export function DashboardTab({
   const rate = totals.expected > 0 ? Math.round((totals.submitted / totals.expected) * 100) : 0;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="lg-stagger flex flex-col gap-8">
       {/* ── Heading + one-line totals ─────────────────────────── */}
       <section aria-label="สรุป" className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div>

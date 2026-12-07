@@ -162,7 +162,7 @@ export function CoursesTab({
             </p>
           </div>
         ) : (
-          <ul className="m-0 list-none p-0">
+          <ul className="lg-stagger m-0 list-none p-0">
             {filteredCourses.map((course, i) => {
               const studentCount = enrollments.filter((e) => e.courseId === course.id).length;
               return (

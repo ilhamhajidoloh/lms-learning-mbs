@@ -34,7 +34,7 @@ export function LedgerModal({ title, subtitle, onClose, maxWidth = "max-w-2xl", 
   return (
     <Portal>
       <div
-        className="lg-scope fixed inset-0 z-[100] flex items-center justify-center p-4"
+        className="lg-scope lg-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4"
         style={{ backgroundColor: "rgba(16,18,21,0.55)" }}
         onMouseDown={(event) => {
           if (event.target === event.currentTarget && !busy) onClose();
@@ -44,7 +44,7 @@ export function LedgerModal({ title, subtitle, onClose, maxWidth = "max-w-2xl", 
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className={`flex max-h-[90vh] w-full flex-col overflow-hidden ${maxWidth}`}
+          className={`lg-modal flex max-h-[90vh] w-full flex-col overflow-hidden ${maxWidth}`}
           style={panelStyle}
         >
           <div

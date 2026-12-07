@@ -309,7 +309,7 @@ export default function TeacherLiveClassesPage() {
           groupedClasses.map((group, groupIndex) => (
             <section key={group.id} aria-label={group.title} style={panelStyle}>
               <SectionHead n={groupIndex + 1} title={group.title} meta={`${group.liveClasses.length} ห้อง`} />
-              <ul className="m-0 list-none p-0">
+              <ul className="lg-stagger m-0 list-none p-0">
                 {group.liveClasses.map((lc, i) => (
                   <LiveClassCard
                     key={lc.id}

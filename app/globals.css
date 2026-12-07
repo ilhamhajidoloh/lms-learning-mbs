@@ -824,6 +824,84 @@ header a,
   .ledger-page .lg-reveal { opacity: 1; transform: none; transition: none; }
 }
 
+/* ── Ledger motion for the teacher console ───────────────────
+   Short and quiet: things settle into place, nothing loops except the
+   live indicator. Everything is switched off under reduced motion. */
+@keyframes lg-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes lg-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes lg-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.3; }
+}
+
+/* Children of a .lg-stagger container rise in one after another
+   (index comes from position, so no inline style is needed). */
+.ledger-page .lg-stagger > * {
+  --n: 10;
+  animation: lg-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--n) * 45ms);
+}
+.ledger-page .lg-stagger > :nth-child(1) { --n: 0; }
+.ledger-page .lg-stagger > :nth-child(2) { --n: 1; }
+.ledger-page .lg-stagger > :nth-child(3) { --n: 2; }
+.ledger-page .lg-stagger > :nth-child(4) { --n: 3; }
+.ledger-page .lg-stagger > :nth-child(5) { --n: 4; }
+.ledger-page .lg-stagger > :nth-child(6) { --n: 5; }
+.ledger-page .lg-stagger > :nth-child(7) { --n: 6; }
+.ledger-page .lg-stagger > :nth-child(8) { --n: 7; }
+.ledger-page .lg-stagger > :nth-child(9) { --n: 8; }
+.ledger-page .lg-stagger > :nth-child(10) { --n: 9; }
+
+/* A view that is swapped in (tab content, sub-panels). */
+.ledger-page .lg-enter {
+  animation: lg-rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Dialogs are portalled outside .ledger-page, so they use .lg-scope. */
+.lg-scope .lg-modal-backdrop { animation: lg-fade 0.18s ease-out both; }
+.lg-scope .lg-modal { animation: lg-pop 0.26s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* Live indicator: the only thing that keeps moving. */
+.lg-scope .lg-pulse,
+.ledger-page .lg-pulse { animation: lg-pulse 1.6s ease-in-out infinite; }
+
+/* Hover / state changes ease instead of snapping. */
+.lg-scope button,
+.lg-scope .lg-row,
+.lg-scope input,
+.lg-scope select,
+.lg-scope textarea,
+.ledger-page button,
+.ledger-page .lg-row,
+.ledger-page input,
+.ledger-page select,
+.ledger-page textarea {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+.lg-scope button:not(:disabled):active,
+.ledger-page button:not(:disabled):active { transform: translateY(1px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ledger-page .lg-stagger > *,
+  .ledger-page .lg-enter,
+  .lg-scope .lg-modal-backdrop,
+  .lg-scope .lg-modal,
+  .lg-scope .lg-pulse,
+  .ledger-page .lg-pulse { animation: none; }
+  .lg-scope button,
+  .lg-scope .lg-row,
+  .ledger-page button,
+  .ledger-page .lg-row { transition: none; }
+  .lg-scope button:not(:disabled):active,
+  .ledger-page button:not(:disabled):active { transform: none; }
+}
+
 /* Notebook-label input line: dotted at rest, solid accent while focused. */
 .ledger-page .lg-field-line {
   border-bottom: 1px dotted var(--lg-muted);

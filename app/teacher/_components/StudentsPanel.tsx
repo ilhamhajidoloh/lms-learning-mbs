@@ -76,7 +76,7 @@ export function StudentsPanel({
               ยังไม่มีงานมอบหมายในวิชานี้
             </p>
           ) : (
-            <ul className="m-0 list-none p-0">
+            <ul className="lg-stagger m-0 list-none p-0">
               {courseAssignments.map((a, i) => {
                 const sub = studentSubs.find((s) => s.assignmentId === a.id);
                 return (

@@ -278,7 +278,7 @@ export function CourseDetailPanel({
       </nav>
 
       {/* Subpanels */}
-      <div>
+      <div key={detailTab} className="lg-enter">
         {detailTab === "assignments" && (
           <AssignmentsPanel
             key={selectedClass}
