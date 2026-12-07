@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import { Moon, Sun, LogOut } from "lucide-react";
 import { lg, Initials } from "../../components/ledger";
 
@@ -21,6 +22,8 @@ interface AdminHeaderProps {
   tabs: AdminNavItem[];
   activeTab: AdminTab;
   onTabChange: (tab: AdminTab) => void;
+  /** Set on pages that are not one of the tabs, e.g. the account page. */
+  current?: "profile";
 }
 
 export function AdminHeader({
@@ -32,6 +35,7 @@ export function AdminHeader({
   tabs,
   activeTab,
   onTabChange,
+  current,
 }: AdminHeaderProps) {
   const iconBtn =
     "inline-flex h-11 w-11 items-center justify-center rounded-md transition-colors cursor-pointer";
@@ -42,12 +46,16 @@ export function AdminHeader({
       style={{ backgroundColor: lg.ground, borderBottom: `1px solid ${lg.ink}` }}
     >
       <div className="mx-auto flex min-h-16 max-w-[1240px] flex-wrap items-center gap-x-8 gap-y-2 px-4 sm:px-8">
-        <div className="flex items-baseline gap-2.5">
+        <Link
+          href="/admin"
+          title="กลับหน้าหลักผู้ดูแลระบบ"
+          className="flex items-baseline gap-2.5 transition-opacity hover:opacity-75"
+        >
           <span className="text-[19px] font-semibold tracking-tight">Math by Seng</span>
           <span className="num text-xs" style={{ color: lg.muted }}>
             / admin
           </span>
-        </div>
+        </Link>
 
         <nav
           role="tablist"
@@ -55,7 +63,7 @@ export function AdminHeader({
           className="order-last -mx-3 flex w-full gap-1 overflow-x-auto md:order-none md:mx-0 md:w-auto md:flex-1"
         >
           {tabs.map((t) => {
-            const selected = t.id === activeTab;
+            const selected = !current && t.id === activeTab;
             return (
               <button
                 key={t.id}
@@ -103,12 +111,20 @@ export function AdminHeader({
           <button
             type="button"
             onClick={onProfileClick}
+            aria-current={current === "profile" ? "page" : undefined}
             title="ดูโปรไฟล์ส่วนตัว"
             className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md py-1 pl-1 pr-3"
-            style={{ border: `1px solid ${lg.line}`, backgroundColor: lg.surface, color: lg.ink }}
+            style={
+              current === "profile"
+                ? { border: `1.5px solid ${lg.ink}`, backgroundColor: lg.selected, color: lg.ink, fontWeight: 500 }
+                : { border: `1px solid ${lg.line}`, backgroundColor: lg.surface, color: lg.ink }
+            }
           >
             <Initials name={displayName} />
-            <span className="hidden text-sm font-normal sm:inline">{displayName}</span>
+            <span className="hidden text-sm sm:inline">{displayName}</span>
+            {current === "profile" && (
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: lg.accent }} />
+            )}
           </button>
 
           <button

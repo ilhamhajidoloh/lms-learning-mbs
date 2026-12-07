@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import type { useRouter } from "next/navigation";
 import { Moon, Sun, LogOut } from "lucide-react";
 import { lg, Initials } from "../../components/ledger";
@@ -23,10 +24,12 @@ interface StudentHeaderProps {
   tab: StudentTab;
   setTab: (tab: StudentTab) => void;
   router: ReturnType<typeof useRouter>;
+  /** Set on pages that are not one of the tabs, e.g. the account page. */
+  current?: "profile";
 }
 
 export function StudentHeader({
-  displayName, darkMode, toggleDarkMode, logout, tab, setTab, router,
+  displayName, darkMode, toggleDarkMode, logout, tab, setTab, router, current,
 }: StudentHeaderProps) {
   const [activeLiveClass, setActiveLiveClass] = useState<LiveClassData | null>(null);
 
@@ -55,19 +58,23 @@ export function StudentHeader({
       style={{ backgroundColor: lg.ground, borderBottom: `1px solid ${lg.ink}` }}
     >
       <div className="mx-auto flex min-h-16 max-w-[1240px] flex-wrap items-center gap-x-8 gap-y-2 px-4 sm:px-8">
-        <div className="flex items-baseline gap-2.5">
+        <Link
+          href="/student"
+          title="กลับหน้าหลักผู้เรียน"
+          className="flex items-baseline gap-2.5 transition-opacity hover:opacity-75"
+        >
           <span className="text-[19px] font-semibold tracking-tight">Math by Seng</span>
           <span className="num text-xs" style={{ color: lg.muted }}>
             / student
           </span>
-        </div>
+        </Link>
 
         <nav
           aria-label="เมนูนักเรียน"
           className="order-last -mx-3 flex w-full items-center gap-1 overflow-x-auto md:order-none md:mx-0 md:w-auto md:flex-1"
         >
           {NAV.map(({ id, label }) => {
-            const selected = tab === id;
+            const selected = !current && tab === id;
             return (
               <button
                 key={id}
@@ -129,12 +136,20 @@ export function StudentHeader({
           <button
             type="button"
             onClick={() => router.push("/profile")}
+            aria-current={current === "profile" ? "page" : undefined}
             title="ดูโปรไฟล์ส่วนตัว"
             className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md py-1 pl-1 pr-3"
-            style={{ border: `1px solid ${lg.line}`, backgroundColor: lg.surface, color: lg.ink }}
+            style={
+              current === "profile"
+                ? { border: `1.5px solid ${lg.ink}`, backgroundColor: lg.selected, color: lg.ink, fontWeight: 500 }
+                : { border: `1px solid ${lg.line}`, backgroundColor: lg.surface, color: lg.ink }
+            }
           >
             <Initials name={displayName} />
-            <span className="hidden text-sm font-normal sm:inline">{displayName}</span>
+            <span className="hidden text-sm sm:inline">{displayName}</span>
+            {current === "profile" && (
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: lg.accent }} />
+            )}
           </button>
 
           <button

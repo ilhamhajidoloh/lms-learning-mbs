@@ -491,14 +491,14 @@ export function LessonsPanel({
       {showAddChapterModal && (
         <Portal>
           <div
-            className="lg-scope fixed inset-0 z-[100] flex items-center justify-center p-4"
+            className="lg-scope lg-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4"
             style={{ backgroundColor: "rgba(16,18,21,0.55)" }}
           >
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="add-chapter-title"
-              className="w-full max-w-lg"
+              className="lg-modal w-full max-w-lg"
               style={panelStyle}
             >
               <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: `1px solid ${lg.ink}` }}>

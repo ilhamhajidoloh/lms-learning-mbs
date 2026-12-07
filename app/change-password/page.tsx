@@ -2,9 +2,18 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Eye, EyeOff, AlertCircle } from "lucide-react";
 import { useUser } from "../context/UserContext";
-import { tx } from "../lib/theme";
+import { lg } from "../components/ledger";
+import {
+  AuthShell,
+  NotebookLabel,
+  LabelLine,
+  RevealToggle,
+  FormError,
+  SubmitButton,
+  labelInputClass,
+  motion,
+} from "../components/NotebookAuth";
 import { alert } from "../../lib/swal";
 
 export default function ChangePasswordPage() {
@@ -58,97 +67,59 @@ export default function ChangePasswordPage() {
 
   if (!isAuthenticated || passwordChanged) return null;
 
-  return (
-    <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: tx.base, color: tx.primary }}>
-      <div className="w-full max-w-md rounded-3xl p-8 shadow-lg space-y-6" style={{ backgroundColor: tx.surface, border: `1px solid ${tx.borderS}` }}>
-        {/* Header */}
-        <div className="text-center space-y-2">
-          <div className="flex justify-center">
-            <div className="p-3 rounded-full" style={{ backgroundColor: `${tx.border}40` }}>
-              <Lock className="h-6 w-6 text-purple-500" />
-            </div>
-          </div>
-          <h1 className="text-2xl font-bold">เปลี่ยนรหัสผ่าน</h1>
-          <p className="text-sm" style={{ color: tx.faint }}>
-            กรุณาตั้งรหัสผ่านใหม่ของคุณเพื่อดำเนินการต่อ
-          </p>
-        </div>
+  const describedBy = pwError ? "change-password-error" : undefined;
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* New Password */}
-          <div className="relative">
-            <label className="block text-xs font-semibold mb-2" style={{ color: tx.faint }}>
-              รหัสผ่านใหม่
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 pointer-events-none" style={{ color: tx.faint }} />
+  return (
+    <AuthShell>
+      <div className="w-full max-w-[440px]">
+        <NotebookLabel title="ตั้งรหัสผ่านใหม่">
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col px-5 pb-5 pt-2">
+            <LabelLine id="new-password" label="รหัสผ่านใหม่" index={0} labelWidth={104}>
               <input
+                id="new-password"
                 type={showNew ? "text" : "password"}
                 value={newPw}
                 onChange={(e) => {
                   setNewPw(e.target.value);
                   setPwError(null);
                 }}
+                autoComplete="new-password"
                 placeholder="อย่างน้อย 6 ตัวอักษร"
-                className="w-full pl-9 pr-10 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-purple-500 bg-transparent text-sm"
-                style={{ borderColor: tx.border, color: tx.primary }}
+                aria-invalid={Boolean(pwError)}
+                aria-describedby={describedBy}
+                className={labelInputClass}
+                style={{ color: lg.ink }}
               />
-              <button
-                type="button"
-                tabIndex={-1}
-                onClick={() => setShowNew((p) => !p)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 hover:opacity-70 transition-opacity"
-                style={{ color: tx.faint }}
-              >
-                {showNew ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-          </div>
+              <RevealToggle shown={showNew} onToggle={() => setShowNew((p) => !p)} controls="new-password" />
+            </LabelLine>
 
-          {/* Confirm Password */}
-          <div className="relative">
-            <label className="block text-xs font-semibold mb-2" style={{ color: tx.faint }}>
-              ยืนยันรหัสผ่านใหม่
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 pointer-events-none" style={{ color: tx.faint }} />
+            <LabelLine id="confirm-password" label="ยืนยันรหัสผ่าน" index={1} labelWidth={104}>
               <input
-                type="password"
+                id="confirm-password"
+                type={showNew ? "text" : "password"}
                 value={cPw}
                 onChange={(e) => {
                   setCPw(e.target.value);
                   setPwError(null);
                 }}
-                placeholder="ยืนยันรหัสผ่านใหม่"
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-purple-500 bg-transparent text-sm"
-                style={{ borderColor: tx.border, color: tx.primary }}
+                autoComplete="new-password"
+                aria-invalid={Boolean(pwError)}
+                aria-describedby={describedBy}
+                className={labelInputClass}
+                style={{ color: lg.ink }}
               />
-            </div>
-          </div>
+            </LabelLine>
 
-          {/* Error Message */}
-          {pwError && (
-            <p className="text-xs text-rose-500 font-semibold flex items-center gap-1">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" /> {pwError}
-            </p>
-          )}
+            {pwError && <FormError id="change-password-error">{pwError}</FormError>}
 
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md transition-all"
-          >
-            {loading ? "กำลังบันทึก..." : "เปลี่ยนรหัสผ่าน"}
-          </button>
-        </form>
+            <SubmitButton loading={loading} label="บันทึกรหัสผ่านใหม่" loadingLabel="กำลังบันทึก…" />
+          </form>
+        </NotebookLabel>
 
-        {/* Footer */}
-        <p className="text-xs text-center" style={{ color: tx.faint }}>
-          © 2026 Math by Seng — LMS Platform
+        <p className="lg-rise m-0 mt-8 text-sm leading-relaxed" style={{ color: lg.ink2, ...motion(0, 980) }}>
+          กรุณาตั้งรหัสผ่านใหม่ของคุณเพื่อดำเนินการต่อ เมื่อบันทึกแล้วระบบจะพาเข้าสู่หน้าหลัก
         </p>
       </div>
-    </div>
+    </AuthShell>
   );
 }

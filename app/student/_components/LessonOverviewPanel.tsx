@@ -174,7 +174,7 @@ export function LessonOverviewPanel({ activeLesson, studyTab, setStudyTab, hasTa
       )}
 
       {/* Sub tabs */}
-      <div role="tablist" aria-label="เนื้อหาในบทเรียน" className="-mb-2 flex gap-1 overflow-x-auto" style={{ borderBottom: `1px solid ${lg.line}` }}>
+      <div role="tablist" aria-label="เนื้อหาในบทเรียน" className="flex gap-1 overflow-x-auto overflow-y-hidden" style={{ borderBottom: `1px solid ${lg.line}` }}>
         {tabs.map(({ id, label }) => {
           const selected = studyTab === id || (id === "overview" && studyTab !== "tasks");
           return (
@@ -189,7 +189,6 @@ export function LessonOverviewPanel({ activeLesson, studyTab, setStudyTab, hasTa
                 color: selected ? lg.ink : lg.ink2,
                 fontWeight: selected ? 500 : 300,
                 borderBottom: `2px solid ${selected ? lg.ink : "transparent"}`,
-                marginBottom: -1,
               }}
             >
               {label}

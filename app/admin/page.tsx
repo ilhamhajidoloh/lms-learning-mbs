@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, useEffect, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useUser, type AppUser, type Role } from "../context/UserContext";
 import { apiFetch } from "../../lib/api";
 import { toast, alert as swalAlert } from "../../lib/swal";
@@ -16,7 +16,10 @@ import { SignupRequestsPanel, type SignupRequest } from "./_components/SignupReq
 
 const EMPTY_FORM = { username: "", displayName: "", role: "student" as Role, studentLevel: "" };
 
-export default function AdminPage() {
+const ADMIN_TABS: AdminTab[] = ["overview", "requests", "users", "levels"];
+
+function AdminPageContent() {
+  const searchParams = useSearchParams();
   const {
     role,
     isAuthenticated,
@@ -46,7 +49,11 @@ export default function AdminPage() {
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [signupRequests, setSignupRequests] = useState<SignupRequest[]>([]);
   const [loadingSignupRequests, setLoadingSignupRequests] = useState(true);
-  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  // Other pages (e.g. /profile) link back with ?tab=…
+  const [activeTab, setActiveTab] = useState<AdminTab>(() => {
+    const requested = searchParams.get("tab") as AdminTab | null;
+    return requested && ADMIN_TABS.includes(requested) ? requested : "overview";
+  });
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const fetchUsers = async () => {
@@ -81,7 +88,7 @@ export default function AdminPage() {
     else if (role !== "admin") router.push("/");
   }, [isAuthenticated, role, router, loadingData]);
 
-  if (loadingData) return <LoadingScreen />;
+  if (loadingData) return <LoadingScreen variant="page" />;
 
   if (!isAuthenticated || role !== "admin") return null;
 
@@ -411,5 +418,13 @@ export default function AdminPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense fallback={<LoadingScreen variant="page" />}>
+      <AdminPageContent />
+    </Suspense>
   );
 }

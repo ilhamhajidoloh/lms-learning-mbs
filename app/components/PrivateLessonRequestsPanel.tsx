@@ -1,11 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarCheck2, Clock3, Loader2, MessageSquare, UserRound } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { formatThaiDateTime, isoToLocalInput } from "@/app/lib/date";
-import { tx } from "@/app/lib/theme";
-import { ModalShell } from "./ModalShell";
+import { lg, panelStyle, btn, inputClass, inputStyle, SectionHead } from "./ledger";
+import { LedgerModal, Field, FormError, textareaClass } from "./LedgerModal";
 import { type PrivateLessonRequest } from "./PrivateLessonBookingCard";
 
 function selectedSlotsFor(request: PrivateLessonRequest) {
@@ -24,9 +23,19 @@ function summarizeSlots(slots: string[]) {
     if (previous && minute === previous.end) previous.end += 10;
     else ranges.push({ start: minute, end: minute + 10 });
   }
-  const format = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
-  return { ranges: ranges.map((range) => `${format(range.start)}–${format(range.end)}`), totalMinutes: slots.length * 10 };
+  const format = (minute: number) =>
+    `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+  return {
+    ranges: ranges.map((range) => `${format(range.start)}–${format(range.end)}`),
+    totalMinutes: slots.length * 10,
+  };
 }
+
+const STATUS_LABEL: Record<string, string> = {
+  accepted: "ยืนยันแล้ว",
+  declined: "ปฏิเสธแล้ว",
+  cancelled: "ยกเลิกแล้ว",
+};
 
 export function PrivateLessonRequestsPanel({ courseId, courseTitle }: { courseId: string; courseTitle: string }) {
   const [requests, setRequests] = useState<PrivateLessonRequest[]>([]);
@@ -38,13 +47,18 @@ export function PrivateLessonRequestsPanel({ courseId, courseTitle }: { courseId
   const [error, setError] = useState<string | null>(null);
 
   const loadRequests = useCallback(async () => {
-    const { data, error: fetchError } = await apiFetch<{ privateLessonRequests: PrivateLessonRequest[] }>(`/api/private-lesson-requests?courseId=${encodeURIComponent(courseId)}`);
+    const { data, error: fetchError } = await apiFetch<{ privateLessonRequests: PrivateLessonRequest[] }>(
+      `/api/private-lesson-requests?courseId=${encodeURIComponent(courseId)}`
+    );
     if (fetchError) setError(fetchError);
     else setRequests(data?.privateLessonRequests ?? []);
     setLoading(false);
   }, [courseId]);
+
   useEffect(() => {
-    const timer = window.setTimeout(() => { void loadRequests(); }, 0);
+    const timer = window.setTimeout(() => {
+      void loadRequests();
+    }, 0);
     return () => window.clearTimeout(timer);
   }, [loadRequests]);
 
@@ -61,7 +75,12 @@ export function PrivateLessonRequestsPanel({ courseId, courseTitle }: { courseId
     setError(null);
     const { error: updateError } = await apiFetch("/api/private-lesson-requests", {
       method: "PATCH",
-      body: JSON.stringify({ id: selected.id, action, confirmedAt: confirmedAt ? new Date(confirmedAt).toISOString() : null, teacherNote }),
+      body: JSON.stringify({
+        id: selected.id,
+        action,
+        confirmedAt: confirmedAt ? new Date(confirmedAt).toISOString() : null,
+        teacherNote,
+      }),
     });
     setSaving(false);
     if (updateError) {
@@ -73,35 +92,200 @@ export function PrivateLessonRequestsPanel({ courseId, courseTitle }: { courseId
   };
 
   const pending = requests.filter((request) => request.status === "pending");
-  const latest = requests.filter((request) => request.status !== "pending").slice(0, 3);
+  const latest = requests.filter((request) => request.status !== "pending").slice(0, 5);
 
   return (
-    <section className="rounded-3xl border p-5 sm:p-6 space-y-4 animate-slideInUp" style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3"><div className="h-10 w-10 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center"><CalendarCheck2 className="h-5 w-5" /></div><div><h2 className="font-extrabold">คิวสอนตัวต่อตัว</h2><p className="text-xs" style={{ color: tx.muted }}>รายวิชา {courseTitle} · ตรวจคำขอและยืนยันเวลานัดหมาย</p></div></div>
-        {pending.length > 0 && <span className="rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 px-3 py-1 text-xs font-bold">รอตอบ {pending.length} รายการ</span>}
-      </div>
+    <div className="lg-enter flex flex-col gap-6 text-left">
+      <section aria-label="คิวสอนตัวต่อตัว" style={panelStyle}>
+        <SectionHead n={1} title="คิวสอนตัวต่อตัว" meta={`${courseTitle} · ตรวจคำขอและยืนยันเวลานัดหมาย`}>
+          {pending.length > 0 && (
+            <span
+              className="num lg-pulse rounded-[3px] px-2 py-0.5 text-xs font-medium"
+              style={{ backgroundColor: lg.accent, color: lg.onAccent }}
+            >
+              รอตอบ {pending.length} รายการ
+            </span>
+          )}
+        </SectionHead>
 
-      {loading ? <div className="flex items-center gap-2 text-xs" style={{ color: tx.muted }}><Loader2 className="h-4 w-4 animate-spin" /> กำลังโหลดคำขอ...</div>
-        : pending.length === 0 ? <p className="text-xs" style={{ color: tx.muted }}>ยังไม่มีคำขอที่รอการตอบรับ</p>
-        : <div className="space-y-3">{pending.map((request) => <div key={request.id} className="rounded-2xl border p-4 flex flex-col md:flex-row md:items-center justify-between gap-4" style={{ borderColor: tx.borderS, backgroundColor: tx.elevated }}><div className="space-y-1"><p className="font-bold text-sm"><UserRound className="h-4 w-4 inline mr-1 text-violet-500" />{request.student_name} <span className="font-normal" style={{ color: tx.muted }}>· {request.course_title}</span></p><p className="text-xs" style={{ color: tx.secondary }}><Clock3 className="h-3.5 w-3.5 inline mr-1" />ขอเวลา {formatThaiDateTime(request.requested_at)} · {request.duration_minutes} นาที</p>{request.requested_slots?.length > 0 && <p className="text-xs" style={{ color: tx.muted }}>บล็อกเวลาที่เลือก: {request.requested_slots.join(", ")}</p>}{request.message && <p className="text-xs" style={{ color: tx.muted }}><MessageSquare className="h-3.5 w-3.5 inline mr-1" />{request.message}</p>}</div><button type="button" onClick={() => openRequest(request)} className="btn-primary shrink-0 px-4 py-2.5 text-xs">จัดการคำขอ</button></div>)}</div>}
+        {loading ? (
+          <p className="m-0 px-6 py-8 text-center text-sm" style={{ color: lg.muted }} role="status">
+            กำลังโหลดคำขอ…
+          </p>
+        ) : pending.length === 0 ? (
+          <p className="m-0 px-6 py-8 text-center text-sm" style={{ color: lg.muted }}>
+            ยังไม่มีคำขอที่รอการตอบรับ{" "}
+            <span className="num text-xs">· ∅</span>
+          </p>
+        ) : (
+          <div>
+            {pending.map((request, i) => (
+              <div
+                key={request.id}
+                className="lg-row flex flex-wrap items-center gap-x-5 gap-y-3 px-6 py-4"
+                style={i === pending.length - 1 ? undefined : { borderBottom: `1px solid ${lg.lineSoft}` }}
+              >
+                <span className="num w-5 text-xs" style={{ color: lg.muted }}>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <div className="min-w-0 flex-1 basis-60 space-y-1">
+                  <div className="text-[15px] font-medium" style={{ color: lg.ink }}>
+                    {request.student_name}{" "}
+                    <span className="text-[13px] font-normal" style={{ color: lg.muted }}>
+                      · {request.course_title}
+                    </span>
+                  </div>
+                  <div className="num text-xs" style={{ color: lg.ink2 }}>
+                    ขอเวลา {formatThaiDateTime(request.requested_at)} · {request.duration_minutes} นาที
+                  </div>
+                  {request.requested_slots?.length > 0 && (
+                    <div className="num text-xs" style={{ color: lg.muted }}>
+                      บล็อกเวลา: {request.requested_slots.join(", ")}
+                    </div>
+                  )}
+                  {request.message && (
+                    <div className="text-[13px]" style={{ color: lg.muted }}>
+                      “{request.message}”
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openRequest(request)}
+                  className={btn.base}
+                  style={btn.primary}
+                >
+                  จัดการคำขอ
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
-      {latest.length > 0 && <div className="border-t pt-3 space-y-2" style={{ borderColor: tx.borderS }}>{latest.map((request) => <p key={request.id} className="text-xs" style={{ color: tx.muted }}>{request.student_name} · {request.course_title} · {request.status === "accepted" ? "ยืนยันแล้ว" : request.status === "declined" ? "ปฏิเสธแล้ว" : "ยกเลิกแล้ว"}</p>)}</div>}
+      {latest.length > 0 && (
+        <section aria-label="ประวัติการตอบรับล่าสุด" style={panelStyle}>
+          <SectionHead n={2} title="ประวัติการตอบรับล่าสุด" meta={`${latest.length} รายการ`} />
+          <div>
+            {latest.map((request, i) => (
+              <div
+                key={request.id}
+                className="lg-row flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-3 text-sm"
+                style={i === latest.length - 1 ? undefined : { borderBottom: `1px solid ${lg.lineSoft}` }}
+              >
+                <div className="min-w-0 flex-1 truncate">
+                  <span style={{ color: lg.ink }}>{request.student_name}</span>{" "}
+                  <span className="num text-xs" style={{ color: lg.muted }}>
+                    · {formatThaiDateTime(request.requested_at)}
+                  </span>
+                </div>
+                <span
+                  className="num rounded-[3px] px-2 py-0.5 text-xs"
+                  style={
+                    request.status === "accepted"
+                      ? { backgroundColor: lg.selected, color: lg.accent, fontWeight: 500 }
+                      : { color: lg.muted, border: `1px solid ${lg.lineSoft}` }
+                  }
+                >
+                  {STATUS_LABEL[request.status] ?? request.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-      {selected && <ModalShell onClose={() => setSelected(null)} title="ตอบรับคำขอสอนตัวต่อตัว" subtitle={`${selected.student_name} · ${selected.course_title}`} maxWidth="max-w-lg" footer={<><button type="button" disabled={saving} onClick={() => void respond("declined")} className="btn-cancel px-4 py-2.5 text-xs">ไม่สะดวก</button><button type="button" disabled={saving} onClick={() => void respond("accepted")} className="btn-primary px-4 py-2.5 text-xs">{saving ? "กำลังบันทึก..." : "ยืนยันนัดหมาย"}</button></>}>
-        {(() => {
-          const summary = summarizeSlots(selectedSlotsFor(selected));
-          return <div className="rounded-xl border p-3 space-y-2" style={{ borderColor: tx.borderS, backgroundColor: tx.elevated }}>
-            <p className="text-xs font-bold">เวลาที่นักเรียนขอ</p>
-            <p className="text-xs" style={{ color: tx.secondary }}>{formatThaiDateTime(selected.requested_at)}</p>
-            <div className="flex flex-wrap gap-1.5">{summary.ranges.map((range) => <span key={range} className="rounded-lg bg-violet-500/10 px-2 py-1 text-xs font-bold text-violet-700 dark:text-violet-300">{range}</span>)}</div>
-            <p className="text-[11px]" style={{ color: tx.muted }}>รวม {summary.totalMinutes} นาที · ช่วงที่เว้นไว้จะไม่นับรวม</p>
-          </div>;
-        })()}
-        <label className="block text-xs font-bold space-y-1.5"><span>ยืนยันวันและเวลา</span><input required type="datetime-local" value={confirmedAt} onChange={(event) => setConfirmedAt(event.target.value)} className="w-full rounded-xl border px-3 py-2.5 bg-transparent" style={{ borderColor: tx.borderS }} /></label>
-        <label className="block text-xs font-bold space-y-1.5"><span>ข้อความถึงนักเรียน (ไม่บังคับ)</span><textarea maxLength={1000} rows={3} value={teacherNote} onChange={(event) => setTeacherNote(event.target.value)} placeholder="เช่น พบกันในห้องเรียนสดตามเวลานี้" className="w-full rounded-xl border px-3 py-2.5 bg-transparent resize-none" style={{ borderColor: tx.borderS }} /></label>
-        {error && <p className="text-xs font-bold text-rose-500">{error}</p>}
-      </ModalShell>}
-    </section>
+      {selected && (
+        <LedgerModal
+          onClose={() => setSelected(null)}
+          title="ตอบรับคำขอสอนตัวต่อตัว"
+          subtitle={`${selected.student_name} · ${selected.course_title}`}
+          maxWidth="max-w-lg"
+          busy={saving}
+          footer={
+            <>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void respond("declined")}
+                className={btn.base}
+                style={btn.ghost}
+              >
+                ไม่สะดวก
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void respond("accepted")}
+                className={btn.base}
+                style={btn.primary}
+              >
+                {saving ? "กำลังบันทึก…" : "ยืนยันนัดหมาย"}
+              </button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-5">
+            {(() => {
+              const summary = summarizeSlots(selectedSlotsFor(selected));
+              return (
+                <div
+                  className="rounded p-4"
+                  style={{ border: `1px solid ${lg.line}`, backgroundColor: lg.ground }}
+                >
+                  <div className="text-xs font-medium" style={{ color: lg.ink }}>
+                    เวลาที่นักเรียนขอ
+                  </div>
+                  <div className="num mt-1 text-[13px]" style={{ color: lg.ink2 }}>
+                    {formatThaiDateTime(selected.requested_at)}
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {summary.ranges.map((range) => (
+                      <span
+                        key={range}
+                        className="num rounded-[3px] px-2 py-0.5 text-xs font-medium"
+                        style={{ backgroundColor: lg.surface, border: `1px solid ${lg.line}`, color: lg.ink }}
+                      >
+                        {range}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="num mt-2 text-[11px]" style={{ color: lg.muted }}>
+                    รวม {summary.totalMinutes} นาที · ช่วงที่เว้นไว้จะไม่นับรวม
+                  </div>
+                </div>
+              );
+            })()}
+
+            <Field label="ยืนยันวันและเวลา" htmlFor="private-lesson-confirmed-at">
+              <input
+                id="private-lesson-confirmed-at"
+                required
+                type="datetime-local"
+                value={confirmedAt}
+                onChange={(event) => setConfirmedAt(event.target.value)}
+                className={`${inputClass} num`}
+                style={inputStyle}
+              />
+            </Field>
+
+            <Field label="ข้อความถึงนักเรียน (ไม่บังคับ)" htmlFor="private-lesson-teacher-note">
+              <textarea
+                id="private-lesson-teacher-note"
+                maxLength={1000}
+                rows={3}
+                value={teacherNote}
+                onChange={(event) => setTeacherNote(event.target.value)}
+                placeholder="เช่น พบกันในห้องเรียนสดตามเวลานี้"
+                className={textareaClass}
+                style={inputStyle}
+              />
+            </Field>
+
+            {error && <FormError>{error}</FormError>}
+          </div>
+        </LedgerModal>
+      )}
+    </div>
   );
 }

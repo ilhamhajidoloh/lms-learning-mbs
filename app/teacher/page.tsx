@@ -50,7 +50,10 @@ function TeacherDashboardContent() {
   } = useUser();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [tab, setTab] = useState<"dashboard" | "courses" | "students" | "availability">("dashboard");
+  const [tab, setTab] = useState<"dashboard" | "courses" | "students" | "availability">(() => {
+    const requested = searchParams.get("tab");
+    return requested === "courses" || requested === "students" ? requested : "dashboard";
+  });
 
   // Course Creation state
   const [showCourseForm, setShowCourseForm] = useState(false);
@@ -223,7 +226,7 @@ function TeacherDashboardContent() {
   const activeTab = searchParams.get("tab") === "availability" ? "availability" : tab;
 
   if (loadingData) {
-    return <LoadingScreen />;
+    return <LoadingScreen variant="page" />;
   }
 
   if (!isAuthenticated || role !== "teacher") {
@@ -402,7 +405,7 @@ function TeacherDashboardContent() {
 
 export default function TeacherDashboard() {
   return (
-    <Suspense fallback={<LoadingScreen />}>
+    <Suspense fallback={<LoadingScreen variant="page" />}>
       <TeacherDashboardContent />
     </Suspense>
   );

@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import React, { Suspense, useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "../context/UserContext";
 import LoadingScreen from "../components/LoadingScreen";
 import { lg } from "../components/ledger";
@@ -12,10 +12,18 @@ import { StudyTab } from "./_components/StudyTab";
 import { ProfileTab } from "./_components/ProfileTab";
 import { EnrollModal } from "./_components/EnrollModal";
 
-export default function StudentDashboard() {
+type StudentTab = "dashboard" | "courses" | "study" | "profile";
+const STUDENT_TABS: StudentTab[] = ["dashboard", "courses", "study", "profile"];
+
+function StudentDashboardContent() {
   const { role, isAuthenticated, displayName, logout, darkMode, toggleDarkMode, assignments, submissions, addSubmission, chapters, topics, lessons, courses, loadingData, enrollInCourse, currentUserId } = useUser();
   const router = useRouter();
-  const [tab,          setTab]          = useState<"dashboard"|"courses"|"study"|"profile">("dashboard");
+  const searchParams = useSearchParams();
+  // Other pages (e.g. /profile) link back with ?tab=…
+  const [tab, setTab] = useState<StudentTab>(() => {
+    const requested = searchParams.get("tab") as StudentTab | null;
+    return requested && STUDENT_TABS.includes(requested) ? requested : "dashboard";
+  });
   const [search,       setSearch]       = useState("");
   const [levelFilter,  setLevelFilter]  = useState<string>("all");
   const [enrollTarget, setEnrollTarget] = useState<{ courseId: string; requiresCode: boolean } | null>(null);
@@ -49,7 +57,7 @@ export default function StudentDashboard() {
   }, [isAuthenticated, role, router, loadingData]);
 
   if (loadingData) {
-    return <LoadingScreen />;
+    return <LoadingScreen variant="page" />;
   }
 
   if (!isAuthenticated || role !== "student") {
@@ -158,5 +166,13 @@ export default function StudentDashboard() {
         />
       )}
     </div>
+  );
+}
+
+export default function StudentDashboard() {
+  return (
+    <Suspense fallback={<LoadingScreen variant="page" />}>
+      <StudentDashboardContent />
+    </Suspense>
   );
 }

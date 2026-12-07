@@ -22,7 +22,7 @@ interface TeacherHeaderProps {
   /** Things waiting on the teacher (ungraded work + pending private-lesson requests). */
   pendingCount?: number;
   /** Set on pages that are not one of the three tabs, e.g. the live studio. */
-  current?: "live";
+  current?: "live" | "profile";
 }
 
 export function TeacherHeader({
@@ -74,12 +74,16 @@ export function TeacherHeader({
       style={{ backgroundColor: lg.ground, borderBottom: `1px solid ${lg.ink}` }}
     >
       <div className="mx-auto flex min-h-16 max-w-[1240px] flex-wrap items-center gap-x-8 gap-y-2 px-4 sm:px-8">
-        <div className="flex items-baseline gap-2.5">
+        <Link
+          href="/teacher"
+          title="กลับหน้าหลักครูผู้สอน"
+          className="flex items-baseline gap-2.5 transition-opacity hover:opacity-75"
+        >
           <span className="text-[19px] font-semibold tracking-tight">Math by Seng</span>
           <span className="num text-xs" style={{ color: lg.muted }}>
             / teacher
           </span>
-        </div>
+        </Link>
 
         <nav
           aria-label="เมนูครูผู้สอน"
@@ -157,12 +161,20 @@ export function TeacherHeader({
           <button
             type="button"
             onClick={() => router.push("/profile")}
+            aria-current={current === "profile" ? "page" : undefined}
             title="ดูโปรไฟล์ส่วนตัว"
             className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md py-1 pl-1 pr-3"
-            style={{ border: `1px solid ${lg.line}`, backgroundColor: lg.surface, color: lg.ink }}
+            style={
+              current === "profile"
+                ? { border: `1.5px solid ${lg.ink}`, backgroundColor: lg.selected, color: lg.ink, fontWeight: 500 }
+                : { border: `1px solid ${lg.line}`, backgroundColor: lg.surface, color: lg.ink }
+            }
           >
             <Initials name={displayName} />
-            <span className="hidden text-sm font-normal sm:inline">{displayName}</span>
+            <span className="hidden text-sm sm:inline">{displayName}</span>
+            {current === "profile" && (
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: lg.accent }} />
+            )}
           </button>
 
           <button
