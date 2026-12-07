@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
-import { Award, BookOpen, ClipboardList, FileText, Trophy } from "lucide-react";
-import { tx } from "../../lib/theme";
 import type { Assignment, StudentSubmission } from "../../context/UserContext";
+import { lg, panelStyle, SectionHead } from "../../components/ledger";
 
 interface CourseScoresPanelProps {
   assignments: Assignment[];
@@ -32,69 +31,70 @@ export function CourseScoresPanel({ assignments, submissions, currentUserId }: C
   const publishedScoreCount = scoreRows.filter((row) => row.score !== undefined).length;
 
   return (
-    <div className="space-y-5 animate-fadeIn">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-2xl border p-4" style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}>
-          <div className="flex items-center gap-2 text-xs font-bold" style={{ color: tx.muted }}>
-            <Award className="h-4 w-4 text-indigo-500" /> คะแนนรวม
-          </div>
-          <p className="mt-2 text-2xl font-black" style={{ color: tx.primary }}>
-            {formatScore(totalEarned)} <span className="text-sm font-bold" style={{ color: tx.muted }}>/ {formatScore(totalPossible)}</span>
+    <section aria-label="ผลคะแนน" style={panelStyle} className="lg-enter">
+      <SectionHead n={1} title="ผลคะแนน" meta={`${publishedScoreCount}/${scoreRows.length} งานที่ประกาศแล้ว`} />
+
+      {/* Running total, like the bottom line of a gradebook */}
+      <div className="px-6 py-5" style={{ borderBottom: `1px solid ${lg.lineSoft}` }}>
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+          <p className="num m-0 text-3xl font-medium" style={{ color: lg.ink }}>
+            {formatScore(totalEarned)}
+            <span className="text-lg" style={{ color: lg.muted }}> / {formatScore(totalPossible)}</span>
           </p>
+          <p className="num m-0 text-lg" style={{ color: lg.accent }}>{percentage.toFixed(2)}%</p>
         </div>
-        <div className="rounded-2xl border p-4" style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}>
-          <div className="flex items-center gap-2 text-xs font-bold" style={{ color: tx.muted }}>
-            <Trophy className="h-4 w-4 text-amber-500" /> คิดเป็นเปอร์เซ็นต์
-          </div>
-          <p className="mt-2 text-2xl font-black text-indigo-600 dark:text-indigo-400">{percentage.toFixed(2)}%</p>
+        <div
+          className="mt-3 h-[3px] max-w-md"
+          role="progressbar"
+          aria-valuenow={Math.round(percentage)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="คะแนนรวมคิดเป็นเปอร์เซ็นต์"
+          style={{ backgroundColor: lg.track }}
+        >
+          <div className="lg-draw h-full" style={{ width: `${Math.min(100, percentage)}%`, backgroundColor: lg.accent }} />
         </div>
-        <div className="rounded-2xl border p-4" style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}>
-          <div className="flex items-center gap-2 text-xs font-bold" style={{ color: tx.muted }}>
-            <ClipboardList className="h-4 w-4 text-emerald-500" /> คะแนนที่ประกาศแล้ว
-          </div>
-          <p className="mt-2 text-2xl font-black" style={{ color: tx.primary }}>{publishedScoreCount} <span className="text-sm font-bold" style={{ color: tx.muted }}>/ {scoreRows.length} งาน</span></p>
-        </div>
+        <p className="mb-0 mt-2 text-[13px]" style={{ color: lg.muted }}>
+          คิดจากคะแนนเต็มของงานทั้งหมดในรายวิชานี้ รวมงานที่ยังไม่ได้ส่งและยังไม่ประกาศคะแนน
+        </p>
       </div>
 
-      <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}>
-        <div className="p-5 border-b flex items-center gap-2" style={{ borderColor: tx.borderS }}>
-          <BookOpen className="h-5 w-5 text-indigo-500" />
-          <div>
-            <h3 className="font-extrabold text-sm" style={{ color: tx.primary }}>ผลคะแนนรายงานและแบบทดสอบ</h3>
-            <p className="text-[11px] mt-0.5" style={{ color: tx.muted }}>เปอร์เซ็นต์คำนวณจากคะแนนเต็มของงานทั้งหมดในรายวิชานี้</p>
-          </div>
-        </div>
-
-        {scoreRows.length === 0 ? (
-          <div className="p-8 text-center text-sm" style={{ color: tx.muted }}>ยังไม่มีงานหรือแบบทดสอบในรายวิชานี้</div>
-        ) : (
-          <div className="divide-y" style={{ borderColor: tx.borderS }}>
-            {scoreRows.map(({ assignment, latestSubmission, score }) => (
-              <div key={assignment.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {assignment.type === "quiz" ? <Trophy className="h-4 w-4 text-purple-500" /> : <FileText className="h-4 w-4 text-blue-500" />}
-                    <p className="font-bold text-sm truncate" style={{ color: tx.primary }}>{assignment.title}</p>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${assignment.type === "quiz" ? "bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300" : "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"}`}>
-                      {assignment.type === "quiz" ? "ควิซ" : "งานส่งไฟล์"}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[11px]" style={{ color: tx.muted }}>
-                    {latestSubmission ? "ส่งแล้ว" : "ยังไม่ได้ส่ง"} · คะแนนเต็ม {formatScore(Number(assignment.points || 0))} คะแนน
-                  </p>
-                </div>
-                <div className="text-left sm:text-right shrink-0">
-                  {score !== undefined ? (
-                    <p className="font-black text-lg text-indigo-600 dark:text-indigo-400">{formatScore(score)} <span className="text-xs" style={{ color: tx.muted }}>/ {formatScore(Number(assignment.points || 0))}</span></p>
-                  ) : (
-                    <p className="text-xs font-bold text-amber-600 dark:text-amber-400">{assignment.showScores === false ? "รอประกาศคะแนน" : latestSubmission ? "รอตรวจคะแนน" : "ยังไม่มีคะแนน"}</p>
-                  )}
+      {scoreRows.length === 0 ? (
+        <p className="px-6 py-5 text-sm" style={{ color: lg.muted }}>ยังไม่มีงานหรือแบบทดสอบในรายวิชานี้</p>
+      ) : (
+        <div>
+          {scoreRows.map(({ assignment, latestSubmission, score }, i) => (
+            <div
+              key={assignment.id}
+              className="lg-row flex flex-wrap items-center gap-x-5 gap-y-2 px-6 py-3.5"
+              style={i === scoreRows.length - 1 ? undefined : { borderBottom: `1px solid ${lg.lineSoft}` }}
+            >
+              <span className="num w-8 shrink-0 text-[13px]" style={{ color: lg.accent }}>
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div className="min-w-0 flex-1 basis-56">
+                <div className="text-[15px]">{assignment.title}</div>
+                <div className="text-[13px]" style={{ color: lg.muted }}>
+                  {assignment.type === "quiz" ? "แบบทดสอบ" : "ส่งไฟล์"} · {latestSubmission ? "ส่งแล้ว" : "ยังไม่ได้ส่ง"}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+              <div className="num shrink-0 text-right">
+                {score !== undefined ? (
+                  <span className="text-lg font-medium" style={{ color: lg.ink }}>
+                    {formatScore(score)}
+                    <span className="text-[13px]" style={{ color: lg.muted }}> / {formatScore(Number(assignment.points || 0))}</span>
+                  </span>
+                ) : (
+                  <span className="text-[13px]" style={{ color: lg.muted }}>
+                    {assignment.showScores === false ? "รอประกาศคะแนน" : latestSubmission ? "รอตรวจคะแนน" : "ยังไม่มีคะแนน"}
+                    <span className="ml-3">/ {formatScore(Number(assignment.points || 0))}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

@@ -2,10 +2,11 @@ import React, { useEffect, useState } from "react";
 import { tx, card } from "../../lib/theme";
 import type { Assignment, StudentSubmission } from "../../context/UserContext";
 import { useUser } from "../../context/UserContext";
-import { EmptyState } from "../../components/EmptyState";
-import { Lock, Clock, PencilLine, Undo2, RotateCcw, CheckCircle2 } from "lucide-react";
+import { lg, btn } from "../../components/ledger";
+import { Lock, Clock } from "lucide-react";
 import Swal from "sweetalert2";
 import { formatThaiDate, formatThaiDateTime } from "../../lib/date";
+import { getSubmissionDeadlineMs } from "./deadline";
 
 interface TaskListPanelProps {
   courseAssignments: Assignment[];
@@ -16,18 +17,6 @@ interface TaskListPanelProps {
   setQuizAnswers: React.Dispatch<React.SetStateAction<Record<number, number | string | Record<number, number>>>>;
   setFileNameInput: React.Dispatch<React.SetStateAction<string>>;
   setQuizRetakingId: (id: string | null) => void;
-}
-
-function getSubmissionDeadlineMs(closeAt?: string, dueDate?: string): number | null {
-  if (closeAt) {
-    const closeAtMs = new Date(closeAt).getTime();
-    if (!Number.isNaN(closeAtMs)) return closeAtMs;
-  }
-  if (!dueDate) return null;
-
-  const date = dueDate.slice(0, 10);
-  const dueAtMs = new Date(`${date}T23:59:59`).getTime();
-  return Number.isNaN(dueAtMs) ? null : dueAtMs;
 }
 
 function formatRemainingTime(remainingMs: number): string {
@@ -70,17 +59,13 @@ export function TaskListPanel({
   };
 
   return (
-    <div className="space-y-3">
-      <h4 className="font-bold text-xs uppercase tracking-wide" style={{ color: tx.muted }}>งานและข้อสอบสำหรับวิชานี้</h4>
+    <div className="lg-enter">
+      <p className="num m-0 pb-2 text-xs" style={{ color: lg.muted }}>งานและแบบทดสอบในบทเรียนนี้</p>
       {courseAssignments.length === 0 ? (
-        <EmptyState
-          illustration="clipboard"
-          variant="compact"
-          accent="slate"
-          title="ไม่มีภาระงานหรือข้อสอบให้ดำเนินการส่งในบทเรียนนี้"
-        />
+        <p className="m-0 py-4 text-sm" style={{ color: lg.muted }}>ไม่มีงานหรือแบบทดสอบที่ต้องส่งในบทเรียนนี้</p>
       ) : (
-        courseAssignments.map((a) => {
+        <div style={{ borderTop: `1px solid ${lg.ink}` }}>
+        {courseAssignments.map((a, index) => {
           const mySubs = submissions.filter(s => s.assignmentId === a.id && s.studentId === currentUserId);
           // Always show the most recent attempt, regardless of the API response order.
           const sub = mySubs.reduce<StudentSubmission | undefined>(
@@ -129,119 +114,158 @@ export function TaskListPanel({
               ? `หมดเวลาส่งแล้ว (ปิดรับส่งเมื่อ ${a.closeAt ? formatThaiDateTime(a.closeAt) : formatThaiDate(a.dueDate)})`
               : "";
 
+          const submitted = !!sub;
+          const statusColor = submitted ? lg.accent : !isOpen ? lg.muted : lg.ink2;
+          const linkCls = "num inline-flex min-h-9 cursor-pointer items-center gap-1.5 px-1 text-xs hover:underline";
+          const closedTag = (
+            <span className="num inline-flex min-h-9 items-center gap-1.5 text-xs" style={{ color: lg.muted }}>
+              <Lock className="h-3.5 w-3.5" strokeWidth={1.6} /> งานปิด
+            </span>
+          );
+
           return (
-            <div key={a.id} className={`p-3 md:p-4 rounded-xl border flex flex-col gap-3 md:gap-4 text-xs ${isOpen ? "" : "opacity-70"}`} style={{ borderColor: tx.borderS }}>
-              <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-3 md:gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${
-                      a.type === 'file' ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/50' : 'bg-purple-100 text-purple-700 dark:bg-purple-950/50'
-                    }`}>
-                      {a.type === 'file' ? 'ส่งไฟล์' : 'Quiz'}
-                    </span>
-                    <span className="font-bold text-[11px] md:text-xs" style={{ color: tx.primary }}>{a.title}</span>
-                    {!isOpen && (
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-extrabold flex items-center gap-1 ${
-                        alreadyClosed
-                          ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                          : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
-                      }`}>
-                        {notOpenYet ? <Clock className="h-2.5 w-2.5" /> : <Lock className="h-2.5 w-2.5" />}
-                        {notOpenYet ? "ยังไม่เปิด" : "ปิดอยู่"}
+            <div
+              key={a.id}
+              className="lg-row flex flex-col gap-3 py-4"
+              style={{
+                borderBottom: `1px solid ${lg.lineSoft}`,
+                opacity: isOpen || submitted ? 1 : 0.75,
+              }}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-2">
+                <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
+                  <span className="num w-7 shrink-0 pt-0.5 text-[13px]" style={{ color: lg.accent }}>
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className="num rounded-[3px] px-1.5 text-xs"
+                        style={{ border: `1px solid ${lg.line}`, color: lg.ink2 }}
+                      >
+                        {a.type === "file" ? "ส่งไฟล์" : "ควิซ"}
                       </span>
+                      <span className="text-[15px]" style={{ color: lg.ink }}>{a.title}</span>
+                      {!isOpen && (
+                        <span className="num inline-flex items-center gap-1 text-xs" style={{ color: alreadyClosed ? lg.danger : lg.muted }}>
+                          {notOpenYet ? <Clock className="h-3 w-3" strokeWidth={1.6} /> : <Lock className="h-3 w-3" strokeWidth={1.6} />}
+                          {notOpenYet ? "ยังไม่เปิด" : "ปิดอยู่"}
+                        </span>
+                      )}
+                      {quizExhausted && (
+                        <span className="num text-xs" style={{ color: lg.muted }}>ทำครบ {attemptLimit} ครั้งแล้ว</span>
+                      )}
+                    </div>
+                    <p className="num m-0 text-[13px]" style={{ color: lg.muted }}>
+                      กำหนดส่ง {displayDeadline} · เต็ม {a.points} คะแนน
+                      {attemptLimit > 0 && a.type === "quiz" && ` · ทำได้ ${attemptLimit} ครั้ง`}
+                    </p>
+                    {!submitted && remainingMs !== null && remainingMs > 0 && (
+                      <p
+                        className="num m-0 flex items-center gap-1.5 text-[13px]"
+                        style={{ color: remainingMs <= 3600000 ? lg.danger : lg.ink2, fontWeight: remainingMs <= 3600000 ? 500 : 400 }}
+                      >
+                        <Clock className="h-3.5 w-3.5" strokeWidth={1.6} /> เหลือเวลา {formatRemainingTime(remainingMs)}
+                      </p>
                     )}
-                    {quizExhausted && (
-                      <span className="px-2 py-0.5 rounded text-[9px] font-extrabold bg-slate-100 text-slate-500 dark:bg-slate-800 flex items-center gap-1">
-                        <CheckCircle2 className="h-2.5 w-2.5" /> ทำครบแล้ว ({attemptLimit} ครั้ง)
-                      </span>
+                    {windowLabel && (
+                      <p className="m-0 text-[13px]" style={{ color: notOpenYet ? lg.ink2 : lg.danger }}>{windowLabel}</p>
                     )}
                   </div>
-                  <p className="text-[10px]" style={{ color: tx.muted }}>
-                    กำหนดส่ง: {displayDeadline} · คะแนนเต็ม: {a.points} คะแนน
-                    {attemptLimit > 0 && a.type === "quiz" && <span> · ทำได้ {attemptLimit} ครั้ง</span>}
-                  </p>
-                  {remainingMs !== null && remainingMs > 0 && (
-                    <p className={`flex items-center gap-1 text-[10px] font-black ${remainingMs <= 3600000 ? "text-rose-500" : "text-amber-600 dark:text-amber-400"}`}>
-                      <Clock className="h-3 w-3" /> เหลือเวลา {formatRemainingTime(remainingMs)}
-                    </p>
-                  )}
-                  {windowLabel && <p className="text-[10px] font-bold" style={{ color: notOpenYet ? tx.secondary : "#ef4444" }}>{windowLabel}</p>}
                 </div>
 
-                <div className="flex items-center gap-2 md:gap-3 self-end sm:self-start flex-wrap">
-                  <span className={`px-2 py-1 rounded-[8px] text-[10px] font-bold ${
-                    sub ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50" : "bg-amber-100 text-amber-700 dark:bg-amber-950/50"
-                  }`}>
-                    {subStatusLabel}
-                  </span>
-                </div>
+                <span className="num shrink-0 text-[13px]" style={{ color: statusColor, fontWeight: submitted ? 500 : 400 }}>
+                  {submitted ? "✓ " : ""}{subStatusLabel}
+                </span>
               </div>
 
               {/* Actions */}
-              {a.type === "quiz" ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  {sub && quizReviewMode !== "none" && (
-                    <button onClick={() => { setSelectedAssignmentId(a.id); setCurrentQuizQuestionIndex(0); }} className="px-3 md:px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-indigo-500 font-bold transition-all text-[11px] cursor-pointer btn-press">
-                      <span className="hidden sm:inline">{quizReviewMode === "answers_only" ? "ดูคำตอบของฉัน" : "ดูผลคะแนน & เฉลย"}</span>
-                      <span className="sm:hidden">ดูผลคะแนน</span>
-                    </button>
-                  )}
-                  {sub && isOpen && !quizExhausted ? (
-                    <button onClick={() => {
-                      setSelectedAssignmentId(a.id);
-                      setQuizRetakingId(a.id);
-                      setCurrentQuizQuestionIndex(0);
-                      setQuizAnswers({});
-                    }} className="px-3 md:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition-all text-[11px] cursor-pointer shadow-md btn-press flex items-center gap-1.5">
-                      <RotateCcw className="h-3 w-3" />
-                      <span className="hidden sm:inline">ทำข้อสอบอีกครั้ง ({attemptLimit > 0 ? `${attemptCount}/${attemptLimit}` : `ครั้งที่ ${attemptCount + 1}`})</span>
-                      <span className="sm:hidden">ทำอีกครั้ง</span>
-                    </button>
-                  ) : !sub && isOpen ? (
-                    <button onClick={() => {
-                      setSelectedAssignmentId(a.id);
-                      setCurrentQuizQuestionIndex(0);
-                      setQuizAnswers({});
-                    }} className="px-3 md:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition-all text-[11px] cursor-pointer shadow-md btn-press">
-                      เริ่มทำข้อสอบ
-                    </button>
-                  ) : !isOpen ? (
-                    <span className="px-3 md:px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-500 text-[11px] font-bold flex items-center gap-1.5">
-                      <Lock className="h-3 w-3" /> งานปิด
-                    </span>
-                  ) : null}
-                </div>
-              ) : (
-                <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-2">
-                  {sub && (
-                    <span className="text-[10px] break-all" style={{ color: tx.muted }}>ส่งไฟล์: <span className="font-mono">{sub.fileName}</span></span>
-                  )}
-                  <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 pl-10">
+                {a.type === "quiz" ? (
+                  <>
+                    {sub && quizReviewMode !== "none" && (
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedAssignmentId(a.id); setCurrentQuizQuestionIndex(0); }}
+                        className={btn.base}
+                        style={btn.ghost}
+                      >
+                        {quizReviewMode === "answers_only" ? "ดูคำตอบของฉัน" : "ดูผลคะแนนและเฉลย"}
+                      </button>
+                    )}
+                    {sub && isOpen && !quizExhausted ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedAssignmentId(a.id);
+                          setQuizRetakingId(a.id);
+                          setCurrentQuizQuestionIndex(0);
+                          setQuizAnswers({});
+                        }}
+                        className={btn.base}
+                        style={btn.primary}
+                      >
+                        ทำอีกครั้ง ({attemptLimit > 0 ? `${attemptCount}/${attemptLimit}` : `ครั้งที่ ${attemptCount + 1}`})
+                      </button>
+                    ) : !sub && isOpen ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedAssignmentId(a.id);
+                          setCurrentQuizQuestionIndex(0);
+                          setQuizAnswers({});
+                        }}
+                        className={btn.base}
+                        style={btn.primary}
+                      >
+                        เริ่มทำข้อสอบ
+                      </button>
+                    ) : !isOpen && !sub ? closedTag : null}
+                  </>
+                ) : (
+                  <>
+                    {sub && (
+                      <span className="num break-all text-[13px]" style={{ color: lg.muted }}>
+                        ไฟล์: <span style={{ color: lg.ink2 }}>{sub.fileName}</span>
+                      </span>
+                    )}
                     {sub && isOpen && a.allowEditSubmission && (
-                      <button onClick={() => { setSelectedAssignmentId(a.id); setFileNameInput(sub.fileName ?? ""); }} className="px-3 md:px-3.5 py-2 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 hover:bg-indigo-200 text-indigo-600 dark:text-indigo-300 font-bold transition-all text-[11px] cursor-pointer btn-press flex items-center gap-1.5">
-                        <PencilLine className="h-3 w-3" /> แก้ไขไฟล์
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedAssignmentId(a.id); setFileNameInput(sub.fileName ?? ""); }}
+                        className={linkCls}
+                        style={{ color: lg.accent }}
+                      >
+                        แก้ไขไฟล์
                       </button>
                     )}
                     {sub && isOpen && a.allowCancelSubmission && (
-                      <button onClick={() => handleCancelFile(a, sub)} className="px-3 md:px-3.5 py-2 rounded-xl bg-rose-100 dark:bg-rose-900/40 hover:bg-rose-200 text-rose-600 dark:text-rose-300 font-bold transition-all text-[11px] cursor-pointer btn-press flex items-center gap-1.5">
-                        <Undo2 className="h-3 w-3" /> ยกเลิกการส่ง
+                      <button
+                        type="button"
+                        onClick={() => handleCancelFile(a, sub)}
+                        className={linkCls}
+                        style={{ color: lg.danger }}
+                      >
+                        ยกเลิกการส่ง
                       </button>
                     )}
                     {!sub && isOpen ? (
-                      <button onClick={() => { setSelectedAssignmentId(a.id); setFileNameInput(""); }} className="px-3 md:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition-all text-[11px] cursor-pointer shadow-md btn-press">
-                        อัพโหลดส่งการบ้าน
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedAssignmentId(a.id); setFileNameInput(""); }}
+                        className={btn.base}
+                        style={btn.primary}
+                      >
+                        ส่งการบ้าน
                       </button>
-                    ) : !isOpen ? (
-                      <span className="px-3 md:px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-500 text-[11px] font-bold flex items-center gap-1.5">
-                        <Lock className="h-3 w-3" /> งานปิด
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-              )}
+                    ) : !isOpen && !sub ? closedTag : null}
+                  </>
+                )}
+              </div>
             </div>
           );
-        })
+        })}
+        </div>
       )}
     </div>
   );

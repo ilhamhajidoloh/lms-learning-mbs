@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Ban, CalendarClock, CheckCircle2, Clock3, Loader2, MessageSquare, Pencil, Plus, Trash2, XCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { alert as swalAlert, toast } from "@/lib/swal";
 import { formatThaiDateTime, isoToLocalInput } from "@/app/lib/date";
-import { tx } from "@/app/lib/theme";
 import { useUser, type Course } from "@/app/context/UserContext";
 import { JoinLiveClassButton } from "./JoinLiveClassButton";
+import { lg, panelStyle, btn, inputClass, inputStyle, SectionHead } from "./ledger";
 
 type RequestStatus = "pending" | "accepted" | "declined" | "cancelled";
 type TeacherAvailabilityDay = { weekday: number; isAvailable: boolean; startTime: string; endTime: string };
@@ -31,11 +31,11 @@ export interface PrivateLessonRequest {
   created_at: string;
 }
 
-const statusStyle: Record<RequestStatus, string> = {
-  pending: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  accepted: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  declined: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
-  cancelled: "bg-slate-500/10 text-slate-600 dark:text-slate-400",
+const statusTone: Record<RequestStatus, { glyph: string; color: string }> = {
+  pending: { glyph: "…", color: lg.ink2 },
+  accepted: { glyph: "✓", color: lg.accent },
+  declined: { glyph: "✗", color: lg.danger },
+  cancelled: { glyph: "–", color: lg.muted },
 };
 
 const statusLabel: Record<RequestStatus, string> = {
@@ -225,76 +225,207 @@ export function PrivateLessonBookingCard({ course }: { course: Course }) {
 
   const bookingSummary = summarizeSelectedSlots(selectedSlots);
 
+  const linkCls = "num inline-flex min-h-9 cursor-pointer items-center px-1 text-xs hover:underline";
+
   return (
-    <section className="rounded-3xl border p-5 sm:p-6 space-y-5 animate-slideInUp" style={{ backgroundColor: tx.surface, borderColor: tx.borderS }}>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center"><CalendarClock className="h-5 w-5" /></div>
-          <div>
-            <h2 className="font-extrabold">จองเวลาสอนตัวต่อตัว</h2>
-            <p className="text-xs" style={{ color: tx.muted }}>วิชา {course.title} · ครู{course.instructor}</p>
-          </div>
-        </div>
-        <button type="button" onClick={openNewRequestForm} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white px-4 py-2.5 text-xs font-bold transition-all active:scale-95">
-          <Plus className="h-4 w-4" /> ขอเวลานัดเรียน
+    <section aria-label="จองเวลาสอนตัวต่อตัว" className="lg-enter" style={panelStyle}>
+      <SectionHead n={1} title="จองเวลาสอนตัวต่อตัว" meta={`${course.title} · ครู${course.instructor}`}>
+        <button type="button" onClick={openNewRequestForm} className={btn.base} style={btn.primary}>
+          {showForm && !editingRequest ? "ปิดแบบฟอร์ม" : "+ ขอเวลานัดเรียน"}
         </button>
-      </div>
+      </SectionHead>
 
       {showForm && (
-        <form onSubmit={submitRequest} className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-2xl p-4 border animate-fadeIn" style={{ backgroundColor: tx.elevated, borderColor: tx.borderS }}>
-          {editingRequest && <p className="md:col-span-2 text-xs font-bold text-violet-600 dark:text-violet-300">แก้ไขคำขอ แล้วบันทึกเพื่ออัปเดตคิวของครู</p>}
-          <label className="text-xs font-bold space-y-1.5">
-            <span>วันที่ต้องการ</span>
-            <input required type="date" min={localInputTime(new Date(bookingMinimumTime)).slice(0, 10)} value={bookingDate} onChange={(event) => { setBookingDate(event.target.value); setSelectedSlots([]); }} className="w-full rounded-xl border px-3 py-2.5 bg-transparent" style={{ borderColor: tx.borderS }} />
-          </label>
-          <fieldset className="md:col-span-2 space-y-2">
-            <legend className="text-xs font-bold">เลือกบล็อกเวลา <span style={{ color: tx.muted }}>(1 บล็อก = 10 นาที · เลือกหลายบล็อกและเว้นช่วงได้ สูงสุด 12 บล็อก)</span></legend>
-            {availabilityLoading ? <div className="flex items-center gap-2 rounded-xl border px-3 py-4 text-xs" style={{ borderColor: tx.borderS, color: tx.muted }}><Loader2 className="h-4 w-4 animate-spin" />กำลังโหลดเวลาว่างของครู...</div> : !selectedDayAvailability ? <div className="rounded-xl border px-3 py-4 text-xs" style={{ borderColor: tx.borderS, color: tx.muted }}>ครูยังไม่เปิดรับจองในวันนี้ กรุณาเลือกวันอื่น</div> : <><p className="text-[11px] font-bold" style={{ color: tx.secondary }}>ครูเปิดรับจอง {selectedDayAvailability.startTime}–{selectedDayAvailability.endTime}</p><div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 max-h-64 overflow-y-auto pr-1">
-              {timeSlots.map((slot) => {
-                const isPast = new Date(`${bookingDate}T${slot}:00`).getTime() < bookingMinimumTime;
-                const selected = selectedSlots.includes(slot);
-                return <button key={slot} type="button" aria-pressed={selected} disabled={isPast || (!selected && selectedSlots.length >= 12)} onClick={() => setSelectedSlots((current) => selected ? current.filter((value) => value !== slot) : [...current, slot].sort())} className={`min-h-10 rounded-xl border text-[10px] sm:text-xs font-bold transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 ${selected ? "bg-violet-600 border-violet-600 text-white shadow-sm" : "hover:bg-violet-500/10"}`} style={!selected ? { borderColor: tx.borderS, color: tx.secondary } : undefined}>{slot}–{formatSlotTime(timeToMinutes(slot) + 10)}</button>;
-              })}
-            </div></>}
-            <div className="rounded-xl border px-3 py-2.5 text-xs space-y-1.5" style={{ borderColor: tx.borderS, backgroundColor: tx.surface }}>
-              <p className="font-bold">สรุปเวลาที่เลือก</p>
-              {bookingSummary.ranges.length === 0
-                ? <p style={{ color: tx.muted }}>ยังไม่ได้เลือกบล็อกเวลา</p>
-                : <div className="flex flex-wrap gap-1.5">{bookingSummary.ranges.map((range) => <span key={`${range.start}-${range.end}`} className="rounded-lg bg-violet-500/10 px-2 py-1 font-bold text-violet-700 dark:text-violet-300">{formatSlotTime(range.start)}–{formatSlotTime(range.end)} ({range.blocks * 10} นาที)</span>)}</div>}
-              <p style={{ color: tx.muted }}>รวม {bookingSummary.totalMinutes} นาที · ช่วงเวลาที่เว้นไว้จะไม่นับรวม</p>
+        <form
+          onSubmit={submitRequest}
+          className="grid grid-cols-1 gap-5 px-6 py-5 md:grid-cols-2"
+          style={{ borderBottom: `1px solid ${lg.line}`, backgroundColor: lg.ground }}
+        >
+          {editingRequest && (
+            <p className="m-0 text-sm md:col-span-2" style={{ color: lg.accent }}>
+              กำลังแก้ไขคำขอ — บันทึกเพื่ออัปเดตคิวของครู
+            </p>
+          )}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="booking-date" className="num text-xs" style={{ color: lg.muted }}>วันที่ต้องการ</label>
+            <input
+              id="booking-date"
+              required
+              type="date"
+              min={localInputTime(new Date(bookingMinimumTime)).slice(0, 10)}
+              value={bookingDate}
+              onChange={(event) => { setBookingDate(event.target.value); setSelectedSlots([]); }}
+              className={`${inputClass} lg-focus`}
+              style={{ ...inputStyle, minHeight: 44 }}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="booking-message" className="num text-xs" style={{ color: lg.muted }}>หัวข้อที่อยากให้ช่วย (ไม่บังคับ)</label>
+            <input
+              id="booking-message"
+              maxLength={1000}
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              placeholder="เช่น ขอทบทวนเรื่องสมการกำลังสอง"
+              className={`${inputClass} lg-focus`}
+              style={{ ...inputStyle, minHeight: 44 }}
+            />
+          </div>
+
+          <fieldset className="m-0 min-w-0 space-y-2.5 border-0 p-0 md:col-span-2">
+            <legend className="p-0 text-[15px]">
+              เลือกบล็อกเวลา
+              <span className="num ml-2 text-xs" style={{ color: lg.muted }}>1 บล็อก = 10 นาที · เลือกหลายบล็อกและเว้นช่วงได้ สูงสุด 12 บล็อก</span>
+            </legend>
+            {availabilityLoading ? (
+              <p className="m-0 flex items-center gap-2 text-sm" style={{ color: lg.muted }}>
+                <Loader2 className="h-4 w-4 animate-spin" /> กำลังโหลดเวลาว่างของครู…
+              </p>
+            ) : !selectedDayAvailability ? (
+              <p className="m-0 px-3 py-3 text-sm" style={{ border: `1px dashed ${lg.line}`, borderRadius: 4, color: lg.muted }}>
+                ครูยังไม่เปิดรับจองในวันนี้ กรุณาเลือกวันอื่น
+              </p>
+            ) : (
+              <>
+                <p className="num m-0 text-[13px]" style={{ color: lg.ink2 }}>
+                  ครูเปิดรับจอง {selectedDayAvailability.startTime}–{selectedDayAvailability.endTime}
+                </p>
+                <div className="grid max-h-64 grid-cols-3 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+                  {timeSlots.map((slot) => {
+                    const isPast = new Date(`${bookingDate}T${slot}:00`).getTime() < bookingMinimumTime;
+                    const selected = selectedSlots.includes(slot);
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        aria-pressed={selected}
+                        disabled={isPast || (!selected && selectedSlots.length >= 12)}
+                        onClick={() => setSelectedSlots((current) => selected ? current.filter((value) => value !== slot) : [...current, slot].sort())}
+                        className="num min-h-10 cursor-pointer text-xs disabled:cursor-not-allowed disabled:opacity-35"
+                        style={{
+                          borderRadius: 4,
+                          border: `1px solid ${selected ? lg.ink : lg.line}`,
+                          backgroundColor: selected ? lg.ink : lg.surface,
+                          color: selected ? lg.onInk : lg.ink2,
+                        }}
+                      >
+                        {slot}–{formatSlotTime(timeToMinutes(slot) + 10)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            <div className="space-y-1.5 px-3.5 py-3" style={{ border: `1px solid ${lg.line}`, borderRadius: 4, backgroundColor: lg.surface }}>
+              <p className="num m-0 text-xs" style={{ color: lg.muted }}>สรุปเวลาที่เลือก</p>
+              {bookingSummary.ranges.length === 0 ? (
+                <p className="m-0 text-sm" style={{ color: lg.muted }}>ยังไม่ได้เลือกบล็อกเวลา</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {bookingSummary.ranges.map((range) => (
+                    <span
+                      key={`${range.start}-${range.end}`}
+                      className="num px-2 py-0.5 text-[13px]"
+                      style={{ border: `1px solid ${lg.accent}`, borderRadius: 3, color: lg.accent }}
+                    >
+                      {formatSlotTime(range.start)}–{formatSlotTime(range.end)} ({range.blocks * 10} นาที)
+                    </span>
+                  ))}
+                </div>
+              )}
+              <p className="num m-0 text-xs" style={{ color: lg.muted }}>รวม {bookingSummary.totalMinutes} นาที · ช่วงที่เว้นไว้ไม่นับรวม</p>
             </div>
           </fieldset>
-          <label className="text-xs font-bold space-y-1.5">
-            <span>หัวข้อที่อยากให้ช่วย (ไม่บังคับ)</span>
-            <input maxLength={1000} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="เช่น ขอทบทวนเรื่องสมการกำลังสอง" className="w-full rounded-xl border px-3 py-2.5 bg-transparent" style={{ borderColor: tx.borderS }} />
-          </label>
-          <div className="md:col-span-2 flex justify-end gap-2">
-            <button type="button" onClick={() => { setShowForm(false); setEditingRequest(null); }} className="btn-cancel px-4 py-2.5 text-xs">ยกเลิก</button>
-            <button disabled={submitting} className="btn-primary px-4 py-2.5 text-xs disabled:opacity-60">{submitting ? "กำลังบันทึก..." : editingRequest ? editingRequest.status === "pending" ? "บันทึกการแก้ไข" : "ส่งคำขอใหม่" : "ส่งคำขอถึงครู"}</button>
+
+          <div className="flex justify-end gap-2 md:col-span-2">
+            <button type="button" onClick={() => { setShowForm(false); setEditingRequest(null); }} className={btn.base} style={btn.ghost}>
+              ยกเลิก
+            </button>
+            <button
+              disabled={submitting || selectedSlots.length === 0}
+              className={btn.base}
+              style={btn.primary}
+            >
+              {submitting ? "กำลังบันทึก…" : editingRequest ? editingRequest.status === "pending" ? "บันทึกการแก้ไข" : "ส่งคำขอใหม่" : "ส่งคำขอถึงครู"}
+            </button>
           </div>
         </form>
       )}
 
-      {error && <p className="text-xs font-bold text-rose-500">{error}</p>}
-      <div className="space-y-2">
-        {loading ? <div className="flex items-center gap-2 text-xs" style={{ color: tx.muted }}><Loader2 className="h-4 w-4 animate-spin" /> กำลังโหลดรายการนัดหมาย...</div>
-          : requests.length === 0 ? <p className="text-xs" style={{ color: tx.muted }}>ยังไม่มีคำขอนัดเรียนส่วนตัวสำหรับรายวิชานี้</p>
-          : requests.slice(0, 4).map((request) => (
-            <div key={request.id} className="rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{ borderColor: tx.borderS }}>
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2"><p className="font-bold text-sm truncate">{request.course_title}</p><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statusStyle[request.status]}`}>{statusLabel[request.status]}</span></div>
-                <p className="text-xs" style={{ color: tx.secondary }}><Clock3 className="h-3.5 w-3.5 inline mr-1" />{formatThaiDateTime(request.confirmed_at || request.requested_at)} · {request.duration_minutes} นาที · ครู{request.teacher_name}</p>
-                {request.teacher_note && <p className="text-xs text-violet-600 dark:text-violet-300"><MessageSquare className="h-3.5 w-3.5 inline mr-1" />{request.teacher_note}</p>}
+      {error && (
+        <p role="alert" className="m-0 px-6 py-3 text-sm" style={{ color: lg.danger, borderBottom: `1px solid ${lg.lineSoft}` }}>
+          {error}
+        </p>
+      )}
+
+      {loading ? (
+        <p className="m-0 flex items-center gap-2 px-6 py-5 text-sm" style={{ color: lg.muted }}>
+          <Loader2 className="h-4 w-4 animate-spin" /> กำลังโหลดรายการนัดหมาย…
+        </p>
+      ) : requests.length === 0 ? (
+        <p className="m-0 px-6 py-5 text-sm" style={{ color: lg.muted }}>ยังไม่มีคำขอนัดเรียนส่วนตัวสำหรับรายวิชานี้</p>
+      ) : (
+        requests.slice(0, 4).map((request, i, arr) => {
+          const tone = statusTone[request.status];
+          return (
+            <div
+              key={request.id}
+              className="lg-row flex flex-wrap items-center gap-x-5 gap-y-2 px-6 py-4"
+              style={i === arr.length - 1 ? undefined : { borderBottom: `1px solid ${lg.lineSoft}` }}
+            >
+              <span className="num w-36 shrink-0 text-[13px]" style={{ color: tone.color, fontWeight: 500 }}>
+                <span aria-hidden="true">{tone.glyph} </span>{statusLabel[request.status]}
+              </span>
+              <div className="min-w-0 flex-1 basis-56 space-y-0.5">
+                <div className="truncate text-[15px]">{request.course_title}</div>
+                <div className="num text-[13px]" style={{ color: lg.ink2 }}>
+                  {formatThaiDateTime(request.confirmed_at || request.requested_at)} · {request.duration_minutes} นาที · ครู{request.teacher_name}
+                </div>
+                {request.teacher_note && (
+                  <p className="m-0 mt-1 px-3 py-1.5 text-[13px]" style={{ borderLeft: `2px solid ${lg.accent}`, backgroundColor: lg.selected, color: lg.ink2 }}>
+                    ครูตอบกลับ: {request.teacher_note}
+                  </p>
+                )}
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                {request.status === "pending" && <><button type="button" onClick={() => editDeclinedRequest(request)} className="inline-flex items-center justify-center gap-1 text-xs font-bold text-violet-600 dark:text-violet-300 hover:bg-violet-500/10 px-3 py-2 rounded-xl"><Pencil className="h-4 w-4" /> แก้ไขคำขอ</button><button type="button" onClick={() => void cancelRequest(request.id)} className="inline-flex items-center justify-center gap-1 text-xs font-bold text-rose-500 hover:bg-rose-500/10 px-3 py-2 rounded-xl"><XCircle className="h-4 w-4" /> ยกเลิกคำขอ</button></>}
-                {request.status === "declined" && <><button type="button" onClick={() => editDeclinedRequest(request)} className="inline-flex items-center justify-center gap-1 text-xs font-bold text-violet-600 dark:text-violet-300 hover:bg-violet-500/10 px-3 py-2 rounded-xl"><Pencil className="h-4 w-4" /> แก้ไข</button><button type="button" onClick={() => void deleteRequest(request.id)} className="inline-flex items-center justify-center gap-1 text-xs font-bold text-rose-500 hover:bg-rose-500/10 px-3 py-2 rounded-xl"><Trash2 className="h-4 w-4" /> ลบ</button></>}
-                {request.status === "accepted" && <><CheckCircle2 className="h-5 w-5 text-emerald-500" />{request.live_class_id && request.live_room_name && <JoinLiveClassButton liveClassId={request.live_class_id} roomName={request.live_room_name} displayName={displayName} isActive={request.live_is_active === true} size="sm">เข้าห้องเรียน</JoinLiveClassButton>}<button type="button" onClick={() => void cancelRequest(request.id, true)} className="inline-flex items-center justify-center gap-1 text-xs font-bold text-rose-500 hover:bg-rose-500/10 px-3 py-2 rounded-xl"><Ban className="h-4 w-4" /> ยกเลิกนัด</button></>}
-                {request.status === "cancelled" && <button type="button" onClick={() => void deleteRequest(request.id)} className="inline-flex items-center justify-center gap-1 text-xs font-bold text-rose-500 hover:bg-rose-500/10 px-3 py-2 rounded-xl"><Trash2 className="h-4 w-4" /> ลบรายการ</button>}
+              <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+                {request.status === "pending" && (
+                  <>
+                    <button type="button" onClick={() => editDeclinedRequest(request)} className={linkCls} style={{ color: lg.accent }}>แก้ไขคำขอ</button>
+                    <button type="button" onClick={() => void cancelRequest(request.id)} className={linkCls} style={{ color: lg.danger }}>ยกเลิกคำขอ</button>
+                  </>
+                )}
+                {request.status === "declined" && (
+                  <>
+                    <button type="button" onClick={() => editDeclinedRequest(request)} className={linkCls} style={{ color: lg.accent }}>แก้ไข</button>
+                    <button type="button" onClick={() => void deleteRequest(request.id)} className={linkCls} style={{ color: lg.danger }}>ลบ</button>
+                  </>
+                )}
+                {request.status === "accepted" && (
+                  <>
+                    {request.live_class_id && request.live_room_name && (
+                      <JoinLiveClassButton
+                        liveClassId={request.live_class_id}
+                        roomName={request.live_room_name}
+                        displayName={displayName}
+                        isActive={request.live_is_active === true}
+                        variant="ledger"
+                      >
+                        เข้าห้องเรียน
+                      </JoinLiveClassButton>
+                    )}
+                    <button type="button" onClick={() => void cancelRequest(request.id, true)} className={linkCls} style={{ color: lg.danger }}>ยกเลิกนัด</button>
+                  </>
+                )}
+                {request.status === "cancelled" && (
+                  <button type="button" onClick={() => void deleteRequest(request.id)} className={linkCls} style={{ color: lg.danger }}>ลบรายการ</button>
+                )}
               </div>
             </div>
-          ))}
-      </div>
+          );
+        })
+      )}
     </section>
   );
 }

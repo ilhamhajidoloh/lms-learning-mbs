@@ -1,9 +1,9 @@
 import React, { useEffect } from "react";
-import { tx } from "../../lib/theme";
+import { lg, btn } from "../../components/ledger";
 import { extractYouTubeId } from "../../lib/youtube";
 import type { Lesson } from "../../context/UserContext";
 import { useUser } from "../../context/UserContext";
-import { CheckCircle2, Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { toast } from "../../../lib/swal";
 
 type StudyTabId = "overview" | "resources" | "tasks" | "scores" | "booking";
@@ -95,61 +95,61 @@ export function LessonOverviewPanel({ activeLesson, studyTab, setStudyTab, hasTa
     };
   }, [ytId, activeLesson.id, isCompleted, hasTasks, toggleLessonComplete]);
 
+  const tabs: { id: StudyTabId; label: string }[] = [
+    { id: "overview", label: "รายละเอียดบทเรียน" },
+    { id: "tasks", label: "งานและแบบทดสอบ" },
+  ];
+
   return (
     <>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4 animate-slideInUp">
-        <h2 className="text-lg md:text-xl font-extrabold">{activeLesson.title}</h2>
+      <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
+        <h2 className="m-0 min-w-0 flex-1 basis-64 text-xl font-medium leading-snug">{activeLesson.title}</h2>
         {hasTasks ? (
-          <div
-            className={`flex items-center gap-1.5 px-3 md:px-4 py-1.5 md:py-2 rounded-xl text-[11px] md:text-xs font-bold shadow-sm border ${
-              isCompleted
-                ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:bg-emerald-950/30 dark:text-emerald-400"
-                : "bg-amber-500/10 text-amber-600 border-amber-500/20 dark:bg-amber-950/30 dark:text-amber-400"
-            }`}
+          <span
+            className="num flex items-center gap-1.5 text-[13px]"
+            style={{ color: isCompleted ? lg.accent : lg.muted }}
             title={isCompleted ? "ส่งงานเรียบร้อยแล้ว" : "ต้องส่งงานหรือทำควิซในบทเรียนนี้ก่อน"}
           >
             {isCompleted ? (
               <>
-                <CheckCircle2 className="h-3.5 w-3.5 md:h-4 md:w-4 text-emerald-500 animate-scaleIn" />
-                <span className="hidden sm:inline">เรียนเสร็จแล้ว (ทำภาระงานครบ)</span>
-                <span className="sm:hidden">เสร็จแล้ว</span>
+                <Check className="h-4 w-4" strokeWidth={2} /> เรียนแล้ว (ส่งงานครบ)
               </>
             ) : (
               <>
-                <Lock className="h-3 w-3 md:h-3.5 md:w-3.5 text-amber-500" />
-                <span className="hidden sm:inline">ต้องส่งงาน / ทำควิซในบทนี้ก่อน</span>
-                <span className="sm:hidden">ต้องส่งงาน</span>
+                <Lock className="h-3.5 w-3.5" strokeWidth={1.6} /> ต้องส่งงานในบทนี้ก่อน
               </>
             )}
-          </div>
+          </span>
         ) : (
           <button
+            type="button"
+            aria-pressed={isCompleted}
             onClick={() => {
               toggleLessonComplete(activeLesson.id, !isCompleted);
               if (!isCompleted) {
                 toast.success("บันทึกว่าเรียนบทเรียนนี้แล้ว!");
               }
             }}
-            className={`flex items-center gap-1.5 px-3 md:px-4 py-1.5 md:py-2 rounded-xl text-[11px] md:text-xs font-bold transition-all active:scale-95 shadow-sm border ${
-              isCompleted
-                ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:bg-emerald-950/30 dark:text-emerald-400"
-                : "bg-indigo-50/70 hover:bg-indigo-100 text-indigo-600 border-indigo-500/10 dark:bg-indigo-950/30 dark:text-indigo-400"
-            }`}
+            className={btn.base}
+            style={isCompleted
+              ? { ...btn.ghost, color: lg.accent, borderColor: lg.accent }
+              : btn.ghost}
           >
-            <CheckCircle2 className={`h-3.5 w-3.5 md:h-4 md:w-4 ${isCompleted ? "text-emerald-500 animate-scaleIn" : ""}`} />
-            <span className="hidden sm:inline">{isCompleted ? "เรียนเสร็จแล้ว" : "ทำเครื่องหมายว่าเรียนแล้ว"}</span>
-            <span className="sm:hidden">{isCompleted ? "เรียนแล้ว" : "ทำเครื่องหมาย"}</span>
+            {isCompleted ? <Check className="h-4 w-4" strokeWidth={2} /> : null}
+            {isCompleted ? "เรียนแล้ว" : "ทำเครื่องหมายว่าเรียนแล้ว"}
           </button>
         )}
       </div>
 
-      {/* Video player embedded */}
+      {/* Video */}
       {ytId ? (
-        <div className="aspect-video w-full rounded-xl md:rounded-2xl overflow-hidden shadow-lg border relative group/video" style={{ borderColor: tx.borderS }}>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-0 group-hover/video:opacity-100 transition-opacity duration-300 pointer-events-none z-10" />
+        <div
+          className="relative aspect-video w-full overflow-hidden"
+          style={{ border: `1px solid ${lg.line}`, borderRadius: 4, backgroundColor: lg.ink }}
+        >
           <iframe
             id={`yt-player-${activeLesson.id}`}
-            className="absolute inset-0 w-full h-full"
+            className="absolute inset-0 h-full w-full"
             src={`https://www.youtube.com/embed/${ytId}?enablejsapi=1&rel=0`}
             title={activeLesson.title}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -158,33 +158,52 @@ export function LessonOverviewPanel({ activeLesson, studyTab, setStudyTab, hasTa
         </div>
       ) : (
         activeLesson.videoUrl && (
-          <div className="p-3 md:p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs animate-slideInUp">
-            ลิงก์ภายนอก: <a href={activeLesson.videoUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-500 underline break-all hover:text-indigo-600 transition-colors">{activeLesson.videoUrl}</a>
-          </div>
+          <p className="m-0 px-3 py-2.5 text-sm" style={{ border: `1px solid ${lg.line}`, borderRadius: 4, color: lg.ink2 }}>
+            ลิงก์ภายนอก:{" "}
+            <a
+              href={activeLesson.videoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="break-all underline"
+              style={{ color: lg.accent }}
+            >
+              {activeLesson.videoUrl}
+            </a>
+          </p>
         )
       )}
 
-      {/* Subtabs selection */}
-      <div className="flex space-x-4 md:space-x-6 border-b pb-2 pt-2 overflow-x-auto" style={{ borderColor: tx.borderS }}>
-        <button onClick={() => setStudyTab("overview")}
-          className="text-[11px] md:text-xs font-bold pb-2 border-b-2 transition-all duration-200 px-1 active:scale-95 whitespace-nowrap"
-          style={studyTab === "overview" ? { borderBottomColor: tx.accent, color: tx.accent } : { borderBottomColor: "transparent", color: tx.secondary }}>
-          <span className="hidden sm:inline">รายละเอียดบทเรียน (Overview)</span>
-          <span className="sm:hidden">รายละเอียด</span>
-        </button>
-        <button onClick={() => setStudyTab("tasks")}
-          className="text-[11px] md:text-xs font-bold pb-2 border-b-2 transition-all duration-200 px-1 active:scale-95 whitespace-nowrap"
-          style={studyTab === "tasks" ? { borderBottomColor: tx.accent, color: tx.accent } : { borderBottomColor: "transparent", color: tx.secondary }}>
-          <span className="hidden sm:inline">งาน & ควิซแบบทดสอบ (Tasks)</span>
-          <span className="sm:hidden">งาน & ควิซ</span>
-        </button>
+      {/* Sub tabs */}
+      <div role="tablist" aria-label="เนื้อหาในบทเรียน" className="-mb-2 flex gap-1 overflow-x-auto" style={{ borderBottom: `1px solid ${lg.line}` }}>
+        {tabs.map(({ id, label }) => {
+          const selected = studyTab === id || (id === "overview" && studyTab !== "tasks");
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setStudyTab(id)}
+              className="shrink-0 cursor-pointer whitespace-nowrap px-3 pb-2.5 pt-1 text-[15px]"
+              style={{
+                color: selected ? lg.ink : lg.ink2,
+                fontWeight: selected ? 500 : 300,
+                borderBottom: `2px solid ${selected ? lg.ink : "transparent"}`,
+                marginBottom: -1,
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Tab contents */}
-      {studyTab === "overview" && (
-        <div className="text-sm py-2 leading-relaxed space-y-2 animate-fadeIn">
-          <p className="font-bold text-xs uppercase tracking-wide" style={{ color: tx.muted }}>คำชี้แจง / รายละเอียด:</p>
-          <p style={{ color: tx.secondary }} className="whitespace-pre-line text-xs sm:text-sm">{activeLesson.description || "ไม่มีรายละเอียดประกอบหัวข้อเรียนนี้"}</p>
+      {studyTab !== "tasks" && (
+        <div className="lg-enter pt-2">
+          <p className="num m-0 text-xs" style={{ color: lg.muted }}>คำชี้แจง / รายละเอียด</p>
+          <p className="mb-0 mt-1.5 whitespace-pre-line text-[15px] leading-relaxed" style={{ color: lg.ink2 }}>
+            {activeLesson.description || "ไม่มีรายละเอียดประกอบบทเรียนนี้"}
+          </p>
         </div>
       )}
     </>
