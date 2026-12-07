@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import { apiFetch, removeToken, getToken } from "../../lib/api";
 import { toast } from "../../lib/swal";
+import { subscribeQuizTabSync } from "../lib/quizTabSync";
 
 export type Role = "teacher" | "student" | "admin";
 
@@ -87,6 +88,8 @@ export interface StudentSubmission {
   fileName?: string;
   score?: number;
   questionScores?: number[];
+  questionComments?: string[];
+  teacherComment?: string;
   previousScore?: number;
   answers?: Record<number, number | number[] | string | Record<number, number>> | (number | number[] | string | Record<number, number>)[];
 }
@@ -193,7 +196,7 @@ interface UserContextProps {
   toggleTopicLocked: (id: string, isLocked: boolean) => Promise<{ success: boolean; error?: string }>;
   deleteTopic: (id: string) => Promise<{ success: boolean; error?: string }>;
   assignments: Assignment[];
-  addAssignment: (assignment: Assignment) => void;
+  addAssignment: (assignment: Assignment) => Promise<{ success: boolean; error?: string }>;
   updateAssignment: (assignment: Assignment) => Promise<{ success: boolean; error?: string }>;
   deleteAssignment: (id: string) => Promise<{ success: boolean; deletedSubmissionCount?: number; error?: string }>;
   updateAssignmentSettings: (assignmentId: string, showScores?: boolean, quizReviewMode?: "full" | "answers_only" | "none") => Promise<{ success: boolean; error?: string }>;
@@ -209,8 +212,8 @@ interface UserContextProps {
   editFileSubmission: (submissionId: string, fileName: string) => Promise<{ success: boolean; error?: string }>;
   cancelFileSubmission: (submissionId: string) => Promise<{ success: boolean; error?: string }>;
   submissions: StudentSubmission[];
-  addSubmission: (submission: StudentSubmission) => void;
-  gradeSubmission: (submissionId: string, score: number, questionScores?: number[]) => Promise<{ success: boolean; error?: string }>;
+  addSubmission: (submission: StudentSubmission) => Promise<{ success: boolean; error?: string }>;
+  gradeSubmission: (submissionId: string, score: number, questionScores?: number[], questionComments?: string[], teacherComment?: string) => Promise<{ success: boolean; error?: string }>;
   cancelSubmissionScore: (submissionId: string) => Promise<{ success: boolean; error?: string }>;
   lessons: Lesson[];
   addLesson: (lesson: Omit<Lesson, "id">) => Promise<{ success: boolean; error?: string }>;
@@ -280,8 +283,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [displayName, setDisplayName] = useState("ผู้ใช้");
   const [currentUsername, setCurrentUsername] = useState("");
 
-  const fetchAllData = async () => {
-    setLoadingData(true);
+  const fetchAllData = async (silent = false) => {
+    if (!silent) setLoadingData(true);
     try {
       // Fetch data and levels in parallel
       const [{ data, error }, { data: levelsData, error: levelsError }] = await Promise.all([
@@ -486,7 +489,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     setDarkMode((prev) => !prev);
   };
 
-  const addAssignment = async (assignment: Assignment) => {
+  const addAssignment = async (assignment: Assignment): Promise<{ success: boolean; error?: string }> => {
     const loadingToast = toast.loading("กำลังสร้างงาน/แบบทดสอบ...");
     try {
       const { error } = await apiFetch("/api/assignments", {
@@ -509,14 +512,16 @@ export function UserProvider({ children }: { children: ReactNode }) {
       loadingToast.close();
       if (error) {
         toast.error("สร้างงาน/แบบทดสอบไม่สำเร็จ: " + error);
-      } else {
-        setAssignments((prev) => [assignment, ...prev]);
-        toast.success("สร้างงาน/แบบทดสอบสำเร็จ!");
+        return { success: false, error };
       }
+      await fetchAllData(true);
+      toast.success("สร้างงาน/แบบทดสอบสำเร็จ!");
+      return { success: true };
     } catch (err: unknown) {
       loadingToast.close();
       const message = err instanceof Error ? err.message : "Unknown error";
       toast.error("สร้างงาน/แบบทดสอบไม่สำเร็จ: " + message);
+      return { success: false, error: message };
     }
   };
 
@@ -542,7 +547,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         toast.error("บันทึกการแก้ไขไม่สำเร็จ: " + error);
         return { success: false, error };
       }
-      await fetchAllData();
+      await fetchAllData(true);
       toast.success("บันทึกการแก้ไขงาน/แบบทดสอบสำเร็จ!");
       return { success: true };
     } catch (err: unknown) {
@@ -715,7 +720,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const addSubmission = async (submission: StudentSubmission) => {
+  const addSubmission = async (submission: StudentSubmission): Promise<{ success: boolean; error?: string }> => {
     const loadingToast = toast.loading("กำลังส่งงาน/คำตอบ...");
     try {
       const { error } = await apiFetch("/api/submissions", {
@@ -733,30 +738,38 @@ export function UserProvider({ children }: { children: ReactNode }) {
       loadingToast.close();
       if (error) {
         toast.error("ส่งงานไม่สำเร็จ: " + error);
-      } else {
-        setSubmissions((prev) => [submission, ...prev]);
-        toast.success("ส่งงานสำเร็จเรียบร้อย!");
+        return { success: false, error };
       }
+      await fetchAllData(true);
+      toast.success("ส่งงานสำเร็จเรียบร้อย!");
+      return { success: true };
     } catch (err: unknown) {
       loadingToast.close();
       const message = err instanceof Error ? err.message : "Unknown error";
       toast.error("ส่งงานไม่สำเร็จ: " + message);
+      return { success: false, error: message };
     }
   };
 
-  const gradeSubmission = async (submissionId: string, score: number, questionScores?: number[]): Promise<{ success: boolean; error?: string }> => {
+  const gradeSubmission = async (submissionId: string, score: number, questionScores?: number[], questionComments?: string[], teacherComment?: string): Promise<{ success: boolean; error?: string }> => {
     const loadingToast = toast.loading("กำลังบันทึกคะแนน...");
     try {
       const { error } = await apiFetch("/api/submissions", {
         method: "PUT",
-        body: JSON.stringify({ submissionId, score, ...(questionScores ? { questionScores } : {}) }),
+        body: JSON.stringify({
+          submissionId,
+          score,
+          ...(questionScores ? { questionScores } : {}),
+          ...(questionComments ? { questionComments } : {}),
+          ...(teacherComment !== undefined ? { teacherComment } : {}),
+        }),
       });
       loadingToast.close();
       if (error) {
         toast.error("ให้คะแนนงานไม่สำเร็จ: " + error);
         return { success: false, error };
       }
-      await fetchAllData();
+      await fetchAllData(true);
       toast.success("ให้คะแนนงานสำเร็จ!");
       return { success: true };
     } catch (err: unknown) {
@@ -1386,6 +1399,13 @@ export function UserProvider({ children }: { children: ReactNode }) {
     window.addEventListener("storage", syncThemeAcrossTabs);
     return () => window.removeEventListener("storage", syncThemeAcrossTabs);
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    return subscribeQuizTabSync(() => {
+      void fetchAllData(true);
+    });
+  }, [isAuthenticated]);
 
    return (
     <UserContext.Provider

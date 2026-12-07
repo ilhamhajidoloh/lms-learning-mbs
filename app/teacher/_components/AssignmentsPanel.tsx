@@ -9,7 +9,7 @@ import { formatThaiDate, formatThaiDateTime, isoToDateInput, isoToLocalInput } f
 import { EditAssignmentModal } from "./EditAssignmentModal";
 import { QuizEditorPanel } from "./QuizEditorPanel";
 import { lg, panelStyle, btn, SectionHead } from "@/app/components/ledger";
-import { LedgerModal, Field, FormSection, SwitchRow, OptionCards, inputClass, inputStyle } from "@/app/components/LedgerModal";
+import { LedgerModal, Field, FormSection, SwitchRow, OptionCards, inputClass, inputStyle, textareaClass, FormError } from "@/app/components/LedgerModal";
 
 interface AssignmentsPanelProps {
   courseId: string;
@@ -200,9 +200,23 @@ export function AssignmentsPanel({
   const [editingQuiz, setEditingQuiz] = useState<Assignment | null>(null);
   const [copyingQuiz, setCopyingQuiz] = useState<Assignment | null>(null);
   const [isCreatingQuiz, setIsCreatingQuiz] = useState<boolean>(false);
+  const [gradingFileSub, setGradingFileSub] = useState<{
+    submission: StudentSubmission;
+    studentName: string;
+    maxPoints: number;
+  } | null>(null);
+  const [gradeScoreInput, setGradeScoreInput] = useState("");
+  const [gradeCommentInput, setGradeCommentInput] = useState("");
+  const [gradeFileError, setGradeFileError] = useState<string | null>(null);
+  const [savingFileGrade, setSavingFileGrade] = useState(false);
 
   const startCopyQuiz = (quiz: Assignment) => {
     if (readOnly) return;
+    const opened = window.open(
+      `/teacher/quiz-editor?courseId=${encodeURIComponent(courseId)}&assignmentId=${encodeURIComponent(quiz.id)}&mode=copy&classContext=${encodeURIComponent(selectedClass)}`,
+      "_blank"
+    );
+    if (opened) return;
     setCopyingQuiz({
       ...quiz,
       title: `${quiz.title} (สำเนา)`,
@@ -286,29 +300,40 @@ export function AssignmentsPanel({
     return groups;
   }, [courseAssignments, courseLessons, topics, chapters]);
 
-  const handleGradeFileSubmission = async (subId: string, currentScore: number | undefined | null, maxPoints: number) => {
-    const { value: inputScore } = await Swal.fire({
-      title: "ให้คะแนนงาน (ส่งไฟล์)",
-      input: "number",
-      inputLabel: `ระบุคะแนนที่ต้องการให้ (เต็ม ${maxPoints} คะแนน)`,
-      inputValue: currentScore ?? maxPoints,
-      showCancelButton: true,
-      confirmButtonText: "บันทึกคะแนน",
-      cancelButtonText: "ยกเลิก",
-      inputValidator: (value) => {
-        if (value === "" || value === null || value === undefined) {
-          return "กรุณาระบุคะแนน!";
-        }
-        const num = Number(value);
-        if (isNaN(num) || num < 0 || num > maxPoints) {
-          return `คะแนนต้องอยู่ระหว่าง 0 ถึง ${maxPoints}`;
-        }
-        return null;
-      },
-    });
+  const openGradeFileModal = (submission: StudentSubmission, studentName: string, maxPoints: number) => {
+    setGradingFileSub({ submission, studentName, maxPoints });
+    setGradeScoreInput(String(submission.score ?? maxPoints));
+    setGradeCommentInput(submission.teacherComment ?? "");
+    setGradeFileError(null);
+  };
 
-    if (inputScore !== undefined && inputScore !== null && inputScore !== "") {
-      await gradeSubmission(subId, Number(inputScore));
+  const handleSaveFileGrade = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!gradingFileSub) return;
+    const raw = gradeScoreInput.trim();
+    if (!raw) {
+      setGradeFileError("กรุณาระบุคะแนน");
+      return;
+    }
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num < 0 || num > gradingFileSub.maxPoints) {
+      setGradeFileError(`คะแนนต้องอยู่ระหว่าง 0 ถึง ${gradingFileSub.maxPoints}`);
+      return;
+    }
+    setSavingFileGrade(true);
+    setGradeFileError(null);
+    const res = await gradeSubmission(
+      gradingFileSub.submission.id,
+      num,
+      undefined,
+      undefined,
+      gradeCommentInput.trim()
+    );
+    setSavingFileGrade(false);
+    if (res.success) {
+      setGradingFileSub(null);
+    } else if (res.error) {
+      setGradeFileError(res.error);
     }
   };
 
@@ -441,7 +466,13 @@ export function AssignmentsPanel({
             </button>
             <button
               type="button"
-              onClick={() => setIsCreatingQuiz(true)}
+              onClick={() => {
+                const opened = window.open(
+                  `/teacher/quiz-editor?courseId=${encodeURIComponent(courseId)}&mode=create&classContext=${encodeURIComponent(selectedClass)}`,
+                  "_blank"
+                );
+                if (!opened) setIsCreatingQuiz(true);
+              }}
               disabled={readOnly}
               className={btn.base}
               style={btn.primary}
@@ -516,11 +547,17 @@ export function AssignmentsPanel({
                         type="button"
                         className={toolBtn}
                         style={btn.ghost}
-                        onClick={() =>
-                          activeAssignment.type === "quiz"
-                            ? setEditingQuiz(activeAssignment)
-                            : setEditingAssignment(activeAssignment)
-                        }
+                        onClick={() => {
+                          if (activeAssignment.type === "quiz") {
+                            const opened = window.open(
+                              `/teacher/quiz-editor?courseId=${encodeURIComponent(courseId)}&assignmentId=${encodeURIComponent(activeAssignment.id)}&mode=edit&classContext=${encodeURIComponent(selectedClass)}`,
+                              "_blank"
+                            );
+                            if (!opened) setEditingQuiz(activeAssignment);
+                          } else {
+                            setEditingAssignment(activeAssignment);
+                          }
+                        }}
                       >
                         {activeAssignment.type === "quiz" ? "แก้ไขควิซ" : "แก้ไขงาน"}
                       </button>
@@ -648,21 +685,41 @@ export function AssignmentsPanel({
                                     type="button"
                                     className={linkBtn}
                                     style={{ color: lg.accent }}
-                                    onClick={() => router.push(`/teacher/review/${submission.id}`)}
+                                    onClick={() => {
+                                      const opened = window.open(`/teacher/review/${encodeURIComponent(submission.id)}`, "_blank");
+                                      if (!opened) router.push(`/teacher/review/${submission.id}`);
+                                    }}
                                   >
                                     ตรวจคำตอบรายข้อ →
                                   </button>
                                 ) : (
-                                  <button
-                                    type="button"
-                                    className={linkBtn}
-                                    style={{ color: lg.accent }}
-                                    onClick={() =>
-                                      handleGradeFileSubmission(submission.id, submission.score, activeAssignment.points)
-                                    }
-                                  >
-                                    {hasScore ? "แก้ไขคะแนน →" : "ให้คะแนน →"}
-                                  </button>
+                                  <>
+                                    <button
+                                      type="button"
+                                      className={linkBtn}
+                                      style={{ color: lg.ink2 }}
+                                      onClick={() =>
+                                        Swal.fire({
+                                          icon: "info",
+                                          title: "ไฟล์การบ้านที่ส่ง",
+                                          text: `${name} · ${submission.fileName || "ไม่มีชื่อไฟล์"}`,
+                                          confirmButtonText: "ตกลง",
+                                        })
+                                      }
+                                    >
+                                      เปิดไฟล์ →
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className={linkBtn}
+                                      style={{ color: lg.accent }}
+                                      onClick={() =>
+                                        openGradeFileModal(submission, name, activeAssignment.points)
+                                      }
+                                    >
+                                      {hasScore ? "แก้ไขคะแนน →" : "ให้คะแนน →"}
+                                    </button>
+                                  </>
                                 )}
                                 {hasScore && (
                                   <button
@@ -786,6 +843,72 @@ export function AssignmentsPanel({
           lessons={courseLessons}
           onClose={() => setEditingAssignment(null)}
         />
+      )}
+
+      {/* Grade File Submission Modal */}
+      {gradingFileSub && (
+        <LedgerModal
+          title="ให้คะแนนงาน (ส่งไฟล์)"
+          subtitle={`${gradingFileSub.studentName} · ${gradingFileSub.submission.fileName || "ไม่มีชื่อไฟล์"}`}
+          maxWidth="max-w-lg"
+          busy={savingFileGrade}
+          onClose={() => setGradingFileSub(null)}
+          footer={
+            <>
+              <button
+                type="button"
+                disabled={savingFileGrade}
+                onClick={() => setGradingFileSub(null)}
+                className={btn.base}
+                style={btn.ghost}
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                form="grade-file-form"
+                disabled={savingFileGrade}
+                className={btn.base}
+                style={btn.primary}
+              >
+                {savingFileGrade ? "กำลังบันทึก…" : "บันทึกคะแนนและคอมเมนต์"}
+              </button>
+            </>
+          }
+        >
+          <form id="grade-file-form" onSubmit={handleSaveFileGrade} className="flex flex-col gap-5">
+            <Field label={`คะแนน (เต็ม ${gradingFileSub.maxPoints} คะแนน) *`} htmlFor="grade-file-score">
+              <input
+                id="grade-file-score"
+                type="number"
+                min="0"
+                max={gradingFileSub.maxPoints}
+                step="0.01"
+                required
+                autoFocus
+                value={gradeScoreInput}
+                onChange={(e) => setGradeScoreInput(e.target.value)}
+                className={`${inputClass} num`}
+                style={inputStyle}
+              />
+            </Field>
+
+            <Field label="ความคิดเห็นถึงนักเรียน (ไม่บังคับ)" htmlFor="grade-file-comment">
+              <textarea
+                id="grade-file-comment"
+                rows={3}
+                maxLength={1000}
+                value={gradeCommentInput}
+                onChange={(e) => setGradeCommentInput(e.target.value)}
+                placeholder="เขียนคำแนะนำหรือข้อสังเกตเพิ่มเติมสำหรับงานนี้…"
+                className={textareaClass}
+                style={inputStyle}
+              />
+            </Field>
+
+            {gradeFileError && <FormError>{gradeFileError}</FormError>}
+          </form>
+        </LedgerModal>
       )}
     </div>
   );

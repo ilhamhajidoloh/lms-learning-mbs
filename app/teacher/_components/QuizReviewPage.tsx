@@ -6,8 +6,10 @@ import LoadingScreen from "../../components/LoadingScreen";
 import { QuizReviewItem } from "../../student/_components/QuizReviewItem";
 import { useUser, type QuizQuestion } from "../../context/UserContext";
 import { calculateQuestionScore, type QuizAnswer } from "@/lib/quizScoring";
-import { TeacherHeader } from "./TeacherHeader";
+import { QuizFocusShell } from "../../components/QuizFocusShell";
+import { closeOrRedirectQuizTab, notifyQuizTabSaved } from "../../lib/quizTabSync";
 import { lg, panelStyle, btn, inputClass, inputStyle } from "../../components/ledger";
+import { textareaClass } from "../../components/LedgerModal";
 import { toast } from "@/lib/swal";
 
 export function QuizReviewPage({ submissionId }: { submissionId: string }) {
@@ -19,12 +21,9 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
     assignments,
     submissions,
     gradeSubmission,
-    displayName,
-    logout,
-    darkMode,
-    toggleDarkMode,
   } = useUser();
   const [questionScoreOverrides, setQuestionScoreOverrides] = useState<Record<string, Record<number, number>>>({});
+  const [questionCommentOverrides, setQuestionCommentOverrides] = useState<Record<string, Record<number, string>>>({});
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -85,14 +84,38 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
     }));
   };
 
+  const questionComments = useMemo(() => {
+    if (!submission || questions.length === 0) return [];
+    const saved =
+      submission.questionComments &&
+      Array.isArray(submission.questionComments) &&
+      submission.questionComments.length === questions.length
+        ? submission.questionComments
+        : questions.map(() => "");
+    const overrides = questionCommentOverrides[submission.id] ?? {};
+    return saved.map((comment, index) => overrides[index] ?? comment);
+  }, [questionCommentOverrides, questions, submission]);
+
+  const updateQuestionComment = (index: number, value: string) => {
+    if (!submission) return;
+    setQuestionCommentOverrides((current) => ({
+      ...current,
+      [submission.id]: {
+        ...current[submission.id],
+        [index]: value,
+      },
+    }));
+  };
+
   const saveScores = async () => {
     if (!submission || questionScores.length !== questions.length) return;
     setIsSaving(true);
-    const result = await gradeSubmission(submission.id, totalScore, questionScores);
+    const result = await gradeSubmission(submission.id, totalScore, questionScores, questionComments);
     setIsSaving(false);
     if (result.success) {
-      toast.success("บันทึกคะแนนรวมเรียบร้อยแล้ว!");
-      router.refresh();
+      notifyQuizTabSaved();
+      toast.success("บันทึกคะแนนและคอมเมนต์เรียบร้อยแล้ว!");
+      closeOrRedirectQuizTab("/teacher", router);
     }
   };
 
@@ -119,22 +142,16 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
     : submission.answers?.[questionIndex];
   const maximum = Number(question.points ?? 1);
 
-  return (
-    <div className="ledger-page flex min-h-screen flex-col antialiased">
-      <TeacherHeader
-        tab="courses"
-        setTab={() => router.push("/teacher")}
-        darkMode={darkMode}
-        toggleDarkMode={toggleDarkMode}
-        displayName={displayName}
-        logout={logout}
-        router={router}
-      />
+  const closeTab = () => {
+    closeOrRedirectQuizTab("/teacher", router);
+  };
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-5 px-4 py-8 text-left sm:px-8">
-        <button type="button" onClick={() => router.back()} className="num cursor-pointer text-xs hover:underline" style={{ color: lg.accent }}>
-          ← กลับรายการส่งงาน
-        </button>
+  return (
+    <QuizFocusShell
+      subtitle={`ตรวจข้อสอบ · ${assignment.title}`}
+      onCloseTab={closeTab}
+    >
+      <div className="space-y-5 text-left">
 
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <div>
@@ -217,6 +234,28 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
               style={inputStyle}
             />
           </div>
+
+          <div
+            className="flex flex-col gap-2 px-4 py-3"
+            style={{ backgroundColor: lg.ground, border: `1px solid ${lg.line}`, borderRadius: 4 }}
+          >
+            <label htmlFor={`question-comment-${questionIndex}`} className="text-[14px]" style={{ color: lg.ink }}>
+              ความคิดเห็นถึงนักเรียน (ข้อที่ {questionIndex + 1})
+              <span className="num ml-2 text-xs" style={{ color: lg.muted }}>
+                ไม่บังคับ
+              </span>
+            </label>
+            <textarea
+              id={`question-comment-${questionIndex}`}
+              rows={2}
+              maxLength={1000}
+              value={questionComments[questionIndex] ?? ""}
+              onChange={(event) => updateQuestionComment(questionIndex, event.target.value)}
+              placeholder="เขียนคำแนะนำหรือข้อสังเกตเพิ่มเติมสำหรับคำตอบข้อนี้…"
+              className={textareaClass}
+              style={inputStyle}
+            />
+          </div>
         </section>
 
         <div
@@ -230,10 +269,10 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
             className={btn.base}
             style={btn.primary}
           >
-            {isSaving ? "กำลังบันทึก…" : `บันทึกคะแนนรวม (${totalScore.toFixed(2)} / ${assignment.points})`}
+            {isSaving ? "กำลังบันทึก…" : `บันทึกคะแนนและคอมเมนต์ (${totalScore.toFixed(2)} / ${assignment.points})`}
           </button>
         </div>
-      </main>
-    </div>
+      </div>
+    </QuizFocusShell>
   );
 }

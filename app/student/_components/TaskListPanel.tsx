@@ -186,7 +186,13 @@ export function TaskListPanel({
                     {sub && quizReviewMode !== "none" && (
                       <button
                         type="button"
-                        onClick={() => { setSelectedAssignmentId(a.id); setCurrentQuizQuestionIndex(0); }}
+                        onClick={() => {
+                          const opened = window.open(`/student/quiz/${encodeURIComponent(a.id)}`, "_blank");
+                          if (!opened) {
+                            setSelectedAssignmentId(a.id);
+                            setCurrentQuizQuestionIndex(0);
+                          }
+                        }}
                         className={btn.base}
                         style={btn.ghost}
                       >
@@ -197,10 +203,13 @@ export function TaskListPanel({
                       <button
                         type="button"
                         onClick={() => {
-                          setSelectedAssignmentId(a.id);
-                          setQuizRetakingId(a.id);
-                          setCurrentQuizQuestionIndex(0);
-                          setQuizAnswers({});
+                          const opened = window.open(`/student/quiz/${encodeURIComponent(a.id)}?retake=1`, "_blank");
+                          if (!opened) {
+                            setSelectedAssignmentId(a.id);
+                            setQuizRetakingId(a.id);
+                            setCurrentQuizQuestionIndex(0);
+                            setQuizAnswers({});
+                          }
                         }}
                         className={btn.base}
                         style={btn.primary}
@@ -211,9 +220,12 @@ export function TaskListPanel({
                       <button
                         type="button"
                         onClick={() => {
-                          setSelectedAssignmentId(a.id);
-                          setCurrentQuizQuestionIndex(0);
-                          setQuizAnswers({});
+                          const opened = window.open(`/student/quiz/${encodeURIComponent(a.id)}`, "_blank");
+                          if (!opened) {
+                            setSelectedAssignmentId(a.id);
+                            setCurrentQuizQuestionIndex(0);
+                            setQuizAnswers({});
+                          }
                         }}
                         className={btn.base}
                         style={btn.primary}
@@ -225,9 +237,22 @@ export function TaskListPanel({
                 ) : (
                   <>
                     {sub && (
-                      <span className="num break-all text-[13px]" style={{ color: lg.muted }}>
-                        ไฟล์: <span style={{ color: lg.ink2 }}>{sub.fileName}</span>
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          Swal.fire({
+                            icon: "info",
+                            title: "ไฟล์การบ้านที่ส่ง",
+                            text: sub.fileName || "ไม่มีชื่อไฟล์",
+                            confirmButtonText: "ตกลง",
+                          })
+                        }
+                        className={`${linkCls} break-all text-left`}
+                        style={{ color: lg.muted }}
+                        title="คลิกเพื่อดูข้อมูลไฟล์"
+                      >
+                        ไฟล์: <span className="underline" style={{ color: lg.ink2 }}>{sub.fileName}</span>
+                      </button>
                     )}
                     {sub && isOpen && a.allowEditSubmission && (
                       <button
@@ -262,6 +287,20 @@ export function TaskListPanel({
                   </>
                 )}
               </div>
+
+              {a.type === "file" && sub?.teacherComment && sub.teacherComment.trim() && (
+                <div
+                  className="ml-10 px-4 py-3"
+                  style={{ borderLeft: `2px solid ${lg.ink}`, backgroundColor: lg.ground }}
+                >
+                  <p className="num m-0 text-xs font-medium" style={{ color: lg.ink }}>
+                    ความคิดเห็นจากผู้สอน
+                  </p>
+                  <p className="mb-0 mt-1 whitespace-pre-wrap text-sm leading-relaxed" style={{ color: lg.ink2 }}>
+                    {sub.teacherComment}
+                  </p>
+                </div>
+              )}
             </div>
           );
         })}

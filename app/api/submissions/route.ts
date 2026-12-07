@@ -177,7 +177,7 @@ export async function PUT(request: Request) {
 
   try {
     const body = await request.json();
-    const { submissionId, fileName, score, reset, questionScores } = body;
+    const { submissionId, fileName, score, reset, questionScores, questionComments, teacherComment } = body;
 
     // Student editing their own file submission
     if (fileName !== undefined) {
@@ -285,16 +285,33 @@ export async function PUT(request: Request) {
           return Response.json({ error: "Each question score must be within its allowed range" }, { status: 400 });
         }
 
+        if (questionComments !== undefined) {
+          if (!Array.isArray(questionComments) || questionComments.length !== questionRows.length) {
+            return Response.json({ error: "Question comment count does not match this quiz" }, { status: 400 });
+          }
+        }
+        const normalizedComments = Array.isArray(questionComments)
+          ? questionComments.map((value) => String(value ?? "").trim().slice(0, 1000))
+          : null;
+
         const total = normalizedScores.reduce((sum, value) => sum + value, 0);
         await run(
           tx,
           {
-            sql: `UPDATE submissions SET score = :total, question_scores = :questionScores, is_manually_graded = 1 WHERE id = :submissionId`,
-            binds: { total, questionScores: JSON.stringify(normalizedScores), submissionId },
+            sql: normalizedComments !== null
+              ? `UPDATE submissions SET score = :total, question_scores = :questionScores, question_comments = :questionComments, is_manually_graded = 1 WHERE id = :submissionId`
+              : `UPDATE submissions SET score = :total, question_scores = :questionScores, is_manually_graded = 1 WHERE id = :submissionId`,
+            binds: normalizedComments !== null
+              ? { total, questionScores: JSON.stringify(normalizedScores), questionComments: JSON.stringify(normalizedComments), submissionId }
+              : { total, questionScores: JSON.stringify(normalizedScores), submissionId },
           },
           {
-            sql: `UPDATE submissions SET score = $1, question_scores = $2, is_manually_graded = TRUE WHERE id = $3`,
-            binds: [total, JSON.stringify(normalizedScores), submissionId],
+            sql: normalizedComments !== null
+              ? `UPDATE submissions SET score = $1, question_scores = $2, question_comments = $3, is_manually_graded = TRUE WHERE id = $4`
+              : `UPDATE submissions SET score = $1, question_scores = $2, is_manually_graded = TRUE WHERE id = $3`,
+            binds: normalizedComments !== null
+              ? [total, JSON.stringify(normalizedScores), JSON.stringify(normalizedComments), submissionId]
+              : [total, JSON.stringify(normalizedScores), submissionId],
           },
         );
         return Response.json({ success: true, score: total });
@@ -310,10 +327,28 @@ export async function PUT(request: Request) {
       return Response.json({ error: "Score must be a valid number" }, { status: 400 });
     }
 
+    const normalizedComment = reset
+      ? null
+      : (teacherComment !== undefined ? String(teacherComment ?? "").trim().slice(0, 1000) || null : undefined);
+
     await run(
       rootDb,
-      { sql: `UPDATE submissions SET score = :finalScore, is_manually_graded = 1 WHERE id = :submissionId`, binds: { finalScore, submissionId } },
-      { sql: `UPDATE submissions SET score = $1, is_manually_graded = TRUE WHERE id = $2`, binds: [finalScore, submissionId] },
+      {
+        sql: normalizedComment !== undefined
+          ? `UPDATE submissions SET score = :finalScore, teacher_comment = :teacherComment, is_manually_graded = 1 WHERE id = :submissionId`
+          : `UPDATE submissions SET score = :finalScore, is_manually_graded = 1 WHERE id = :submissionId`,
+        binds: normalizedComment !== undefined
+          ? { finalScore, teacherComment: normalizedComment, submissionId }
+          : { finalScore, submissionId },
+      },
+      {
+        sql: normalizedComment !== undefined
+          ? `UPDATE submissions SET score = $1, teacher_comment = $2, is_manually_graded = TRUE WHERE id = $3`
+          : `UPDATE submissions SET score = $1, is_manually_graded = TRUE WHERE id = $2`,
+        binds: normalizedComment !== undefined
+          ? [finalScore, normalizedComment, submissionId]
+          : [finalScore, submissionId],
+      },
     );
 
     return Response.json({ success: true });

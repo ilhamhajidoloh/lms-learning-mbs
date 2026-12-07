@@ -476,7 +476,29 @@ export async function migrateDatabase() {
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_submissions_student    ON submissions (student_id)`);
   await pool.query(`ALTER TABLE submissions ADD COLUMN IF NOT EXISTS previous_score NUMERIC`);
   await pool.query(`ALTER TABLE submissions ADD COLUMN IF NOT EXISTS question_scores JSONB`);
+  await pool.query(`ALTER TABLE submissions ADD COLUMN IF NOT EXISTS question_comments JSONB`);
+  await pool.query(`ALTER TABLE submissions ADD COLUMN IF NOT EXISTS teacher_comment TEXT`);
   await pool.query(`ALTER TABLE submissions ADD COLUMN IF NOT EXISTS is_manually_graded BOOLEAN NOT NULL DEFAULT FALSE`);
+  try {
+    const scoreColRes = await pool.query(`
+      SELECT data_type FROM information_schema.columns
+      WHERE table_name = 'submissions' AND column_name = 'score'
+    `);
+    const scoreDataType = String(scoreColRes.rows[0]?.data_type || "").toLowerCase();
+    if (scoreDataType && scoreDataType !== "numeric" && scoreDataType !== "decimal") {
+      try {
+        await pool.query(`ALTER TABLE submissions ALTER COLUMN score TYPE NUMERIC USING score::NUMERIC`);
+      } catch {
+        // CockroachDB fallback when ALTER COLUMN TYPE is not supported inline
+        await pool.query(`ALTER TABLE submissions ADD COLUMN IF NOT EXISTS score_new NUMERIC`);
+        await pool.query(`UPDATE submissions SET score_new = score WHERE score IS NOT NULL`);
+        await pool.query(`ALTER TABLE submissions DROP COLUMN score`);
+        await pool.query(`ALTER TABLE submissions RENAME COLUMN score_new TO score`);
+      }
+    }
+  } catch (err) {
+    console.error("Failed to migrate submissions.score to NUMERIC:", err);
+  }
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_meetings_created_by    ON meetings (created_by)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_meetings_start         ON meetings (start_datetime DESC)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_private_lessons_student ON private_lesson_requests (student_id, created_at DESC)`);

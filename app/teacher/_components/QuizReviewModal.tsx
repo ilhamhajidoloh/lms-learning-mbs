@@ -86,6 +86,7 @@ export function QuizReviewModal({ viewingQuizSub, assignments, setViewingQuizSub
               showScore={true}
               earnedPoints={viewingQuizSub.questionScores?.[idx]}
               isTeacher={true}
+              teacherComment={viewingQuizSub.questionComments?.[idx]}
             />
           );
         })}

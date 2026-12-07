@@ -11,6 +11,7 @@ interface QuizReviewItemProps {
   showScore?: boolean;
   earnedPoints?: number;
   isTeacher?: boolean;
+  teacherComment?: string;
 }
 
 export function QuizReviewItem({
@@ -21,6 +22,7 @@ export function QuizReviewItem({
   showScore = true,
   earnedPoints,
   isTeacher = false,
+  teacherComment,
 }: QuizReviewItemProps) {
   const qType = question.questionType || "multiple_choice";
   const pts = question.points !== undefined ? question.points : 1;
@@ -194,6 +196,16 @@ export function QuizReviewItem({
           <p className="num m-0 text-xs" style={{ color: lg.accent }}>คำอธิบายเฉลย</p>
           <p className="mb-0 mt-1 whitespace-pre-wrap text-sm leading-relaxed" style={{ color: lg.ink2 }}>
             {question.explanation}
+          </p>
+        </div>
+      )}
+
+      {/* Teacher per-question comment */}
+      {teacherComment && teacherComment.trim() && (
+        <div className="px-4 py-3" style={{ borderLeft: `2px solid ${lg.ink}`, backgroundColor: lg.ground }}>
+          <p className="num m-0 text-xs font-medium" style={{ color: lg.ink }}>ความคิดเห็นจากผู้สอน</p>
+          <p className="mb-0 mt-1 whitespace-pre-wrap text-sm leading-relaxed" style={{ color: lg.ink2 }}>
+            {teacherComment}
           </p>
         </div>
       )}

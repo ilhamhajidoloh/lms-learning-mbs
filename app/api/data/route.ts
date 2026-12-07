@@ -18,7 +18,7 @@ const BOOLEAN_COLUMNS = [
   "is_open", "show_scores", "sequential_lessons", "is_published", "is_locked", "is_required",
   "allow_edit_submission", "allow_cancel_submission", "is_manually_graded",
 ];
-const JSON_COLUMNS = ["options", "correct_indices", "matching_pairs", "question_scores", "answers"];
+const JSON_COLUMNS = ["options", "correct_indices", "matching_pairs", "question_scores", "question_comments", "answers"];
 
 /**
  * Oracle rows become the shape PostgreSQL already returns, so the response-building code below is shared:
@@ -146,7 +146,7 @@ export async function GET(request: Request) {
 
   const submissionColumns = (typeColumn: string) => `
         SELECT s.id, s.assignment_id, s.student_id, ${typeColumn}, s.file_name,
-               s.score, s.previous_score, s.question_scores, s.answers, s.is_manually_graded, s.submitted_at, u.display_name AS student_name`;
+               s.score, s.previous_score, s.question_scores, s.question_comments, s.teacher_comment, s.answers, s.is_manually_graded, s.submitted_at, u.display_name AS student_name`;
   const submissionsQuery = role === "student"
     ? read(`${submissionColumns('s.submission_type AS "type"')}
         FROM submissions s
@@ -207,9 +207,10 @@ export async function GET(request: Request) {
     ? read("SELECT id, username, display_name, role, student_level, created_at FROM users ORDER BY created_at DESC FETCH FIRST 1000 ROWS ONLY", {},
            "SELECT id, username, display_name, role, student_level, created_at FROM users ORDER BY created_at DESC LIMIT 1000", [])
     : (role === "teacher"
-       ? read("SELECT id, username, display_name, role, student_level, created_at FROM users WHERE role = 'student' ORDER BY created_at DESC FETCH FIRST 500 ROWS ONLY", {},
-              "SELECT id, username, display_name, role, student_level, created_at FROM users WHERE role = 'student' ORDER BY created_at DESC LIMIT 500", [])
-       : noRows);
+       ? read("SELECT id, username, display_name, role, student_level, created_at FROM users WHERE role = 'student' OR id = :userId ORDER BY created_at DESC FETCH FIRST 500 ROWS ONLY", { userId },
+              "SELECT id, username, display_name, role, student_level, created_at FROM users WHERE role = 'student' OR id = $1 ORDER BY created_at DESC LIMIT 500", [userId])
+       : read("SELECT id, username, display_name, role, student_level, created_at FROM users WHERE id = :userId", { userId },
+              "SELECT id, username, display_name, role, student_level, created_at FROM users WHERE id = $1", [userId]));
 
   const completedLessonsQuery = role === "student"
     ? read("SELECT lesson_id FROM student_lesson_completions WHERE student_id = :userId", { userId },
@@ -465,6 +466,12 @@ export async function GET(request: Request) {
       }
     }
 
+    let questionComments: string[] | undefined = Array.isArray(s.question_comments)
+      ? s.question_comments.map((c: unknown) => String(c ?? ""))
+      : (typeof s.question_comments === "string"
+          ? (() => { try { const parsed = JSON.parse(s.question_comments); return Array.isArray(parsed) ? parsed.map((c: unknown) => String(c ?? "")) : undefined; } catch { return undefined; } })()
+          : undefined);
+
     return {
       id: s.id,
       assignmentId: s.assignment_id,
@@ -475,6 +482,8 @@ export async function GET(request: Request) {
       fileName: s.file_name || undefined,
       score: Number.isFinite(score) ? score : undefined,
       questionScores,
+      questionComments,
+      teacherComment: s.teacher_comment || undefined,
       previousScore: Number.isFinite(previousScore) ? previousScore : undefined,
       // Always return structured answers. The review page needs these to calculate
       // legacy submissions that do not yet have question_scores saved.
