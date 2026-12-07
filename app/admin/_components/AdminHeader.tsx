@@ -60,7 +60,7 @@ export function AdminHeader({
         <nav
           role="tablist"
           aria-label="เมนูผู้ดูแลระบบ"
-          className="order-last -mx-3 flex w-full gap-1 overflow-x-auto md:order-none md:mx-0 md:w-auto md:flex-1"
+          className="order-last -mx-3 flex w-full gap-1 overflow-x-auto overflow-y-hidden md:order-none md:mx-0 md:w-auto md:flex-1"
         >
           {tabs.map((t) => {
             const selected = !current && t.id === activeTab;

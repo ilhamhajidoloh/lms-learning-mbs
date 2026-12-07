@@ -87,7 +87,7 @@ export function TeacherHeader({
 
         <nav
           aria-label="เมนูครูผู้สอน"
-          className="order-last -mx-3 flex w-full gap-1 overflow-x-auto md:order-none md:mx-0 md:w-auto md:flex-1"
+          className="order-last -mx-3 flex w-full gap-1 overflow-x-auto overflow-y-hidden md:order-none md:mx-0 md:w-auto md:flex-1"
         >
           {navItems.map((item) => {
             const selected = !current && item.id === tab;

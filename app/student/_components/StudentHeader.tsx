@@ -71,7 +71,7 @@ export function StudentHeader({
 
         <nav
           aria-label="เมนูนักเรียน"
-          className="order-last -mx-3 flex w-full items-center gap-1 overflow-x-auto md:order-none md:mx-0 md:w-auto md:flex-1"
+          className="order-last -mx-3 flex w-full items-center gap-1 overflow-x-auto overflow-y-hidden md:order-none md:mx-0 md:w-auto md:flex-1"
         >
           {NAV.map(({ id, label }) => {
             const selected = !current && tab === id;
