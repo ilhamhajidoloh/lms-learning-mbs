@@ -1,22 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import {
-  ArrowLeft,
-  Shield,
-  RefreshCw,
-  Radio,
-  Trash2,
-  Pencil,
-  BookOpen,
-  ClipboardList,
-  Users,
-  Bell,
-  Calendar,
-  Layers,
-  AlertCircle,
-  Sparkles,
-} from "lucide-react";
+import { lg, panelStyle, btn, inputClass, inputStyle } from "../../components/ledger";
 import { alert, toast } from "@/lib/swal";
 import {
   useUser,
@@ -156,122 +141,79 @@ export function CourseDetailPanel({
   });
 
   const tabs = [
-    { id: "assignments" as const, label: "งาน & แบบทดสอบ", icon: ClipboardList, count: courseAssignments.length },
-    { id: "lessons" as const, label: "โครงสร้างวิชา", icon: BookOpen, count: visibleLessons.length },
-    { id: "students" as const, label: "รายชื่อนักเรียน", icon: Users, count: visibleEnrollments.length },
-    { id: "announcements" as const, label: "ประกาศ", icon: Bell },
-    { id: "private_lessons" as const, label: "คิวสอนส่วนตัว", icon: Calendar },
+    { id: "assignments" as const, label: "งาน & แบบทดสอบ", count: courseAssignments.length },
+    { id: "lessons" as const, label: "โครงสร้างวิชา", count: visibleLessons.length },
+    { id: "students" as const, label: "รายชื่อนักเรียน", count: visibleEnrollments.length },
+    { id: "announcements" as const, label: "ประกาศ" },
+    { id: "private_lessons" as const, label: "คิวสอนส่วนตัว" },
   ];
 
+  const toolBtn = `${btn.base} !min-h-8 !px-3 !text-[13px]`;
+
   return (
-    <div className="space-y-6 animate-fadeIn">
-      {/* Top Breadcrumb & Quick Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <button
-          onClick={() => {
-            setSelectedCourseId(null);
-            setShowForm(false);
-          }}
-          className="inline-flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer group"
-        >
-          <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-          <span>กลับหน้ารายการคอร์ส</span>
-        </button>
+    <div className="flex flex-col gap-6">
+      <button
+        type="button"
+        onClick={() => {
+          setSelectedCourseId(null);
+          setShowForm(false);
+        }}
+        className="num cursor-pointer self-start text-xs hover:underline"
+        style={{ color: lg.accent }}
+      >
+        ← กลับรายการคอร์ส
+      </button>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer disabled:opacity-50"
-            title="รีเฟรชข้อมูลจากเซิร์ฟเวอร์"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 text-emerald-500 ${refreshing ? "animate-spin" : ""}`} />
-            <span>{refreshing ? "กำลังอัปเดต..." : "รีเฟรช"}</span>
+      {/* Title + toolbar */}
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div className="min-w-0 max-w-2xl">
+          <div className="num text-[13px]" style={{ color: lg.muted }}>
+            {selectedCourse.levelLabel || "ทุกชั้นเรียน"} · ผู้สอน {selectedCourse.instructor}
+          </div>
+          <h1 className="m-0 mt-1 text-2xl font-medium">{selectedCourse.title}</h1>
+          {selectedCourse.description && (
+            <p className="mb-0 mt-1.5 line-clamp-2 text-sm" style={{ color: lg.ink2 }}>
+              {selectedCourse.description}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={handleRefresh} disabled={refreshing} className={toolBtn} style={btn.ghost} title="รีเฟรชข้อมูลจากเซิร์ฟเวอร์">
+            {refreshing ? "กำลังอัปเดต…" : "รีเฟรช"}
           </button>
-
-          <button
-            type="button"
-            onClick={() => setShowEditModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-          >
-            <Pencil className="h-3.5 w-3.5 text-indigo-500" />
-            <span>แก้ไขคอร์ส</span>
+          <button type="button" onClick={() => setShowEditModal(true)} className={toolBtn} style={btn.ghost}>
+            แก้ไขคอร์ส
           </button>
-
-          <button
-            type="button"
-            onClick={() => setShowEnrollSettingsModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-          >
-            <Shield className="h-3.5 w-3.5 text-amber-500" />
-            <span>สิทธิ์และการเข้าเรียน</span>
+          <button type="button" onClick={() => setShowEnrollSettingsModal(true)} className={toolBtn} style={btn.ghost}>
+            สิทธิ์และการเข้าเรียน
           </button>
-
-          <button
-            type="button"
-            onClick={handleDeleteCourse}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/30 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-all cursor-pointer"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            <span>ลบคอร์ส</span>
+          <Link href="/teacher/live-classes" className={toolBtn} style={btn.ghost}>
+            ห้องเรียนสด
+          </Link>
+          <button type="button" onClick={handleDeleteCourse} className={toolBtn} style={btn.danger}>
+            ลบคอร์ส
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl border border-indigo-500/20">
-        <div className="absolute top-0 right-0 -mt-10 -mr-10 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-white/10 text-emerald-300 border border-white/10 backdrop-blur-md">
-                {selectedCourse.levelLabel || "ทุกชั้นเรียน"}
-              </span>
-              <span className="text-xs text-slate-400 font-medium">
-                ผู้สอน: {selectedCourse.instructor}
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-              {selectedCourse.title}
-            </h1>
-            {selectedCourse.description && (
-              <p className="text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed">
-                {selectedCourse.description}
-              </p>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <Link
-              href="/teacher/live-classes"
-              className="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-lg shadow-rose-600/30 transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-            >
-              <Radio className="h-4 w-4 animate-pulse" />
-              <span>ห้องเรียนสด (Live)</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Class Level Filter Bar */}
-      <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-emerald-500" />
-            <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-              ชั้นเรียนในคอร์สนี้
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            เลือกชั้นเรียนเพื่อสร้างหรือแก้ไขเนื้อหาเฉพาะชั้น (โหมด &ldquo;ทุกชั้น&rdquo; ดูข้อมูลอย่างเดียว)
+      {/* Class level filter */}
+      <section
+        aria-label="เลือกชั้นเรียน"
+        className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-6 py-4"
+        style={panelStyle}
+      >
+        <div className="min-w-0 flex-1 basis-72">
+          <div className="text-[15px]">ชั้นเรียนในคอร์สนี้</div>
+          <p className="m-0 text-[13px]" style={{ color: lg.muted }}>
+            {isReadOnly
+              ? "ตอนนี้ดูข้อมูลทุกชั้นแบบอ่านอย่างเดียว เลือกชั้นเรียนก่อนเพิ่ม แก้ไข หรือลบเนื้อหา"
+              : "เนื้อหาที่สร้างหรือแก้ไขจะผูกกับชั้นเรียนนี้เท่านั้น"}
           </p>
         </div>
-
         <div className="flex items-center gap-3">
-          <label htmlFor="course-class-view" className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">
-            กำลังดูชั้น:
+          <label htmlFor="course-class-view" className="shrink-0 text-[13px]" style={{ color: lg.muted }}>
+            กำลังดูชั้น
           </label>
           <select
             id="course-class-view"
@@ -284,13 +226,10 @@ export function CourseDetailPanel({
               setEditingLesson(null);
               setViewingAssignmentId(null);
             }}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all cursor-pointer ${
-              selectedClass === "all"
-                ? "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800"
-                : "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
-            }`}
+            className={`${inputClass} cursor-pointer !w-auto min-w-52`}
+            style={inputStyle}
           >
-            <option value="all">ทุกชั้น — ดูอย่างเดียว (Read-only)</option>
+            <option value="all">ทุกชั้น — ดูอย่างเดียว</option>
             {courseLevels.map((value) => (
               <option key={value} value={value}>
                 {levels.find((level) => level.value === value)?.label ?? value}
@@ -298,53 +237,44 @@ export function CourseDetailPanel({
             ))}
           </select>
         </div>
-      </div>
+      </section>
 
-      {/* Read-only Alert Bar if viewing all */}
-      {isReadOnly && (
-        <div className="flex items-center gap-3 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/20 px-4 py-3 text-xs text-amber-800 dark:text-amber-300 animate-fadeIn">
-          <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <span>
-            ขณะนี้อยู่ในโหมดดูข้อมูลทุกชั้นเรียน กรุณาเลือกชั้นเรียนจากตัวเลือกด้านบนก่อนเพิ่ม แก้ไข หรือลบเนื้อหา
-          </span>
-        </div>
-      )}
-
-      {/* Tab Navigation */}
-      <div className="flex items-center gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto">
+      {/* Tabs */}
+      <nav
+        role="tablist"
+        aria-label="หมวดของคอร์ส"
+        className="-mb-2 flex gap-1 overflow-x-auto"
+        style={{ borderBottom: `1px solid ${lg.line}` }}
+      >
         {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = detailTab === tab.id;
+          const selected = detailTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
               onClick={() => setDetailTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
-                isActive
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
-              }`}
+              className="-mb-px flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-3 pb-3 pt-2 text-[15px]"
+              style={{
+                color: selected ? lg.ink : lg.ink2,
+                fontWeight: selected ? 500 : 300,
+                borderBottom: `2px solid ${selected ? lg.ink : "transparent"}`,
+              }}
             >
-              <Icon className="h-4 w-4" />
-              <span>{tab.label}</span>
+              {tab.label}
               {tab.count !== undefined && (
-                <span
-                  className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
-                  }`}
-                >
+                <span className="num text-xs" style={{ color: lg.muted }}>
                   {tab.count}
                 </span>
               )}
             </button>
           );
         })}
-      </div>
+      </nav>
 
       {/* Subpanels */}
-      <div className="pt-2">
+      <div>
         {detailTab === "assignments" && (
           <AssignmentsPanel
             key={selectedClass}

@@ -2,12 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  Plus,
-  ArrowLeft,
-  Users,
   Eye,
   EyeOff,
-  BookOpen,
   Clock,
   PencilLine,
   Undo2,
@@ -16,17 +12,7 @@ import {
   X,
   Lock,
   Unlock,
-  Check,
   Save,
-  Copy,
-  Trash2,
-  HelpCircle,
-  FileText,
-  Award,
-  ChevronRight,
-  TrendingUp,
-  Sliders,
-  Calendar,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useUser, type Assignment, type StudentSubmission } from "../../context/UserContext";
@@ -36,6 +22,7 @@ import { formatThaiDate, formatThaiDateTime, isoToDateInput, isoToLocalInput } f
 import { EditAssignmentModal } from "./EditAssignmentModal";
 import { QuizEditorPanel } from "./QuizEditorPanel";
 import { Portal } from "@/app/components/Portal";
+import { lg, panelStyle, btn, SectionHead } from "@/app/components/ledger";
 
 interface AssignmentsPanelProps {
   courseId: string;
@@ -572,42 +559,49 @@ export function AssignmentsPanel({
     );
   }
 
+  const linkBtn = "num cursor-pointer text-xs hover:underline";
+  const toolBtn = `${btn.base} !min-h-8 !px-3 !text-[13px]`;
+  const th = "px-4 py-3 text-left text-[13px] font-normal";
+  const dueText = (assignment: Assignment) =>
+    assignment.closeAt ? formatThaiDateTime(assignment.closeAt) : formatThaiDate(assignment.dueDate);
+  const typeTag = (type: Assignment["type"]) => (
+    <span
+      className="num shrink-0 rounded-[3px] px-1.5 text-xs"
+      style={
+        type === "quiz"
+          ? { backgroundColor: lg.ink, color: lg.onInk, border: `1px solid ${lg.ink}` }
+          : { color: lg.ink2, border: `1px solid ${lg.line}` }
+      }
+    >
+      {type === "quiz" ? "Quiz" : "ส่งไฟล์"}
+    </span>
+  );
+
   return (
-    <div className="space-y-6">
-      {/* Action Header */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
-        <div>
-          <h3 className="text-lg font-black tracking-tight text-slate-900 dark:text-white">
-            งานและแบบทดสอบทั้งหมดในวิชานี้
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            สร้างการบ้านส่งไฟล์ (PDF/รูปภาพ) หรือชุดแบบทดสอบอัตโนมัติ (Quiz)
+    <div className="flex flex-col gap-5">
+      {!viewingAssignmentId && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="m-0 text-[13px]" style={{ color: lg.muted }}>
+            การบ้านส่งไฟล์ หรือแบบทดสอบที่ตรวจคะแนนอัตโนมัติ
           </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setShowForm(true)} disabled={readOnly} className={btn.base} style={btn.ghost}>
+              + งานส่งไฟล์
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsCreatingQuiz(true)}
+              disabled={readOnly}
+              className={btn.base}
+              style={btn.primary}
+            >
+              + แบบทดสอบ
+            </button>
+          </div>
         </div>
+      )}
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setShowForm(true)}
-            disabled={readOnly}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Plus className="h-4 w-4 text-emerald-500" />
-            <span>สร้างงานส่งไฟล์</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsCreatingQuiz(true)}
-            disabled={readOnly}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Plus className="h-4 w-4" />
-            <span>สร้างแบบทดสอบ (Quiz)</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Submissions Detail View */}
+      {/* Submissions detail view */}
       {viewingAssignmentId ? (
         (() => {
           const activeAssignment = assignments.find((a) => a.id === viewingAssignmentId);
@@ -633,6 +627,7 @@ export function AssignmentsPanel({
             scoredSubs.length > 0
               ? (scoredSubs.reduce((acc, curr) => acc + Number(curr.score), 0) / scoredSubs.length).toFixed(1)
               : null;
+          const ungradedCount = uniqueSubmittingStudentsCount - scoredSubs.length;
 
           const submissionRows = Array.from(latestSubmissionsByStudent.values()).map((submission) => ({
             id: submission.studentId,
@@ -641,197 +636,202 @@ export function AssignmentsPanel({
           }));
 
           return (
-            <div className="space-y-6 text-left animate-fadeIn">
+            <div className="flex flex-col gap-5">
               <button
+                type="button"
                 onClick={() => setViewingAssignmentId(null)}
-                className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-emerald-600 transition-colors cursor-pointer"
+                className="num cursor-pointer self-start text-xs hover:underline"
+                style={{ color: lg.accent }}
               >
-                <ArrowLeft className="h-4 w-4" />
-                <span>กลับหน้ารายการงานทั้งหมด</span>
+                ← กลับรายการงาน
               </button>
 
-              {/* Assignment Summary Card */}
-              <div className="p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                        activeAssignment.type === "file"
-                          ? "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
-                          : "bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
-                      }`}
-                    >
-                      {activeAssignment.type === "file" ? "ส่งไฟล์การบ้าน" : "แบบทดสอบ Quiz"}
-                    </span>
-                    <span className="text-xs font-semibold text-slate-400">
-                      คะแนนเต็ม {activeAssignment.points} คะแนน
-                    </span>
+              {/* Assignment summary */}
+              <section aria-label="สรุปงาน" style={panelStyle}>
+                <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-6 py-5">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-3">
+                      {typeTag(activeAssignment.type)}
+                      <span className="num text-[13px]" style={{ color: lg.muted }}>
+                        เต็ม {activeAssignment.points} · กำหนดส่ง {dueText(activeAssignment)}
+                      </span>
+                    </div>
+                    <h3 className="m-0 mt-1.5 text-xl font-medium">{activeAssignment.title}</h3>
                   </div>
-                  <h3 className="text-xl font-black text-slate-900 dark:text-white">
-                    {activeAssignment.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    กำหนดส่ง: {activeAssignment.closeAt ? formatThaiDateTime(activeAssignment.closeAt) : formatThaiDate(activeAssignment.dueDate)}
-                  </p>
-                </div>
 
-                {!readOnly && (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (activeAssignment.type === "quiz") {
-                          setEditingQuiz(activeAssignment);
-                        } else {
-                          setEditingAssignment(activeAssignment);
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 transition-all cursor-pointer"
-                    >
-                      <PencilLine className="h-4 w-4 text-emerald-500" />
-                      <span>{activeAssignment.type === "quiz" ? "แก้ไขควิซ" : "แก้ไขงาน"}</span>
-                    </button>
-
-                    {activeAssignment.type === "quiz" && (
+                  {!readOnly && (
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => startCopyQuiz(activeAssignment)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-purple-200 dark:border-purple-900/40 bg-purple-50/50 dark:bg-purple-950/30 text-xs font-bold text-purple-600 dark:text-purple-300 hover:bg-purple-100 transition-all cursor-pointer"
+                        className={toolBtn}
+                        style={btn.ghost}
+                        onClick={() =>
+                          activeAssignment.type === "quiz"
+                            ? setEditingQuiz(activeAssignment)
+                            : setEditingAssignment(activeAssignment)
+                        }
                       >
-                        <Copy className="h-4 w-4" />
-                        <span>คัดลอก Quiz</span>
+                        {activeAssignment.type === "quiz" ? "แก้ไขควิซ" : "แก้ไขงาน"}
                       </button>
-                    )}
+                      {activeAssignment.type === "quiz" && (
+                        <button type="button" className={toolBtn} style={btn.ghost} onClick={() => startCopyQuiz(activeAssignment)}>
+                          คัดลอก Quiz
+                        </button>
+                      )}
+                      <button type="button" className={toolBtn} style={btn.ghost} onClick={() => setManagingAssignment(activeAssignment)}>
+                        ตั้งค่า
+                      </button>
+                      <button type="button" className={toolBtn} style={btn.danger} onClick={() => handleDeleteAssignment(activeAssignment)}>
+                        ลบ
+                      </button>
+                    </div>
+                  )}
+                </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setManagingAssignment(activeAssignment)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 transition-all cursor-pointer"
-                    >
-                      <Settings className="h-4 w-4 text-indigo-500" />
-                      <span>ตั้งค่า</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteAssignment(activeAssignment)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/30 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-all cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span>ลบ</span>
-                    </button>
+                <div
+                  className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))]"
+                  style={{ borderTop: `1px solid ${lg.lineSoft}` }}
+                >
+                  <div className="px-6 py-4" style={{ borderRight: `1px solid ${lg.lineSoft}` }}>
+                    <div className="text-[13px]" style={{ color: lg.muted }}>
+                      ส่งแล้ว
+                    </div>
+                    <div className="num text-3xl font-medium leading-tight">
+                      {uniqueSubmittingStudentsCount}
+                      <span className="text-lg" style={{ color: lg.muted }}>
+                        /{totalCourseStudents}
+                      </span>
+                    </div>
+                    <div className="num text-xs" style={{ color: lg.muted }}>
+                      {submissionRate}%
+                    </div>
                   </div>
-                )}
-              </div>
-
-              {/* Stats Bar */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 text-center">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    ส่งงานแล้ว / ทั้งหมด
-                  </p>
-                  <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
-                    {uniqueSubmittingStudentsCount} / {totalCourseStudents} คน
-                  </p>
+                  <div className="px-6 py-4" style={{ borderRight: `1px solid ${lg.lineSoft}` }}>
+                    <div className="text-[13px]" style={{ color: lg.muted }}>
+                      รอตรวจ
+                    </div>
+                    <div
+                      className="num text-3xl font-medium leading-tight"
+                      style={{ color: ungradedCount > 0 ? lg.accent : lg.ink }}
+                    >
+                      {ungradedCount}
+                    </div>
+                  </div>
+                  <div className="px-6 py-4">
+                    <div className="text-[13px]" style={{ color: lg.muted }}>
+                      คะแนนเฉลี่ยทั้งห้อง
+                    </div>
+                    <div className="num text-3xl font-medium leading-tight">
+                      {classAverage !== null ? classAverage : "–"}
+                      {classAverage !== null && (
+                        <span className="text-lg" style={{ color: lg.muted }}>
+                          /{activeAssignment.points}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
+              </section>
 
-                <div className="p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 text-center">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    อัตราการส่งงาน
-                  </p>
-                  <p className="text-2xl font-black text-emerald-500 mt-1">
-                    {submissionRate}%
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 text-center">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    คะแนนเฉลี่ยทั้งห้อง
-                  </p>
-                  <p className="text-2xl font-black text-indigo-500 mt-1">
-                    {classAverage !== null ? `${classAverage} / ${activeAssignment.points}` : "รอตรวจ"}
-                  </p>
-                </div>
-              </div>
-
-              {/* Submissions Table */}
-              <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
-                <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                  <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
-                    รายชื่อนักเรียนที่ส่งงาน ({submissionRows.length} คน)
-                  </h4>
-                </div>
-
+              {/* Submissions table */}
+              <section aria-label="รายชื่อนักเรียนที่ส่งงาน" style={panelStyle}>
+                <SectionHead n={1} title="นักเรียนที่ส่งงาน" meta={`${submissionRows.length} คน`} />
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left">
+                  <table className="w-full border-collapse text-sm">
                     <thead>
-                      <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-500">
-                        <th className="py-3 px-5 font-bold">นักเรียน</th>
-                        <th className="py-3 px-4 font-bold">เวลาส่งงาน</th>
-                        <th className="py-3 px-4 font-bold">สถานะคะแนน</th>
-                        <th className="py-3 px-5 font-bold text-right">การจัดการ</th>
+                      <tr style={{ borderBottom: `1px solid ${lg.line}`, color: lg.muted }}>
+                        <th scope="col" className={th}>
+                          นักเรียน
+                        </th>
+                        <th scope="col" className={th}>
+                          เวลาส่ง
+                        </th>
+                        <th scope="col" className={th}>
+                          คะแนน
+                        </th>
+                        <th scope="col" className={`${th} text-right`}>
+                          <span className="sr-only">การจัดการ</span>
+                        </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {submissionRows.map(({ id, name, submission }) => {
+                    <tbody>
+                      {submissionRows.map(({ id, name, submission }, rowIndex) => {
                         const hasScore = Number.isFinite(Number(submission.score));
 
                         return (
-                          <tr key={submission.id} className="hover:bg-slate-50 dark:hover:bg-slate-850/50 transition-colors">
-                            <td className="py-3.5 px-5">
-                              <p className="font-extrabold text-slate-900 dark:text-white">{name}</p>
-                              <p className="text-[10px] text-slate-400 font-mono">ID: {id}</p>
+                          <tr
+                            key={submission.id}
+                            className="lg-row"
+                            style={
+                              rowIndex === submissionRows.length - 1 ? undefined : { borderBottom: `1px solid ${lg.lineSoft}` }
+                            }
+                          >
+                            <td className="px-4 py-3">
+                              <div>{name}</div>
+                              <div className="num text-xs" style={{ color: lg.muted }}>
+                                {id}
+                              </div>
                             </td>
-                            <td className="py-3.5 px-4 text-slate-500 font-medium">
+                            <td className="num px-4 py-3 text-[13px]" style={{ color: lg.ink2 }}>
                               {formatThaiDateTime(submission.submittedAt)}
                             </td>
-                            <td className="py-3.5 px-4">
+                            <td className="num px-4 py-3">
                               {hasScore ? (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
-                                  {Number(submission.score).toFixed(2)} / {activeAssignment.points} คะแนน
-                                </span>
+                                <>
+                                  {Number(submission.score).toFixed(2)}
+                                  <span style={{ color: lg.muted }}> / {activeAssignment.points}</span>
+                                </>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-                                  รอตรวจให้คะแนน
+                                <span
+                                  className="rounded-[3px] px-1.5 text-xs"
+                                  style={{ backgroundColor: lg.accent, color: lg.onAccent }}
+                                >
+                                  รอตรวจ
                                 </span>
                               )}
                             </td>
-                            <td className="py-3.5 px-5 text-right space-x-2">
-                              {activeAssignment.type === "quiz" ? (
-                                <button
-                                  type="button"
-                                  onClick={() => router.push(`/teacher/review/${submission.id}`)}
-                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer"
-                                >
-                                  ตรวจคำตอบรายข้อ
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleGradeFileSubmission(submission.id, submission.score, activeAssignment.points)}
-                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer"
-                                >
-                                  {hasScore ? "แก้ไขคะแนน" : "ให้คะแนน"}
-                                </button>
-                              )}
-
-                              {hasScore && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleResetScore(submission.id, name)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors cursor-pointer"
-                                  title="รีเซ็ตคะแนน"
-                                >
-                                  รีเซ็ต
-                                </button>
-                              )}
+                            <td className="px-4 py-3 text-right">
+                              <span className="inline-flex items-center gap-4">
+                                {activeAssignment.type === "quiz" ? (
+                                  <button
+                                    type="button"
+                                    className={linkBtn}
+                                    style={{ color: lg.accent }}
+                                    onClick={() => router.push(`/teacher/review/${submission.id}`)}
+                                  >
+                                    ตรวจคำตอบรายข้อ →
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className={linkBtn}
+                                    style={{ color: lg.accent }}
+                                    onClick={() =>
+                                      handleGradeFileSubmission(submission.id, submission.score, activeAssignment.points)
+                                    }
+                                  >
+                                    {hasScore ? "แก้ไขคะแนน →" : "ให้คะแนน →"}
+                                  </button>
+                                )}
+                                {hasScore && (
+                                  <button
+                                    type="button"
+                                    className={linkBtn}
+                                    style={{ color: lg.danger }}
+                                    title="รีเซ็ตคะแนน"
+                                    onClick={() => handleResetScore(submission.id, name)}
+                                  >
+                                    รีเซ็ต
+                                  </button>
+                                )}
+                              </span>
                             </td>
                           </tr>
                         );
                       })}
                       {submissionRows.length === 0 && (
                         <tr>
-                          <td colSpan={4} className="py-8 text-center text-xs text-slate-400">
+                          <td colSpan={4} className="px-6 py-6 text-sm" style={{ color: lg.muted }}>
                             ยังไม่มีนักเรียนส่งงานชิ้นนี้
                           </td>
                         </tr>
@@ -839,116 +839,85 @@ export function AssignmentsPanel({
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </section>
             </div>
           );
         })()
+      ) : groupedAssignments.length === 0 ? (
+        <section style={panelStyle} aria-label="ยังไม่มีงาน">
+          <div className="px-6 py-6">
+            <p className="m-0 text-[15px]">ยังไม่มีงานมอบหมายหรือแบบทดสอบในวิชานี้</p>
+            <p className="mb-0 mt-1 text-[13px]" style={{ color: lg.muted }}>
+              ใช้ปุ่มด้านบนเพื่อสร้างงานส่งไฟล์ หรือแบบทดสอบที่คำนวณคะแนนอัตโนมัติ
+            </p>
+          </div>
+        </section>
       ) : (
-        /* Assignments by Group List */
-        <div className="space-y-6">
-          {groupedAssignments.length === 0 ? (
-            <div className="p-12 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-center space-y-3">
-              <div className="h-12 w-12 mx-auto rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-                <FileText className="h-6 w-6" />
-              </div>
-              <div className="max-w-md mx-auto space-y-1">
-                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                  ยังไม่มีงานมอบหมายหรือแบบทดสอบในวิชานี้
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  เลือกปุ่มด้านบนเพื่อสร้างงานส่งไฟล์ หรือสร้างแบบทดสอบคำนวณคะแนนอัตโนมัติ
-                </p>
-              </div>
-            </div>
-          ) : (
-            groupedAssignments.map((group, idx) => (
-              <div key={idx} className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full bg-emerald-500" />
-                  <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
-                    {group.lessonTitle}
-                  </h4>
-                  {group.chapterTopicBreadcrumb && (
-                    <span className="text-[11px] text-slate-400">
-                      ({group.chapterTopicBreadcrumb})
-                    </span>
-                  )}
-                </div>
+        groupedAssignments.map((group, idx) => (
+          <section key={idx} aria-label={group.lessonTitle} style={panelStyle}>
+            <SectionHead
+              n={idx + 1}
+              title={group.lessonTitle}
+              meta={group.chapterTopicBreadcrumb ? `${group.chapterTopicBreadcrumb} · ${group.items.length} งาน` : `${group.items.length} งาน`}
+            />
+            <ul className="m-0 list-none p-0">
+              {group.items.map((assignment, itemIndex) => {
+                const isClosed = assignment.closeAt && new Date(assignment.closeAt).getTime() < Date.now();
+                const latest = new Map<string, StudentSubmission>();
+                for (const s of submissions) {
+                  if (s.assignmentId !== assignment.id) continue;
+                  const existing = latest.get(s.studentId);
+                  if (!existing || s.submittedAt > existing.submittedAt) latest.set(s.studentId, s);
+                }
+                const subCount = latest.size;
+                const ungraded = Array.from(latest.values()).filter((s) => !Number.isFinite(Number(s.score))).length;
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {group.items.map((assignment) => {
-                    const isQuiz = assignment.type === "quiz";
-                    const isClosed = assignment.closeAt && new Date(assignment.closeAt).getTime() < Date.now();
-                    const subCount = submissions.filter((s) => s.assignmentId === assignment.id).length;
-
-                    return (
-                      <div
-                        key={assignment.id}
-                        className="p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4"
-                      >
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                                isQuiz
-                                  ? "bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
-                                  : "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
-                              }`}
-                            >
-                              {isQuiz ? "Quiz" : "ส่งไฟล์"}
-                            </span>
-                            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                              {assignment.points} คะแนน
-                            </span>
-                          </div>
-
-                          <h4 className="font-extrabold text-base text-slate-900 dark:text-white line-clamp-2">
-                            {assignment.title}
-                          </h4>
-
-                          <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                            <Clock className="h-3.5 w-3.5 text-slate-400" />
-                            <span>
-                              กำหนดส่ง: {assignment.closeAt ? formatThaiDateTime(assignment.closeAt) : formatThaiDate(assignment.dueDate)}
-                            </span>
-                          </p>
-                        </div>
-
-                        <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                            ส่งแล้ว {subCount} คน
-                          </span>
-
-                          <div className="flex items-center gap-1.5">
-                            {!readOnly && (
-                              <button
-                                type="button"
-                                onClick={() => setManagingAssignment(assignment)}
-                                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                                title="ตั้งค่าและเปิด/ปิดงาน"
-                              >
-                                <Settings className="h-4 w-4" />
-                              </button>
-                            )}
-
-                            <button
-                              type="button"
-                              onClick={() => setViewingAssignmentId(assignment.id)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
-                            >
-                              <span>ตรวจงาน / ดูผล</span>
-                              <ChevronRight className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
+                return (
+                  <li
+                    key={assignment.id}
+                    className="lg-row flex flex-wrap items-center gap-x-5 gap-y-2 px-6 py-3.5"
+                    style={itemIndex === group.items.length - 1 ? undefined : { borderBottom: `1px solid ${lg.lineSoft}` }}
+                  >
+                    {typeTag(assignment.type)}
+                    <div className="min-w-0 flex-1 basis-56">
+                      <div className="truncate text-[15px]">{assignment.title}</div>
+                      <div className="num text-xs" style={{ color: lg.muted }}>
+                        กำหนดส่ง {dueText(assignment)}
+                        {isClosed ? " · ปิดรับแล้ว" : ""}
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+                    </div>
+                    <div className="num flex gap-x-5 text-[13px]" style={{ color: lg.ink2 }}>
+                      <span>เต็ม {assignment.points}</span>
+                      <span>ส่ง {subCount}</span>
+                      {ungraded > 0 && <span style={{ color: lg.accent }}>รอตรวจ {ungraded}</span>}
+                    </div>
+                    <div className="flex items-center gap-4">
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          className={linkBtn}
+                          style={{ color: lg.ink2 }}
+                          onClick={() => setManagingAssignment(assignment)}
+                          title="ตั้งค่าและเปิด/ปิดงาน"
+                        >
+                          ตั้งค่า
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={linkBtn}
+                        style={{ color: lg.accent }}
+                        onClick={() => setViewingAssignmentId(assignment.id)}
+                      >
+                        ตรวจงาน / ดูผล →
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))
       )}
 
       {/* Control Settings Modal */}

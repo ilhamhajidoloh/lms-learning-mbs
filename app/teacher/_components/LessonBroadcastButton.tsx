@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Radio, Square } from "lucide-react";
+import { lg } from "../../components/ledger";
 import { apiFetch } from "@/lib/api";
 import { alert, toast } from "@/lib/swal";
 import Swal from "sweetalert2";
@@ -85,19 +85,16 @@ export function LessonBroadcastButton({ lessonId, lessonTitle, disabled = false 
       type="button"
       onClick={changeStatus}
       disabled={disabled || saving}
+      aria-pressed={isLive}
       title={disabled ? "ต้องเผยแพร่บทเรียนก่อนจึงจะเปิดไลฟ์ได้" : undefined}
-      className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
+      className="num cursor-pointer rounded-[3px] px-2 py-0.5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+      style={
         isLive
-          ? "border-rose-500 bg-rose-600 text-white shadow-sm shadow-rose-500/25"
-          : "border-rose-200 dark:border-rose-900/40 bg-rose-50/60 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100"
-      }`}
+          ? { backgroundColor: lg.ink, color: lg.onInk, border: `1px solid ${lg.ink}` }
+          : { color: lg.ink2, border: `1px solid ${lg.line}` }
+      }
     >
-      {isLive ? (
-        <Square className="h-3 w-3 shrink-0" />
-      ) : (
-        <Radio className="h-3 w-3 shrink-0" />
-      )}
-      <span className="hidden sm:inline">{isLive ? "ปิดไลฟ์" : "ไลฟ์บทนี้"}</span>
+      {isLive ? "● ปิดไลฟ์" : "ไลฟ์บทนี้"}
     </button>
   );
 }

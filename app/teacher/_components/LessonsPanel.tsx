@@ -1,26 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Plus,
-  Video,
-  Edit2,
-  Trash2,
-  FolderPlus,
-  BookOpen,
-  Layers,
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Lock,
-  LockOpen,
-  Sparkles,
-  FileText,
-  PlayCircle,
-  ExternalLink,
-  X,
-} from "lucide-react";
+import { lg, panelStyle, btn, inputClass, inputStyle } from "@/app/components/ledger";
 import { alert } from "@/lib/swal";
 import { useUser, type Chapter, type Lesson, type Topic } from "@/app/context/UserContext";
 import { Portal } from "@/app/components/Portal";
@@ -169,507 +150,400 @@ export function LessonsPanel({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Action Header */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h2 className="text-lg font-black tracking-tight text-slate-900 dark:text-white">
-            โครงสร้างหลักสูตรและบทเรียน (Curriculum)
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            จัดหมวดหมู่หน่วยการเรียนรู้ (Chapter) › หัวข้อย่อย (Topic) › บทเรียนวิดีโอ (Lesson)
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="m-0 text-[13px]" style={{ color: lg.muted }}>
+          หน่วยการเรียนรู้ › หัวข้อ › บทเรียน
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setShowAddChapterModal(true)}
             disabled={readOnly}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className={btn.base}
+            style={btn.ghost}
           >
-            <FolderPlus className="h-4 w-4 text-emerald-500" />
-            <span>เพิ่มหน่วยการเรียนรู้</span>
+            + หน่วยการเรียนรู้
           </button>
-
           <button
             type="button"
             onClick={() => setShowAddLessonModal(true)}
             disabled={readOnly}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className={btn.base}
+            style={btn.primary}
           >
-            <Plus className="h-4 w-4" />
-            <span>เพิ่มบทเรียนใหม่</span>
+            + บทเรียนใหม่
           </button>
         </div>
       </div>
 
-      {/* Chapters Hierarchy List */}
       {courseChapters.length === 0 ? (
-        <div className="p-12 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-center space-y-3">
-          <div className="h-12 w-12 mx-auto rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-            <BookOpen className="h-6 w-6" />
-          </div>
-          <div className="max-w-md mx-auto space-y-1">
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
-              ยังไม่มีหน่วยการเรียนรู้ในวิชานี้
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              เริ่มต้นสร้างหน่วยการเรียนรู้ (Chapter) แรก เพื่อจัดกลุ่มเรื่องและบทเรียน
+        <section style={panelStyle} aria-label="ยังไม่มีหน่วยการเรียนรู้">
+          <div className="px-6 py-6">
+            <p className="m-0 text-[15px]">ยังไม่มีหน่วยการเรียนรู้ในวิชานี้</p>
+            <p className="mb-4 mt-1 text-[13px]" style={{ color: lg.muted }}>
+              เริ่มสร้างหน่วยแรกเพื่อจัดกลุ่มหัวข้อและบทเรียน
             </p>
+            <button
+              type="button"
+              onClick={() => setShowAddChapterModal(true)}
+              disabled={readOnly}
+              className={btn.base}
+              style={btn.primary}
+            >
+              + สร้างหน่วยเรียนแรก
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowAddChapterModal(true)}
-            disabled={readOnly}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-40"
-          >
-            <Plus className="h-3.5 w-3.5" /> สร้างหน่วยเรียนแรก
-          </button>
-        </div>
+        </section>
       ) : (
-        <div className="space-y-4">
-          {courseChapters.map((chapter) => {
-            const isCollapsed = !!collapsedChapters[chapter.id];
-            const chapterTopics = topics.filter(
-              (t) => t.chapterId === chapter.id && (selectedClass === "all" || !t.targetGroup || t.targetGroup === selectedClass)
-            );
+        courseChapters.map((chapter, chapterIndex) => {
+          const isCollapsed = !!collapsedChapters[chapter.id];
+          const chapterTopics = topics.filter(
+            (t) => t.chapterId === chapter.id && (selectedClass === "all" || !t.targetGroup || t.targetGroup === selectedClass)
+          );
 
-            return (
+          return (
+            <section key={chapter.id} style={panelStyle} aria-label={`หน่วย ${chapter.title}`}>
+              {/* Chapter header */}
               <div
-                key={chapter.id}
-                className="rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs overflow-hidden transition-all"
+                className="flex flex-wrap items-center gap-x-3.5 gap-y-3 px-6 py-4"
+                style={{ borderBottom: isCollapsed ? undefined : `1px solid ${lg.ink}` }}
               >
-                {/* Chapter Header */}
-                <div className="p-4 sm:p-5 flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-850 border-b border-slate-100 dark:border-slate-800/80">
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => toggleChapterCollapse(chapter.id)}
-                      className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
-                    >
-                      {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                <span className="num text-[13px] font-semibold" style={{ color: lg.accent }}>
+                  {String(chapterIndex + 1).padStart(2, "0")}
+                </span>
+
+                {editingChapterId === chapter.id ? (
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                    <label htmlFor={`chapter-${chapter.id}`} className="sr-only">
+                      ชื่อหน่วยการเรียนรู้
+                    </label>
+                    <input
+                      id={`chapter-${chapter.id}`}
+                      type="text"
+                      value={editChapterTitle}
+                      onChange={(e) => setEditChapterTitle(e.target.value)}
+                      className={`${inputClass} !w-72`}
+                      style={inputStyle}
+                      autoFocus
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleUpdateChapterSubmit(chapter.id);
+                        if (e.key === "Escape") setEditingChapterId(null);
+                      }}
+                    />
+                    <button type="button" onClick={() => handleUpdateChapterSubmit(chapter.id)} className={btn.base} style={btn.primary}>
+                      บันทึก
                     </button>
-
-                    {editingChapterId === chapter.id ? (
-                      <div className="flex items-center gap-2 flex-1 max-w-md">
-                        <input
-                          type="text"
-                          value={editChapterTitle}
-                          onChange={(e) => setEditChapterTitle(e.target.value)}
-                          className="w-full px-3 py-1.5 rounded-xl border border-emerald-500 bg-white dark:bg-slate-900 text-sm font-bold focus:outline-none"
-                          autoFocus
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleUpdateChapterSubmit(chapter.id)}
-                          className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                        >
-                          บันทึก
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingChapterId(null)}
-                          className="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold cursor-pointer"
-                        >
-                          ยกเลิก
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2.5 flex-wrap min-w-0">
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 shrink-0">
-                          หน่วยการเรียนรู้
-                        </span>
-                        <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white truncate">
-                          {chapter.title}
-                        </h3>
-                        <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-                          ({chapterTopics.length} เรื่อง)
-                        </span>
-                      </div>
-                    )}
+                    <button type="button" onClick={() => setEditingChapterId(null)} className={btn.base} style={btn.ghost}>
+                      ยกเลิก
+                    </button>
                   </div>
-
-                  {/* Chapter Actions */}
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {!readOnly && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => toggleChapterPublished(chapter.id, !chapter.isPublished)}
-                          title={chapter.isPublished ? "เผยแพร่แล้ว (คลิกเพื่อซ่อน)" : "ซ่อนอยู่ (คลิกเพื่อเผยแพร่)"}
-                          className={`p-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
-                            chapter.isPublished
-                              ? "border-emerald-500/30 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
-                              : "border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800"
-                          }`}
-                        >
-                          {chapter.isPublished ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => toggleChapterLocked(chapter.id, !chapter.isLocked)}
-                          title={chapter.isLocked ? "ล็อคอยู่ (คลิกเพื่อปลดล็อค)" : "ปลดล็อค (คลิกเพื่อล็อค)"}
-                          className={`p-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
-                            chapter.isLocked
-                              ? "border-amber-500/30 bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300"
-                              : "border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800"
-                          }`}
-                        >
-                          {chapter.isLocked ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingChapterId(chapter.id);
-                            setEditChapterTitle(chapter.title);
-                          }}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
-                          title="แก้ไขชื่อหน่วยเรียน"
-                        >
-                          <Edit2 className="h-3.5 w-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteChapter(chapter.id, chapter.title)}
-                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/40 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
-                          title="ลบหน่วยการเรียนรู้นี้"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAddingTopicChapterId(chapter.id);
-                            setNewTopicTitle("");
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer ml-1"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          <span className="hidden sm:inline">เพิ่มเรื่อง</span>
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {/* Topics Container */}
-                {!isCollapsed && (
-                  <div className="p-4 space-y-4">
-                    {/* Add Topic Inline Form */}
-                    {addingTopicChapterId === chapter.id && (
-                      <div className="p-4 rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                        <input
-                          type="text"
-                          placeholder="ชื่อหัวข้อ / เรื่องใหม่..."
-                          value={newTopicTitle}
-                          onChange={(e) => setNewTopicTitle(e.target.value)}
-                          className="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                          autoFocus
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") handleAddTopicSubmit(chapter.id);
-                          }}
-                        />
-                        <div className="flex items-center gap-2 justify-end">
-                          <button
-                            type="button"
-                            onClick={() => handleAddTopicSubmit(chapter.id)}
-                            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer"
-                          >
-                            สร้างเรื่อง
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAddingTopicChapterId(null)}
-                            className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold cursor-pointer"
-                          >
-                            ยกเลิก
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {chapterTopics.length === 0 ? (
-                      <div className="py-6 text-center text-xs text-slate-400 dark:text-slate-500">
-                        ยังไม่มีหัวข้อ/เรื่องในหน่วยนี้ กด &ldquo;+ เพิ่มเรื่อง&rdquo; เพื่อเริ่มต้น
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        {chapterTopics.map((topic) => {
-                          const topicLessons = lessons.filter((l) => l.topicId === topic.id);
-
-                          return (
-                            <div
-                              key={topic.id}
-                              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850 p-4 space-y-3"
-                            >
-                              {/* Topic Header */}
-                              <div className="flex items-center justify-between gap-3">
-                                {editingTopicId === topic.id ? (
-                                  <div className="flex items-center gap-2 flex-1 max-w-md">
-                                    <input
-                                      type="text"
-                                      value={editTopicTitle}
-                                      onChange={(e) => setEditTopicTitle(e.target.value)}
-                                      className="w-full px-3 py-1.5 rounded-xl border border-emerald-500 bg-white dark:bg-slate-900 text-xs font-bold"
-                                      autoFocus
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => handleUpdateTopicSubmit(topic.id)}
-                                      className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                                    >
-                                      บันทึก
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setEditingTopicId(null)}
-                                      className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer"
-                                    >
-                                      ยกเลิก
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <div className="flex items-center gap-2">
-                                    <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                                    <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white">
-                                      {topic.title}
-                                    </h4>
-                                    <span className="text-[10px] text-slate-400 font-medium">
-                                      ({topicLessons.length} บทเรียน)
-                                    </span>
-                                  </div>
-                                )}
-
-                                {/* Topic Actions */}
-                                {!readOnly && (
-                                  <div className="flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => toggleTopicPublished(topic.id, !topic.isPublished)}
-                                      title={topic.isPublished ? "เผยแพร่แล้ว (คลิกเพื่อซ่อน)" : "ซ่อนอยู่ (คลิกเพื่อเผยแพร่)"}
-                                      className={`p-1 rounded-md border text-[11px] font-bold transition-colors cursor-pointer ${
-                                        topic.isPublished
-                                          ? "border-emerald-500/30 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
-                                          : "border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800"
-                                      }`}
-                                    >
-                                      {topic.isPublished ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => toggleTopicLocked(topic.id, !topic.isLocked)}
-                                      title={topic.isLocked ? "ล็อคอยู่" : "ปลดล็อค"}
-                                      className={`p-1 rounded-md border text-[11px] font-bold transition-colors cursor-pointer ${
-                                        topic.isLocked
-                                          ? "border-amber-500/30 bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300"
-                                          : "border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800"
-                                      }`}
-                                    >
-                                      {topic.isLocked ? <Lock className="h-3 w-3" /> : <LockOpen className="h-3 w-3" />}
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setEditingTopicId(topic.id);
-                                        setEditTopicTitle(topic.title);
-                                      }}
-                                      className="p-1 rounded-md border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                                      title="แก้ไขชื่อเรื่อง"
-                                    >
-                                      <Edit2 className="h-3 w-3" />
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteTopic(topic.id, topic.title)}
-                                      className="p-1 rounded-md border border-rose-200 dark:border-rose-900/40 text-rose-500 hover:bg-rose-50 cursor-pointer"
-                                      title="ลบหัวข้อนี้"
-                                    >
-                                      <Trash2 className="h-3 w-3" />
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => setShowAddLessonModal(true)}
-                                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 transition-colors cursor-pointer"
-                                    >
-                                      <Plus className="h-3 w-3" />
-                                      <span>เพิ่มบทเรียน</span>
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Lessons Rows */}
-                              {topicLessons.length === 0 ? (
-                                <p className="text-[11px] text-slate-400 dark:text-slate-500 italic pl-4">
-                                  ยังไม่มีบทเรียนในหัวข้อนี้
-                                </p>
-                              ) : (
-                                <div className="space-y-2 pl-2 sm:pl-4 border-l-2 border-slate-200 dark:border-slate-800">
-                                  {topicLessons.map((lesson) => (
-                                    <div
-                                      key={lesson.id}
-                                      className="group p-3 rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-emerald-500/40 transition-all shadow-2xs"
-                                    >
-                                      <div className="flex items-center gap-3 flex-1 min-w-0">
-                                        <div className="h-8 w-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
-                                          <PlayCircle className="h-4.5 w-4.5" />
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                          <p className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
-                                            {lesson.title}
-                                          </p>
-                                          <div className="flex items-center gap-2 mt-0.5">
-                                            {lesson.videoUrl && (
-                                              <span className="inline-flex items-center gap-1 text-[10px] text-rose-500 font-bold">
-                                                <Video className="h-3 w-3" />
-                                                มีคลิปวิดีโอ
-                                              </span>
-                                            )}
-                                            {lesson.description && (
-                                              <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-xs">
-                                                · {lesson.description}
-                                              </span>
-                                            )}
-                                          </div>
-                                        </div>
-                                      </div>
-
-                                      {/* Lesson Actions */}
-                                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                                        <LessonBroadcastButton
-                                          lessonId={lesson.id}
-                                          lessonTitle={lesson.title}
-                                          disabled={!lesson.isPublished}
-                                        />
-
-                                        {!readOnly && (
-                                          <>
-                                            <button
-                                              type="button"
-                                              onClick={() => toggleLessonPublished(lesson.id, !lesson.isPublished)}
-                                              title={lesson.isPublished ? "เผยแพร่แล้ว (คลิกเพื่อซ่อน)" : "ซ่อนอยู่ (คลิกเพื่อเผยแพร่)"}
-                                              className={`p-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
-                                                lesson.isPublished
-                                                  ? "border-emerald-500/30 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
-                                                  : "border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800"
-                                              }`}
-                                            >
-                                              {lesson.isPublished ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                                            </button>
-
-                                            <button
-                                              type="button"
-                                              onClick={() => toggleLessonLocked(lesson.id, !lesson.isLocked)}
-                                              title={lesson.isLocked ? "ล็อคอยู่" : "ปลดล็อค"}
-                                              className={`p-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
-                                                lesson.isLocked
-                                                  ? "border-amber-500/30 bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300"
-                                                  : "border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800"
-                                              }`}
-                                            >
-                                              {lesson.isLocked ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
-                                            </button>
-
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                setEditingLesson(lesson);
-                                                setEditLessonTitle(lesson.title);
-                                                setEditLessonDescription(lesson.description || "");
-                                                setEditLessonVideoUrl(lesson.videoUrl || "");
-                                              }}
-                                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
-                                              title="แก้ไขบทเรียน"
-                                            >
-                                              <Edit2 className="h-3.5 w-3.5" />
-                                            </button>
-
-                                            <button
-                                              type="button"
-                                              onClick={() => handleDeleteLesson(lesson.id, lesson.title)}
-                                              className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/40 text-rose-500 hover:bg-rose-50 cursor-pointer"
-                                              title="ลบบทเรียนนี้"
-                                            >
-                                              <Trash2 className="h-3.5 w-3.5" />
-                                            </button>
-                                          </>
-                                        )}
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+                ) : (
+                  <>
+                    <h3 className="m-0 min-w-0 text-xl font-medium">{chapter.title}</h3>
+                    <span className="num text-[13px]" style={{ color: lg.muted }}>
+                      {chapterTopics.length} หัวข้อ
+                    </span>
+                  </>
                 )}
+
+                <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+                  {!readOnly && editingChapterId !== chapter.id && (
+                    <>
+                      <StateBtn
+                        on={!!chapter.isPublished}
+                        onLabel="เผยแพร่แล้ว"
+                        offLabel="ซ่อนอยู่"
+                        title={chapter.isPublished ? "คลิกเพื่อซ่อน" : "คลิกเพื่อเผยแพร่"}
+                        onClick={() => toggleChapterPublished(chapter.id, !chapter.isPublished)}
+                      />
+                      <StateBtn
+                        on={!!chapter.isLocked}
+                        onLabel="ล็อก"
+                        offLabel="ไม่ล็อก"
+                        title={chapter.isLocked ? "คลิกเพื่อปลดล็อก" : "คลิกเพื่อล็อก"}
+                        onClick={() => toggleChapterLocked(chapter.id, !chapter.isLocked)}
+                      />
+                      <TextBtn
+                        onClick={() => {
+                          setEditingChapterId(chapter.id);
+                          setEditChapterTitle(chapter.title);
+                        }}
+                      >
+                        แก้ชื่อ
+                      </TextBtn>
+                      <TextBtn danger onClick={() => handleDeleteChapter(chapter.id, chapter.title)}>
+                        ลบ
+                      </TextBtn>
+                      <TextBtn
+                        accent
+                        onClick={() => {
+                          setAddingTopicChapterId(chapter.id);
+                          setNewTopicTitle("");
+                        }}
+                      >
+                        + หัวข้อ
+                      </TextBtn>
+                    </>
+                  )}
+                  <TextBtn onClick={() => toggleChapterCollapse(chapter.id)} aria-expanded={!isCollapsed}>
+                    {isCollapsed ? "ขยาย" : "ย่อ"}
+                  </TextBtn>
+                </div>
               </div>
-            );
-          })}
-        </div>
+
+              {!isCollapsed && (
+                <div>
+                  {addingTopicChapterId === chapter.id && (
+                    <div
+                      className="flex flex-wrap items-center gap-2 px-6 py-3.5"
+                      style={{ backgroundColor: lg.selected, borderBottom: `1px solid ${lg.lineSoft}` }}
+                    >
+                      <label htmlFor={`new-topic-${chapter.id}`} className="sr-only">
+                        ชื่อหัวข้อใหม่
+                      </label>
+                      <input
+                        id={`new-topic-${chapter.id}`}
+                        type="text"
+                        placeholder="ชื่อหัวข้อใหม่"
+                        value={newTopicTitle}
+                        onChange={(e) => setNewTopicTitle(e.target.value)}
+                        className={`${inputClass} !w-80`}
+                        style={inputStyle}
+                        autoFocus
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleAddTopicSubmit(chapter.id);
+                          if (e.key === "Escape") setAddingTopicChapterId(null);
+                        }}
+                      />
+                      <button type="button" onClick={() => handleAddTopicSubmit(chapter.id)} className={btn.base} style={btn.primary}>
+                        สร้างหัวข้อ
+                      </button>
+                      <button type="button" onClick={() => setAddingTopicChapterId(null)} className={btn.base} style={btn.ghost}>
+                        ยกเลิก
+                      </button>
+                    </div>
+                  )}
+
+                  {chapterTopics.length === 0 ? (
+                    <p className="m-0 px-6 py-5 text-sm" style={{ color: lg.muted }}>
+                      ยังไม่มีหัวข้อในหน่วยนี้ กด &ldquo;+ หัวข้อ&rdquo; เพื่อเริ่มต้น
+                    </p>
+                  ) : (
+                    chapterTopics.map((topic, topicIndex) => {
+                      const topicLessons = lessons.filter((l) => l.topicId === topic.id);
+                      const lastTopic = topicIndex === chapterTopics.length - 1;
+
+                      return (
+                        <div key={topic.id} style={lastTopic ? undefined : { borderBottom: `1px solid ${lg.line}` }}>
+                          {/* Topic header */}
+                          <div
+                            className="flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-2.5"
+                            style={{ backgroundColor: lg.track, borderBottom: `1px solid ${lg.lineSoft}` }}
+                          >
+                            <span className="num text-xs" style={{ color: lg.accent }}>
+                              {String(chapterIndex + 1).padStart(2, "0")}.{topicIndex + 1}
+                            </span>
+                            {editingTopicId === topic.id ? (
+                              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                                <label htmlFor={`topic-${topic.id}`} className="sr-only">
+                                  ชื่อหัวข้อ
+                                </label>
+                                <input
+                                  id={`topic-${topic.id}`}
+                                  type="text"
+                                  value={editTopicTitle}
+                                  onChange={(e) => setEditTopicTitle(e.target.value)}
+                                  className={`${inputClass} !w-64`}
+                                  style={inputStyle}
+                                  autoFocus
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") handleUpdateTopicSubmit(topic.id);
+                                    if (e.key === "Escape") setEditingTopicId(null);
+                                  }}
+                                />
+                                <button type="button" onClick={() => handleUpdateTopicSubmit(topic.id)} className={btn.base} style={btn.primary}>
+                                  บันทึก
+                                </button>
+                                <button type="button" onClick={() => setEditingTopicId(null)} className={btn.base} style={btn.ghost}>
+                                  ยกเลิก
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                <h4 className="m-0 text-[15px] font-medium">{topic.title}</h4>
+                                <span className="num text-xs" style={{ color: lg.muted }}>
+                                  {topicLessons.length} บท
+                                </span>
+                              </>
+                            )}
+
+                            {!readOnly && editingTopicId !== topic.id && (
+                              <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+                                <StateBtn
+                                  on={!!topic.isPublished}
+                                  onLabel="เผยแพร่แล้ว"
+                                  offLabel="ซ่อนอยู่"
+                                  title={topic.isPublished ? "คลิกเพื่อซ่อน" : "คลิกเพื่อเผยแพร่"}
+                                  onClick={() => toggleTopicPublished(topic.id, !topic.isPublished)}
+                                />
+                                <StateBtn
+                                  on={!!topic.isLocked}
+                                  onLabel="ล็อก"
+                                  offLabel="ไม่ล็อก"
+                                  title={topic.isLocked ? "คลิกเพื่อปลดล็อก" : "คลิกเพื่อล็อก"}
+                                  onClick={() => toggleTopicLocked(topic.id, !topic.isLocked)}
+                                />
+                                <TextBtn
+                                  onClick={() => {
+                                    setEditingTopicId(topic.id);
+                                    setEditTopicTitle(topic.title);
+                                  }}
+                                >
+                                  แก้ชื่อ
+                                </TextBtn>
+                                <TextBtn danger onClick={() => handleDeleteTopic(topic.id, topic.title)}>
+                                  ลบ
+                                </TextBtn>
+                                <TextBtn accent onClick={() => setShowAddLessonModal(true)}>
+                                  + บทเรียน
+                                </TextBtn>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Lessons */}
+                          {topicLessons.length === 0 ? (
+                            <p className="m-0 px-6 py-3.5 text-[13px]" style={{ color: lg.muted }}>
+                              ยังไม่มีบทเรียนในหัวข้อนี้
+                            </p>
+                          ) : (
+                            <ul className="m-0 list-none p-0">
+                              {topicLessons.map((lesson, lessonIndex) => (
+                                <li
+                                  key={lesson.id}
+                                  className="lg-row flex flex-wrap items-center gap-x-4 gap-y-2 py-3 pl-6 pr-6 sm:pl-12"
+                                  style={
+                                    lessonIndex === topicLessons.length - 1
+                                      ? undefined
+                                      : { borderBottom: `1px solid ${lg.lineSoft}` }
+                                  }
+                                >
+                                  <span className="num w-6 text-xs" style={{ color: lg.muted }}>
+                                    {lessonIndex + 1}
+                                  </span>
+                                  <div className="min-w-0 flex-1 basis-56">
+                                    <div className="truncate text-[15px]">{lesson.title}</div>
+                                    <div className="truncate text-[13px]" style={{ color: lg.muted }}>
+                                      {lesson.videoUrl ? "มีคลิปวิดีโอ" : "ไม่มีวิดีโอ"}
+                                      {lesson.description ? ` · ${lesson.description}` : ""}
+                                    </div>
+                                  </div>
+
+                                  <div className="flex flex-wrap items-center justify-end gap-2">
+                                    <LessonBroadcastButton
+                                      lessonId={lesson.id}
+                                      lessonTitle={lesson.title}
+                                      disabled={!lesson.isPublished}
+                                    />
+                                    {!readOnly && (
+                                      <>
+                                        <StateBtn
+                                          on={!!lesson.isPublished}
+                                          onLabel="เผยแพร่แล้ว"
+                                          offLabel="ซ่อนอยู่"
+                                          title={lesson.isPublished ? "คลิกเพื่อซ่อน" : "คลิกเพื่อเผยแพร่"}
+                                          onClick={() => toggleLessonPublished(lesson.id, !lesson.isPublished)}
+                                        />
+                                        <StateBtn
+                                          on={!!lesson.isLocked}
+                                          onLabel="ล็อก"
+                                          offLabel="ไม่ล็อก"
+                                          title={lesson.isLocked ? "คลิกเพื่อปลดล็อก" : "คลิกเพื่อล็อก"}
+                                          onClick={() => toggleLessonLocked(lesson.id, !lesson.isLocked)}
+                                        />
+                                        <TextBtn
+                                          onClick={() => {
+                                            setEditingLesson(lesson);
+                                            setEditLessonTitle(lesson.title);
+                                            setEditLessonDescription(lesson.description || "");
+                                            setEditLessonVideoUrl(lesson.videoUrl || "");
+                                          }}
+                                        >
+                                          แก้ไข
+                                        </TextBtn>
+                                        <TextBtn danger onClick={() => handleDeleteLesson(lesson.id, lesson.title)}>
+                                          ลบ
+                                        </TextBtn>
+                                      </>
+                                    )}
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })
       )}
 
-      {/* Add Chapter Modal */}
+      {/* Add Chapter Modal — portalled outside .ledger-page, so it carries its own token scope. */}
       {showAddChapterModal && (
         <Portal>
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/60 backdrop-blur-md animate-fadeIn">
-            <div className="w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white space-y-5 animate-scaleIn">
-              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600">
-                    <FolderPlus className="h-5 w-5" />
-                  </div>
-                  <h3 className="font-extrabold text-base">สร้างหน่วยการเรียนรู้ใหม่</h3>
-                </div>
+          <div
+            className="lg-scope fixed inset-0 z-[100] flex items-center justify-center p-4"
+            style={{ backgroundColor: "rgba(16,18,21,0.55)" }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="add-chapter-title"
+              className="w-full max-w-lg"
+              style={panelStyle}
+            >
+              <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: `1px solid ${lg.ink}` }}>
+                <h3 id="add-chapter-title" className="m-0 text-xl font-medium">
+                  สร้างหน่วยการเรียนรู้ใหม่
+                </h3>
                 <button
                   type="button"
                   onClick={() => setShowAddChapterModal(false)}
-                  className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  aria-label="ปิด"
+                  className="cursor-pointer px-2 text-lg"
+                  style={{ color: lg.muted }}
                 >
-                  <X className="h-4 w-4" />
+                  ×
                 </button>
               </div>
 
-              <form onSubmit={handleAddChapterSubmit} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                    ชื่อหน่วยการเรียนรู้ (Chapter Title) *
+              <form onSubmit={handleAddChapterSubmit} className="flex flex-col gap-4 p-6">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="new-chapter-title" className="text-[13px]" style={{ color: lg.muted }}>
+                    ชื่อหน่วยการเรียนรู้ *
                   </label>
                   <input
+                    id="new-chapter-title"
                     type="text"
                     required
                     placeholder="เช่น หน่วยที่ 1: ตรรกศาสตร์และเซต"
                     value={newChapterTitle}
                     onChange={(e) => setNewChapterTitle(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className={inputClass}
+                    style={inputStyle}
                     autoFocus
                   />
                 </div>
-
-                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddChapterModal(false)}
-                    className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold"
-                  >
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setShowAddChapterModal(false)} className={btn.base} style={btn.ghost}>
                     ยกเลิก
                   </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
-                  >
+                  <button type="submit" className={btn.base} style={btn.primary}>
                     สร้างหน่วยเรียน
                   </button>
                 </div>
@@ -679,5 +553,62 @@ export function LessonsPanel({
         </Portal>
       )}
     </div>
+  );
+}
+
+/** On/off toggle shown as a labelled stamp instead of an icon-only button. */
+function StateBtn({
+  on,
+  onLabel,
+  offLabel,
+  title,
+  onClick,
+}: {
+  on: boolean;
+  onLabel: string;
+  offLabel: string;
+  title: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-pressed={on}
+      className="num cursor-pointer rounded-[3px] px-2 py-0.5 text-xs"
+      style={
+        on
+          ? { backgroundColor: lg.selected, color: lg.accent, border: `1px solid ${lg.line}` }
+          : { color: lg.muted, border: `1px dashed ${lg.line}` }
+      }
+    >
+      {on ? onLabel : offLabel}
+    </button>
+  );
+}
+
+function TextBtn({
+  children,
+  onClick,
+  danger,
+  accent,
+  ...rest
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  danger?: boolean;
+  accent?: boolean;
+} & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "children">) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="num cursor-pointer text-xs hover:underline"
+      style={{ color: danger ? lg.danger : accent ? lg.accent : lg.ink2 }}
+      {...rest}
+    >
+      {children}
+    </button>
   );
 }
