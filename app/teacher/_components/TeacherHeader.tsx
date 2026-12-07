@@ -1,72 +1,63 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Sparkles,
-  BarChart3,
-  BookOpen,
-  CalendarClock,
-  Moon,
-  Sun,
-  LogOut,
-  Menu,
-  X,
-  Radio,
-  User,
-} from "lucide-react";
-import { tx } from "../../lib/theme";
-import { Avatar } from "../../components/Avatar";
+import { Moon, Sun, LogOut } from "lucide-react";
+import { lg, Initials } from "../../components/ledger";
 
 type AppRouter = ReturnType<typeof useRouter>;
-type TeacherTab = "dashboard" | "courses" | "students" | "availability";
+export type TeacherTab = "dashboard" | "courses" | "students" | "availability";
 
 interface TeacherHeaderProps {
   tab: TeacherTab;
   setTab: (tab: TeacherTab) => void;
-  mobileOpen: boolean;
-  setMobileOpen: (open: boolean) => void;
   darkMode: boolean;
   toggleDarkMode: () => void;
   displayName: string;
   logout: () => void;
   router: AppRouter;
+  /** Live rooms running right now — the Live link only shows a dot when > 0. */
+  liveNow?: number;
+  /** Things waiting on the teacher (ungraded work + pending private-lesson requests). */
+  pendingCount?: number;
 }
 
 export function TeacherHeader({
   tab,
   setTab,
-  mobileOpen,
-  setMobileOpen,
   darkMode,
   toggleDarkMode,
   displayName,
   logout,
   router,
+  liveNow = 0,
+  pendingCount = 0,
 }: TeacherHeaderProps) {
-  const navItems = [
+  const iconBtn =
+    "inline-flex h-11 w-11 items-center justify-center rounded-md transition-colors cursor-pointer";
+
+  const navItems: { id: TeacherTab; label: string; count?: number; onClick: () => void }[] = [
     {
-      id: "dashboard" as TeacherTab,
-      label: "แดชบอร์ดหลัก",
-      icon: BarChart3,
+      id: "dashboard",
+      label: "ภาพรวม",
+      count: pendingCount,
       onClick: () => {
         if (tab !== "dashboard") router.push("/teacher");
         setTab("dashboard");
       },
     },
     {
-      id: "courses" as TeacherTab,
-      label: "คอร์สที่ฉันสอน",
-      icon: BookOpen,
+      id: "courses",
+      label: "คอร์สของฉัน",
       onClick: () => {
         if (tab !== "courses") router.push("/teacher");
         setTab("courses");
       },
     },
     {
-      id: "availability" as TeacherTab,
+      id: "availability",
       label: "เวลาสอนส่วนตัว",
-      icon: CalendarClock,
       onClick: () => {
         router.push("/teacher?tab=availability");
         setTab("availability");
@@ -75,160 +66,109 @@ export function TeacherHeader({
   ];
 
   return (
-    <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center gap-4">
-          {/* Logo & Brand Identity */}
-          <div
-            onClick={() => {
-              if (tab !== "dashboard") router.push("/teacher");
-              setTab("dashboard");
-            }}
-            className="flex items-center gap-3 cursor-pointer group select-none shrink-0"
-          >
-            <div className="h-10 w-10 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-all duration-300">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-black tracking-tight text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                  Math by Seng
-                </span>
-                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50">
-                  Teacher
-                </span>
-              </div>
-              <span className="block text-[10px] font-semibold tracking-wider uppercase text-slate-400 dark:text-slate-500 -mt-0.5">
-                Instructor Console
-              </span>
-            </div>
-          </div>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1.5 bg-slate-100/70 dark:bg-slate-800/60 p-1.5 rounded-2xl border border-slate-200/50 dark:border-slate-700/50">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={item.onClick}
-                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
-                    isActive
-                      ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-750"
-                  }`}
-                >
-                  <Icon className={`h-4 w-4 ${isActive ? "text-emerald-600 dark:text-emerald-400" : "opacity-70"}`} />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-
-            <button
-              onClick={() => router.push("/teacher/live-classes")}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all duration-200 cursor-pointer"
-            >
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-              </span>
-              <span>ห้องเรียนสด (Live)</span>
-            </button>
-          </nav>
-
-          {/* Right Action Controls */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={toggleDarkMode}
-              aria-label={darkMode ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"}
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200 cursor-pointer active:scale-95"
-            >
-              {darkMode ? (
-                <Sun className="h-4.5 w-4.5 text-amber-400" />
-              ) : (
-                <Moon className="h-4.5 w-4.5 text-slate-600" />
-              )}
-            </button>
-
-            <div className="h-6 w-px bg-slate-200 dark:bg-slate-800" />
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => router.push("/profile")}
-                className="flex items-center gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-all group cursor-pointer text-left"
-                title="ดูโปรไฟล์ของฉัน"
-              >
-                <div className="ring-2 ring-emerald-500/30 rounded-full p-0.5 group-hover:ring-emerald-500 transition-all">
-                  <Avatar name={displayName} size="sm" />
-                </div>
-                <div className="hidden lg:block">
-                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                    {displayName}
-                  </p>
-                  <p className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">
-                    อาจารย์ผู้สอน
-                  </p>
-                </div>
-              </button>
-
-              <button
-                onClick={logout}
-                className="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all cursor-pointer active:scale-95"
-                title="ออกจากระบบ"
-              >
-                <LogOut className="h-4.5 w-4.5" />
-              </button>
-            </div>
-
-            {/* Mobile Menu Toggle */}
-            <button
-              onClick={() => setMobileOpen(!mobileOpen)}
-              className="md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-            >
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
+    <header
+      className="lg-scope sticky top-0 z-50"
+      style={{ backgroundColor: lg.ground, borderBottom: `1px solid ${lg.ink}` }}
+    >
+      <div className="mx-auto flex min-h-16 max-w-[1240px] flex-wrap items-center gap-x-8 gap-y-2 px-4 sm:px-8">
+        <div className="flex items-baseline gap-2.5">
+          <span className="text-[19px] font-semibold tracking-tight">Math by Seng</span>
+          <span className="num text-xs" style={{ color: lg.muted }}>
+            / teacher
+          </span>
         </div>
-      </div>
 
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="md:hidden border-t border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl px-4 py-3 space-y-1.5 animate-fadeIn">
+        <nav
+          aria-label="เมนูครูผู้สอน"
+          className="order-last -mx-3 flex w-full gap-1 overflow-x-auto md:order-none md:mx-0 md:w-auto md:flex-1"
+        >
           {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = tab === item.id;
+            const selected = item.id === tab;
             return (
               <button
                 key={item.id}
-                onClick={() => {
-                  item.onClick();
-                  setMobileOpen(false);
+                type="button"
+                aria-current={selected ? "page" : undefined}
+                onClick={item.onClick}
+                className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-3 pb-[18px] pt-5 text-[15px]"
+                style={{
+                  color: selected ? lg.ink : lg.ink2,
+                  fontWeight: selected ? 500 : 300,
+                  borderBottom: `2px solid ${selected ? lg.ink : "transparent"}`,
                 }}
-                className={`flex items-center gap-3 w-full px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
-                  isActive
-                    ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
-                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                }`}
               >
-                <Icon className={`h-4.5 w-4.5 ${isActive ? "text-emerald-600 dark:text-emerald-400" : "opacity-70"}`} />
-                <span>{item.label}</span>
+                {item.label}
+                {typeof item.count === "number" && item.count > 0 && (
+                  <span
+                    className="num rounded-[3px] text-xs"
+                    style={{ backgroundColor: lg.accent, color: lg.onAccent, padding: "1px 6px" }}
+                    aria-label={`รอดำเนินการ ${item.count} รายการ`}
+                  >
+                    {item.count}
+                  </span>
+                )}
               </button>
             );
           })}
 
-          <button
-            onClick={() => {
-              router.push("/teacher/live-classes");
-              setMobileOpen(false);
-            }}
-            className="flex items-center gap-3 w-full px-4 py-2.5 rounded-xl text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all cursor-pointer"
+          <Link
+            href="/teacher/live-classes"
+            className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-3 pb-[18px] pt-5 text-[15px]"
+            style={{ color: lg.ink2, fontWeight: 300, borderBottom: "2px solid transparent" }}
           >
-            <Radio className="h-4.5 w-4.5" />
-            <span>ห้องเรียนสด (Live Classes)</span>
+            ห้องเรียนสด
+            {liveNow > 0 && (
+              <span className="num flex items-center gap-1.5 text-xs" style={{ color: lg.accent }}>
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2 w-2 rounded-full"
+                  style={{ backgroundColor: lg.accent }}
+                />
+                {liveNow} ห้องเปิดอยู่
+              </span>
+            )}
+          </Link>
+        </nav>
+
+        <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <button
+            type="button"
+            onClick={toggleDarkMode}
+            aria-label={darkMode ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"}
+            title={darkMode ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"}
+            className={iconBtn}
+            style={{ border: `1px solid ${lg.line}`, backgroundColor: lg.surface, color: lg.ink }}
+          >
+            {darkMode ? (
+              <Sun className="h-[18px] w-[18px]" strokeWidth={1.6} />
+            ) : (
+              <Moon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => router.push("/profile")}
+            title="ดูโปรไฟล์ส่วนตัว"
+            className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md py-1 pl-1 pr-3"
+            style={{ border: `1px solid ${lg.line}`, backgroundColor: lg.surface, color: lg.ink }}
+          >
+            <Initials name={displayName} />
+            <span className="hidden text-sm font-normal sm:inline">{displayName}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={logout}
+            aria-label="ออกจากระบบ"
+            title="ออกจากระบบ"
+            className={iconBtn}
+            style={{ color: lg.ink2 }}
+          >
+            <LogOut className="h-[18px] w-[18px]" strokeWidth={1.6} />
           </button>
         </div>
-      )}
+      </div>
     </header>
   );
 }

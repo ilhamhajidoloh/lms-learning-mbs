@@ -31,7 +31,6 @@ export default function TeacherLiveClassesPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [filter, setFilter] = useState<"all" | "active" | "scheduled">("all");
   const [selectedCourseId, setSelectedCourseId] = useState("all");
 
@@ -200,8 +199,6 @@ export default function TeacherLiveClassesPage() {
           if (t === "dashboard") router.push("/teacher");
           if (t === "courses") router.push("/teacher");
         }}
-        mobileOpen={mobileOpen}
-        setMobileOpen={setMobileOpen}
         darkMode={darkMode}
         toggleDarkMode={toggleDarkMode}
         displayName={displayName}

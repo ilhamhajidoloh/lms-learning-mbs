@@ -1,378 +1,265 @@
 "use client";
 
-import React, { useMemo } from "react";
-import {
-  Users,
-  BookOpen,
-  ClipboardCheck,
-  CheckCircle2,
-  Clock,
-  Plus,
-  ArrowUpRight,
-  Sparkles,
-  Radio,
-  Calendar,
-  Layers,
-  ChevronRight,
-  BookDashed,
-  Award,
-  TrendingUp,
-  Hand,
-} from "lucide-react";
-import { tx } from "../../lib/theme";
-import { useUser, type Course } from "../../context/UserContext";
-import { EmptyState } from "../../components/EmptyState";
+import React from "react";
 import Link from "next/link";
+import type { Course } from "../../context/UserContext";
+import { formatThaiDateTime } from "../../lib/date";
+import { lg, panelStyle, btn, SectionHead } from "../../components/ledger";
+import type { TeacherToday } from "./useTeacherToday";
+
+type DetailTab = "assignments" | "lessons" | "students" | "announcements" | "private_lessons";
 
 interface DashboardTabProps {
   displayName: string;
   teacherCourses: Course[];
+  today: TeacherToday;
   setShowCourseForm: (show: boolean) => void;
   setTab: (tab: "dashboard" | "courses" | "students" | "availability") => void;
   setSelectedCourseId: (id: string | null) => void;
-  setDetailTab: (tab: "assignments" | "lessons" | "students" | "announcements" | "private_lessons") => void;
+  setDetailTab: (tab: DetailTab) => void;
+}
+
+const linkBtn = "num cursor-pointer text-xs hover:underline";
+
+function Row({ children, last }: { children: React.ReactNode; last?: boolean }) {
+  return (
+    <div
+      className="lg-row flex flex-wrap items-center gap-x-5 gap-y-2 px-6 py-3.5"
+      style={last ? undefined : { borderBottom: `1px solid ${lg.lineSoft}` }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="px-6 py-5 text-sm" style={{ color: lg.muted }}>
+      {children}
+    </p>
+  );
 }
 
 export function DashboardTab({
   displayName,
   teacherCourses,
+  today,
   setShowCourseForm,
   setTab,
   setSelectedCourseId,
   setDetailTab,
 }: DashboardTabProps) {
-  const { assignments, submissions, enrollments } = useUser();
+  const openCourse = (courseId: string, detail: DetailTab) => {
+    setSelectedCourseId(courseId);
+    setDetailTab(detail);
+    setTab("courses");
+  };
 
-  const { enrolledStudentCount, assignmentCount, assignmentSubmissionRate, totalSubmissions } = useMemo(() => {
-    const courseIds = new Set(teacherCourses.map((course) => course.id));
-    const courseEnrollments = enrollments.filter((enrollment) => courseIds.has(enrollment.courseId));
-    const enrolledStudentCount = new Set(
-      courseEnrollments.map((enrollment) => enrollment.studentId).filter(Boolean)
-    ).size;
-    const courseAssignments = assignments.filter((assignment) => courseIds.has(assignment.courseId));
-    const courseAssignmentIds = new Set(courseAssignments.map((assignment) => assignment.id));
-    const expectedSubmissions = courseAssignments.reduce(
-      (total, assignment) => total + courseEnrollments.filter((enrollment) => enrollment.courseId === assignment.courseId).length,
-      0
-    );
-    const submittedCount = new Set(
-      submissions
-        .filter((submission) => courseAssignmentIds.has(submission.assignmentId))
-        .map((submission) => `${submission.assignmentId}:${submission.studentId}`)
-    ).size;
-
-    return {
-      enrolledStudentCount,
-      assignmentCount: courseAssignments.length,
-      assignmentSubmissionRate: expectedSubmissions > 0 ? Math.round((submittedCount / expectedSubmissions) * 100) : 0,
-      totalSubmissions: submittedCount,
-    };
-  }, [assignments, enrollments, submissions, teacherCourses]);
-
-  const stats = [
-    {
-      label: "นักเรียนที่สอนทั้งหมด",
-      value: `${enrolledStudentCount} คน`,
-      sub: "นับเฉพาะที่ลงทะเบียนในคอร์ส",
-      icon: Users,
-      color: "from-blue-500 to-indigo-600",
-      lightBg: "bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 border-blue-200/50 dark:border-blue-800/40",
-    },
-    {
-      label: "คอร์สเรียนที่เปิดสอน",
-      value: `${teacherCourses.length} คอร์ส`,
-      sub: "หลักสูตรประจำตัวผู้สอน",
-      icon: BookOpen,
-      color: "from-emerald-500 to-teal-600",
-      lightBg: "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border-emerald-200/50 dark:border-emerald-800/40",
-    },
-    {
-      label: "งานและแบบทดสอบ",
-      value: `${assignmentCount} รายการ`,
-      sub: "การบ้านและควิซทั้งหมด",
-      icon: ClipboardCheck,
-      color: "from-purple-500 to-fuchsia-600",
-      lightBg: "bg-purple-50 dark:bg-purple-950/30 text-purple-600 dark:text-purple-400 border-purple-200/50 dark:border-purple-800/40",
-    },
-    {
-      label: "อัตราการส่งงาน",
-      value: `${assignmentSubmissionRate}%`,
-      sub: `ส่งแล้ว ${totalSubmissions} ครั้ง`,
-      icon: TrendingUp,
-      color: "from-amber-500 to-orange-600",
-      lightBg: "bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 border-amber-200/50 dark:border-amber-800/40",
-    },
-  ];
+  const { totals, ungraded, pendingRequests, liveNow, upcomingLive, acceptedRequests, tallies } = today;
+  const attentionCount = ungraded.length + pendingRequests.length;
+  const scheduleCount = liveNow.length + upcomingLive.length + acceptedRequests.length;
+  const rate = totals.expected > 0 ? Math.round((totals.submitted / totals.expected) * 100) : 0;
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* Modern Hero Greeting */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-6 sm:p-8 md:p-10 text-white shadow-xl border border-indigo-500/20">
-        <div className="absolute top-0 right-0 -mt-10 -mr-10 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-10 h-48 w-48 rounded-full bg-indigo-500/15 blur-2xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-emerald-300 border border-white/10 backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>ศูนย์ควบคุมผู้สอน (Teacher Dashboard)</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white flex items-center gap-3 flex-wrap">
-              <span>สวัสดีครับ, {displayName}</span>
-              <Hand className="h-7 w-7 sm:h-8 sm:w-8 text-amber-300 shrink-0" />
-            </h1>
-            <p className="text-sm text-slate-300 leading-relaxed font-medium">
-              ยินดีต้อนรับสู่ระบบจัดการการเรียนการสอน Math by Seng วันนี้มีคอร์สและนักเรียนที่พร้อมสำหรับการเรียนรู้
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              onClick={() => setShowCourseForm(true)}
-              className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm px-5 py-3 rounded-2xl shadow-lg shadow-emerald-500/25 transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-              <span>สร้างคอร์สใหม่</span>
-            </button>
-            <button
-              onClick={() => {
-                setTab("availability");
-              }}
-              className="flex items-center gap-2 bg-white/10 hover:bg-white/15 text-white font-bold text-sm px-4 py-3 rounded-2xl border border-white/15 backdrop-blur-md transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-            >
-              <Calendar className="h-4 w-4 text-slate-300" />
-              <span>เวลาสอนส่วนตัว</span>
-            </button>
-          </div>
+    <div className="flex flex-col gap-8">
+      {/* ── Heading + one-line totals ─────────────────────────── */}
+      <section aria-label="สรุป" className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div>
+          <h1 className="m-0 text-2xl font-medium">{displayName}</h1>
+          <p className="num mt-1 text-[13px]" style={{ color: lg.muted }}>
+            นักเรียน {totals.students} · คอร์ส {totals.courses} · งาน {totals.assignments} · ส่งแล้ว{" "}
+            {totals.submitted}/{totals.expected}
+            {totals.expected > 0 && ` (${rate}%)`}
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowCourseForm(true)}
+          className={btn.base}
+          style={btn.primary}
+        >
+          + สร้างคอร์สใหม่
+        </button>
       </section>
 
-      {/* Key Metrics Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {stats.map((stat, i) => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={i}
-              className="group p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 relative overflow-hidden"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                    {stat.label}
-                  </p>
-                  <p className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-                    {stat.value}
-                  </p>
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
-                    {stat.sub}
-                  </p>
-                </div>
-                <div className={`p-3 rounded-2xl border ${stat.lightBg} shrink-0`}>
-                  <Icon className="h-5 w-5" />
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Main Grid: Course List & Quick Shortcuts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left Column: Courses list */}
-        <div className="lg:col-span-2 space-y-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
-                คอร์สเรียนที่ฉันดูแล
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                รายวิชาที่คุณรับผิดชอบเนื้อหาและโครงสร้างบทเรียน
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setTab("courses")}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:underline cursor-pointer"
-              >
-                <span>ดูทั้งหมด ({teacherCourses.length})</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {teacherCourses.length === 0 ? (
-            <div className="p-8 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-center space-y-4">
-              <div className="h-16 w-16 mx-auto rounded-3xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-                <BookOpen className="h-8 w-8" />
-              </div>
-              <div className="max-w-md mx-auto space-y-1">
-                <h3 className="text-base font-extrabold text-slate-800 dark:text-slate-200">
-                  ยังไม่มีคอร์สเรียนที่คุณเปิดสอน
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  เริ่มต้นด้วยการสร้างคอร์สแรกเพื่อใส่เนื้อหาวิดีโอ งานมอบหมาย และแบบทดสอบ
-                </p>
-              </div>
-              <button
-                onClick={() => setShowCourseForm(true)}
-                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer"
-              >
-                <Plus className="h-4 w-4" /> สร้างคอร์สแรกเลย
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {teacherCourses.map((course) => (
-                <div
-                  key={course.id}
-                  className="group rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between overflow-hidden"
-                >
-                  <div className={`h-2.5 w-full bg-gradient-to-r ${course.gradientClass || "from-emerald-600 to-teal-600"}`} />
-                  <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                          {course.levelLabel || "ทุกชั้นเรียน"}
-                        </span>
-                        <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 flex items-center gap-1">
-                          <BookDashed className="h-3.5 w-3.5" />
-                          {course.lessonsCount} บท
-                        </span>
-                      </div>
-                      <h3 className="font-extrabold text-base text-slate-900 dark:text-white line-clamp-2 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                        {course.title}
-                      </h3>
-                      {course.description && (
-                        <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
-                          {course.description}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedCourseId(course.id);
-                          setDetailTab("lessons");
-                          setTab("courses");
-                        }}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer"
-                      >
-                        <span>จัดการบทเรียน</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedCourseId(course.id);
-                          setDetailTab("assignments");
-                          setTab("courses");
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-200 font-bold text-xs transition-all cursor-pointer"
-                      >
-                        <ClipboardCheck className="h-3.5 w-3.5 text-emerald-500" />
-                        <span>งาน & ควิซ</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Right Column: Quick Studio & Hub Shortcuts */}
-        <div className="space-y-5">
+      {/* ── 01 Needs attention ────────────────────────────────── */}
+      <section aria-label="รอดำเนินการ" style={panelStyle}>
+        <SectionHead n={1} title="รอดำเนินการ" meta={attentionCount > 0 ? `${attentionCount} รายการ` : undefined} />
+        {attentionCount === 0 ? (
+          <Empty>{today.loading ? "กำลังโหลด…" : "ไม่มีงานค้างตรวจและไม่มีคำขอเรียนส่วนตัวที่รอยืนยัน"}</Empty>
+        ) : (
           <div>
-            <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
-              ทางลัดการสอนด่วน
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              เข้าถึงเครื่องมือถ่ายทอดสดและจัดการเวลา
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            {/* Live Class Launcher card */}
-            <Link
-              href="/teacher/live-classes"
-              className="block group p-5 rounded-3xl border border-rose-200/80 dark:border-rose-900/50 bg-gradient-to-br from-rose-50/50 to-white dark:from-rose-950/20 dark:to-slate-900 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="relative flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
-                    </span>
-                    <span className="text-xs font-extrabold text-rose-600 dark:text-rose-400 uppercase tracking-wider">
-                      Live Studio
-                    </span>
+            {ungraded.map((group, i) => (
+              <Row key={group.assignment.id} last={i === attentionCount - 1}>
+                <span className="num w-14 text-lg font-medium" style={{ color: lg.accent }}>
+                  {group.count}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[15px]">{group.assignment.title}</div>
+                  <div className="text-[13px]" style={{ color: lg.muted }}>
+                    {group.course.title} · รอตรวจให้คะแนน
                   </div>
-                  <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
-                    เปิดห้องเรียนสดทันที
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    สร้างห้องเรียนสด Jitsi / Meet ให้นักเรียนเข้าร่วมได้ทันที
-                  </p>
                 </div>
-                <div className="p-3 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
-                  <Radio className="h-5 w-5" />
+                <button
+                  type="button"
+                  className={linkBtn}
+                  style={{ color: lg.accent }}
+                  onClick={() => openCourse(group.course.id, "assignments")}
+                >
+                  ไปตรวจ →
+                </button>
+              </Row>
+            ))}
+            {pendingRequests.map((request, i) => (
+              <Row key={request.id} last={ungraded.length + i === attentionCount - 1}>
+                <span className="num w-14 text-sm" style={{ color: lg.muted }}>
+                  ขอเรียน
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[15px]">{request.student_name}</div>
+                  <div className="text-[13px]" style={{ color: lg.muted }}>
+                    {request.course_title} · {formatThaiDateTime(request.requested_at)} · {request.duration_minutes} นาที
+                  </div>
                 </div>
-              </div>
-            </Link>
+                <button
+                  type="button"
+                  className={linkBtn}
+                  style={{ color: lg.accent }}
+                  onClick={() => openCourse(request.course_id, "private_lessons")}
+                >
+                  ตอบคำขอ →
+                </button>
+              </Row>
+            ))}
+          </div>
+        )}
+      </section>
 
-            {/* OBS Broadcast Card */}
-            <Link
-              href="/teacher/broadcasts"
-              className="block group p-5 rounded-3xl border border-indigo-200/80 dark:border-indigo-900/50 bg-gradient-to-br from-indigo-50/50 to-white dark:from-indigo-950/20 dark:to-slate-900 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <span className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
-                    OBS Streaming
-                  </span>
-                  <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
-                    ถ่ายทอดสดตามบทเรียน
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    สตรีมภาพจาก OBS เข้าบทเรียนที่เลือกผ่าน YouTube Live
-                  </p>
+      {/* ── 02 Schedule ───────────────────────────────────────── */}
+      <section aria-label="กำหนดการ" style={panelStyle}>
+        <SectionHead n={2} title="กำหนดการ" meta={scheduleCount > 0 ? `${scheduleCount} รายการ` : undefined}>
+          <Link href="/teacher/live-classes" className={linkBtn} style={{ color: lg.accent }}>
+            ห้องเรียนสด →
+          </Link>
+          <Link href="/teacher/broadcasts" className={linkBtn} style={{ color: lg.accent }}>
+            ถ่ายทอด OBS →
+          </Link>
+        </SectionHead>
+        {scheduleCount === 0 ? (
+          <Empty>{today.loading ? "กำลังโหลด…" : "ยังไม่มีห้องเรียนสดหรือนัดสอนส่วนตัวที่กำลังจะถึง"}</Empty>
+        ) : (
+          <div>
+            {liveNow.map((item, i) => (
+              <Row key={item.id} last={i === scheduleCount - 1}>
+                <span
+                  className="num rounded-[3px] px-1.5 text-xs"
+                  style={{ backgroundColor: lg.accent, color: lg.onAccent }}
+                >
+                  สดอยู่
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[15px]">{item.title}</div>
+                  <div className="text-[13px]" style={{ color: lg.muted }}>
+                    {item.course_title ?? "ห้องเรียนสด"}
+                    {typeof item.participant_count === "number" && ` · ${item.participant_count} คนในห้อง`}
+                  </div>
                 </div>
-                <div className="p-3 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0">
-                  <Layers className="h-5 w-5" />
+                <Link href="/teacher/live-classes" className={linkBtn} style={{ color: lg.accent }}>
+                  เข้าห้อง →
+                </Link>
+              </Row>
+            ))}
+            {upcomingLive.slice(0, 4).map((item, i) => (
+              <Row key={item.id} last={liveNow.length + i === scheduleCount - 1}>
+                <span className="num text-xs" style={{ color: lg.muted }}>
+                  {formatThaiDateTime(item.scheduled_at)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[15px]">{item.title}</div>
+                  <div className="text-[13px]" style={{ color: lg.muted }}>
+                    {item.course_title ?? "ห้องเรียนสด"} · {item.duration_minutes} นาที
+                  </div>
                 </div>
-              </div>
-            </Link>
+              </Row>
+            ))}
+            {acceptedRequests.slice(0, 4).map((request, i) => (
+              <Row key={request.id} last={liveNow.length + Math.min(upcomingLive.length, 4) + i === scheduleCount - 1}>
+                <span className="num text-xs" style={{ color: lg.muted }}>
+                  {formatThaiDateTime(request.confirmed_at ?? request.requested_at)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[15px]">สอนส่วนตัว · {request.student_name}</div>
+                  <div className="text-[13px]" style={{ color: lg.muted }}>
+                    {request.course_title} · {request.duration_minutes} นาที
+                  </div>
+                </div>
+              </Row>
+            ))}
+          </div>
+        )}
+      </section>
 
-            {/* Private Schedule Card */}
-            <button
-              onClick={() => setTab("availability")}
-              className="w-full text-left group p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <span className="text-xs font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                    Schedule
-                  </span>
-                  <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
-                    ตารางเวลาสอนส่วนตัว
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    กำหนดช่วงวันและเวลาว่างสำหรับการนัดสอนตัวต่อตัว
-                  </p>
-                </div>
-                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">
-                  <Calendar className="h-5 w-5" />
-                </div>
-              </div>
+      {/* ── 03 Courses as a table of contents ─────────────────── */}
+      <section aria-label="คอร์สของฉัน" style={panelStyle}>
+        <SectionHead n={3} title="คอร์สของฉัน" meta={`${teacherCourses.length} คอร์ส`}>
+          <button type="button" className={linkBtn} style={{ color: lg.accent }} onClick={() => setTab("courses")}>
+            ดูทั้งหมด →
+          </button>
+        </SectionHead>
+        {teacherCourses.length === 0 ? (
+          <div className="px-6 py-6">
+            <p className="m-0 text-[15px]">ยังไม่มีคอร์สที่เปิดสอน</p>
+            <p className="mb-4 mt-1 text-[13px]" style={{ color: lg.muted }}>
+              สร้างคอร์สแรกเพื่อเริ่มใส่บทเรียน งานมอบหมาย และแบบทดสอบ
+            </p>
+            <button type="button" onClick={() => setShowCourseForm(true)} className={btn.base} style={btn.primary}>
+              + สร้างคอร์สแรก
             </button>
           </div>
-        </div>
-      </div>
+        ) : (
+          <div>
+            {tallies.map((tally, i) => (
+              <Row key={tally.course.id} last={i === tallies.length - 1}>
+                <span className="num w-8 text-[13px]" style={{ color: lg.accent }}>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <div className="min-w-0 flex-1 basis-56">
+                  <div className="truncate text-[15px]">{tally.course.title}</div>
+                  <div className="text-[13px]" style={{ color: lg.muted }}>
+                    {tally.course.levelLabel || "ทุกชั้นเรียน"}
+                  </div>
+                </div>
+                <div className="num flex gap-x-6 text-[13px]" style={{ color: lg.ink2 }}>
+                  <span title="บทเรียน">{tally.course.lessonsCount} บท</span>
+                  <span title="นักเรียน">{tally.students} คน</span>
+                  <span title="ส่งงานแล้ว / ที่ควรได้รับ">
+                    ส่ง {tally.submitted}/{tally.expected}
+                  </span>
+                  {tally.ungraded > 0 && <span style={{ color: lg.accent }}>รอตรวจ {tally.ungraded}</span>}
+                </div>
+                <div className="flex gap-4">
+                  <button
+                    type="button"
+                    className={linkBtn}
+                    style={{ color: lg.accent }}
+                    onClick={() => openCourse(tally.course.id, "lessons")}
+                  >
+                    บทเรียน →
+                  </button>
+                  <button
+                    type="button"
+                    className={linkBtn}
+                    style={{ color: lg.accent }}
+                    onClick={() => openCourse(tally.course.id, "assignments")}
+                  >
+                    งาน/ควิซ →
+                  </button>
+                </div>
+              </Row>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

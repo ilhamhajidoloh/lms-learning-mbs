@@ -14,6 +14,7 @@ import { CourseEnrollSettingsModal } from "./_components/CourseEnrollSettingsMod
 import { AddLessonModal } from "./_components/AddLessonModal";
 import { AddStudentModal } from "./_components/AddStudentModal";
 import { TeacherPrivateLessonAvailabilityPanel } from "./_components/TeacherPrivateLessonAvailabilityPanel";
+import { useTeacherToday } from "./_components/useTeacherToday";
 
 function TeacherDashboardContent() {
   const {
@@ -50,7 +51,6 @@ function TeacherDashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<"dashboard" | "courses" | "students" | "availability">("dashboard");
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   // Course Creation state
   const [showCourseForm, setShowCourseForm] = useState(false);
@@ -156,6 +156,7 @@ function TeacherDashboardContent() {
   const [assignLessonId, setAssignLessonId] = useState("");
 
   const teacherCourses = courses.filter((c) => c.instructorId === currentUserId);
+  const today = useTeacherToday(teacherCourses);
   const selectedCourse = selectedCourseId ? teacherCourses.find((c) => c.id === selectedCourseId) || null : null;
 
   const courseChapters = React.useMemo(() => {
@@ -230,18 +231,18 @@ function TeacherDashboardContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100/60 dark:bg-slate-950 text-slate-900 dark:text-white antialiased transition-colors">
+    <div className="ledger-page flex min-h-screen flex-col antialiased">
       {/* HEADER */}
       <TeacherHeader
         tab={activeTab}
         setTab={setTab}
-        mobileOpen={mobileOpen}
-        setMobileOpen={setMobileOpen}
         darkMode={darkMode}
         toggleDarkMode={toggleDarkMode}
         displayName={displayName}
         logout={logout}
         router={router}
+        liveNow={today.liveNow.length}
+        pendingCount={today.pendingTotal}
       />
 
       {/* COURSE CREATION MODAL */}
@@ -266,11 +267,12 @@ function TeacherDashboardContent() {
       )}
 
       {/* MAIN CONTAINER */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main className="mx-auto w-full max-w-[1240px] flex-1 space-y-8 px-4 py-8 sm:px-8">
         {activeTab === "dashboard" && (
           <DashboardTab
             displayName={displayName}
             teacherCourses={teacherCourses}
+            today={today}
             setShowCourseForm={setShowCourseForm}
             setTab={setTab}
             setSelectedCourseId={setSelectedCourseId}
@@ -312,11 +314,6 @@ function TeacherDashboardContent() {
 
         {activeTab === "availability" && <TeacherPrivateLessonAvailabilityPanel />}
       </main>
-
-      {/* FOOTER */}
-      <footer className="py-8 mt-12 border-t border-slate-200/80 dark:border-slate-800/80 text-center text-xs text-slate-400 dark:text-slate-500">
-        <p>© 2026 Math by Seng — Teacher Workspace Console</p>
-      </footer>
 
       {/* Lesson Edit Modal */}
       {editingLesson && (

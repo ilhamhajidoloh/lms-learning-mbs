@@ -27,7 +27,6 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
   const [questionScoreOverrides, setQuestionScoreOverrides] = useState<Record<string, Record<number, number>>>({});
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   const submission = submissions.find((item) => item.id === submissionId);
   const assignment = submission ? assignments.find((item) => item.id === submission.assignmentId) : undefined;
@@ -128,8 +127,6 @@ export function QuizReviewPage({ submissionId }: { submissionId: string }) {
       <TeacherHeader
         tab="courses"
         setTab={() => router.push("/teacher")}
-        mobileOpen={mobileOpen}
-        setMobileOpen={setMobileOpen}
         darkMode={darkMode}
         toggleDarkMode={toggleDarkMode}
         displayName={displayName}
