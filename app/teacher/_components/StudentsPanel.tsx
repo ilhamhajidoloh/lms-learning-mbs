@@ -176,7 +176,79 @@ export function StudentsPanel({
 
       <section aria-label="รายชื่อนักเรียน" style={panelStyle}>
         <SectionHead n={1} title="นักเรียนในคอร์ส" meta={`${courseEnrollments.length} คน`} />
-        <div className="overflow-x-auto">
+        <div className="md:hidden">
+          {filteredEnrollments.length === 0 ? (
+            <div className="px-5 py-6 text-sm" style={{ color: lg.muted }}>
+              {searchQuery ? "ไม่พบนักเรียนที่ค้นหา" : "ยังไม่มีนักเรียนลงทะเบียนในคอร์สนี้"}
+            </div>
+          ) : (
+            filteredEnrollments.map((e, idx) => {
+              const studentSubs = submissions.filter(
+                (sub) => sub.studentId === e.studentId && courseAssignments.some((a) => a.id === sub.assignmentId)
+              );
+              const submittedCount = courseAssignments.filter((a) =>
+                studentSubs.some((sub) => sub.assignmentId === a.id)
+              ).length;
+              const complete = courseAssignments.length > 0 && submittedCount === courseAssignments.length;
+              const quizSubs = studentSubs.filter((sub) => sub.type === "quiz" && Number.isFinite(Number(sub.score)));
+              const avgScore =
+                quizSubs.length > 0
+                  ? (quizSubs.reduce((acc, sub) => acc + Number(sub.score), 0) / quizSubs.length).toFixed(1)
+                  : "–";
+
+              return (
+                <div
+                  key={e.studentId ?? idx}
+                  className="lg-row flex items-center justify-between gap-3 px-5 py-3.5"
+                  style={idx === filteredEnrollments.length - 1 ? undefined : { borderBottom: `1px solid ${lg.lineSoft}` }}
+                >
+                  <div className="min-w-0 space-y-1">
+                    <button
+                      type="button"
+                      disabled={!e.studentId}
+                      onClick={() => e.studentId && setViewingStudentId(e.studentId)}
+                      className="cursor-pointer truncate text-left text-[15px] hover:underline"
+                    >
+                      {e.studentName}
+                      {e.studentUsername && (
+                        <span className="num ml-1.5 text-xs" style={{ color: lg.muted }}>
+                          @{e.studentUsername}
+                        </span>
+                      )}
+                    </button>
+                    <div className="num flex flex-wrap gap-x-3 text-xs" style={{ color: lg.muted }}>
+                      <span style={{ color: complete ? lg.accent : lg.ink2 }}>
+                        ส่งงาน {submittedCount}/{courseAssignments.length}
+                        {complete && " ครบ"}
+                      </span>
+                      <span>เฉลี่ยควิซ {avgScore}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className={`${link} shrink-0`}
+                    style={{ color: lg.danger }}
+                    onClick={async () => {
+                      if (e.studentId && courseId) {
+                        const confirmed = await swalAlert.confirm(
+                          "ยืนยันการลบนักเรียน",
+                          `คุณต้องการลบนักเรียน "${e.studentName}" ออกจากคอร์สเรียนใช่หรือไม่?`
+                        );
+                        if (confirmed) {
+                          await teacherRemoveStudent(courseId, e.studentId);
+                        }
+                      }
+                    }}
+                  >
+                    ลบออก
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr style={{ borderBottom: `1px solid ${lg.line}`, color: lg.muted }}>

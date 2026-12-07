@@ -624,7 +624,102 @@ export function AssignmentsPanel({
               {/* Submissions table */}
               <section aria-label="รายชื่อนักเรียนที่ส่งงาน" style={panelStyle}>
                 <SectionHead n={1} title="นักเรียนที่ส่งงาน" meta={`${submissionRows.length} คน`} />
-                <div className="overflow-x-auto">
+                <div className="md:hidden">
+                  {submissionRows.map(({ id, name, submission }, rowIndex) => {
+                    const hasScore = Number.isFinite(Number(submission.score));
+                    return (
+                      <div
+                        key={submission.id}
+                        className="lg-row flex flex-col gap-2.5 px-5 py-3.5"
+                        style={
+                          rowIndex === submissionRows.length - 1
+                            ? undefined
+                            : { borderBottom: `1px solid ${lg.lineSoft}` }
+                        }
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="truncate text-[15px]">{name}</div>
+                            <div className="num truncate text-xs" style={{ color: lg.muted }}>
+                              {id} · {formatThaiDateTime(submission.submittedAt)}
+                            </div>
+                          </div>
+                          <div className="num shrink-0 text-sm">
+                            {hasScore ? (
+                              <>
+                                {Number(submission.score).toFixed(2)}
+                                <span style={{ color: lg.muted }}> / {activeAssignment.points}</span>
+                              </>
+                            ) : (
+                              <span
+                                className="rounded-[3px] px-1.5 py-0.5 text-xs"
+                                style={{ backgroundColor: lg.accent, color: lg.onAccent }}
+                              >
+                                รอตรวจ
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                          {activeAssignment.type === "quiz" ? (
+                            <button
+                              type="button"
+                              className={linkBtn}
+                              style={{ color: lg.accent }}
+                              onClick={() => {
+                                const opened = window.open(`/teacher/review/${encodeURIComponent(submission.id)}`, "_blank");
+                                if (!opened) router.push(`/teacher/review/${submission.id}`);
+                              }}
+                            >
+                              ตรวจคำตอบรายข้อ →
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className={linkBtn}
+                                style={{ color: lg.ink2 }}
+                                onClick={() =>
+                                  Swal.fire({
+                                    icon: "info",
+                                    title: "ไฟล์การบ้านที่ส่ง",
+                                    text: `${name} · ${submission.fileName || "ไม่มีชื่อไฟล์"}`,
+                                    confirmButtonText: "ตกลง",
+                                  })
+                                }
+                              >
+                                เปิดไฟล์ →
+                              </button>
+                              <button
+                                type="button"
+                                className={linkBtn}
+                                style={{ color: lg.accent }}
+                                onClick={() =>
+                                  openGradeFileModal(submission, name, activeAssignment.points)
+                                }
+                              >
+                                {hasScore ? "แก้ไขคะแนน →" : "ให้คะแนน →"}
+                              </button>
+                            </>
+                          )}
+                          {hasScore && (
+                            <button
+                              type="button"
+                              className={linkBtn}
+                              style={{ color: lg.danger }}
+                              onClick={() => handleResetScore(submission.id, name)}
+                            >
+                              รีเซ็ต
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="hidden overflow-x-auto md:block">
                   <table className="w-full border-collapse text-sm">
                     <thead>
                       <tr style={{ borderBottom: `1px solid ${lg.line}`, color: lg.muted }}>

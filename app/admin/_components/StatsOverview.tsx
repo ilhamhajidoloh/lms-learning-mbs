@@ -183,7 +183,31 @@ export function StatsOverview({
                 + เพิ่มผู้ใช้
               </button>
             </SectionHead>
-            <div className="overflow-x-auto">
+            <div className="md:hidden">
+              {loadingUsers
+                ? Array.from({ length: 4 }, (_, i) => (
+                    <div key={i} className="px-5 py-3.5" style={{ borderTop: i ? `1px solid ${lg.lineSoft}` : undefined }}>
+                      <div className="h-4 w-full rounded skeleton-text" />
+                    </div>
+                  ))
+                : recentUsers.map((u, i) => (
+                    <div
+                      key={u.id}
+                      className="lg-row flex items-center justify-between gap-3 px-5 py-3"
+                      style={{ borderTop: i ? `1px solid ${lg.lineSoft}` : undefined }}
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-normal">{u.displayName}</div>
+                        <div className="num truncate text-xs" style={{ color: lg.muted }}>
+                          @{u.username} · {formatThaiDate(u.createdAt)}
+                        </div>
+                      </div>
+                      <RoleBadge role={u.role} />
+                    </div>
+                  ))}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[520px] border-collapse text-sm">
                 <tbody>
                   {loadingUsers

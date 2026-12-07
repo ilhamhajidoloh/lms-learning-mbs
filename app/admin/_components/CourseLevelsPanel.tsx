@@ -164,7 +164,36 @@ export function CourseLevelsPanel({
             ยังไม่มีระดับชั้นในระบบ — เพิ่มระดับแรกจากแบบฟอร์มด้านล่าง
           </p>
         ) : (
-          <div className="overflow-x-auto pt-2">
+          <>
+            <div className="pt-2 md:hidden">
+              {levels.map((lvl) => {
+                const matched = courses.filter((c) => c.level === lvl.value).length;
+                return (
+                  <div
+                    key={lvl.id}
+                    className="lg-row flex items-center justify-between gap-3 px-5 py-3"
+                    style={{ borderTop: `1px solid ${lg.lineSoft}` }}
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-[15px] font-normal">{lvl.label}</div>
+                      <div className="num text-xs" style={{ color: lg.muted }}>
+                        รหัส {lvl.value} · {matched} คอร์ส
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteLevel(lvl.id, lvl.label)}
+                      className="min-h-9 shrink-0 cursor-pointer px-2 text-[13px] hover:underline"
+                      style={{ color: lg.danger }}
+                      aria-label={`ลบระดับ ${lvl.label}`}
+                    >
+                      ลบ
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hidden overflow-x-auto pt-2 md:block">
             <table className="w-full min-w-[480px] border-collapse text-sm">
               <thead>
                 <tr className="text-left" style={{ color: lg.muted }}>
@@ -203,6 +232,7 @@ export function CourseLevelsPanel({
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         <form
@@ -269,7 +299,42 @@ export function CourseLevelsPanel({
           </label>
         </SectionHead>
 
-        <div className="overflow-x-auto">
+        <div className="md:hidden">
+          {filteredCourses.length === 0 ? (
+            <div className="px-5 py-6 text-[15px]" style={{ borderTop: `1px solid ${lg.lineSoft}`, color: lg.ink2 }}>
+              {search ? `ไม่มีคอร์สที่ตรงกับ “${search}”` : "ยังไม่มีคอร์สในระบบ"}
+            </div>
+          ) : (
+            filteredCourses.map((course) => (
+              <div
+                key={course.id}
+                className="lg-row flex items-center justify-between gap-3 px-5 py-3.5"
+                style={{ borderTop: `1px solid ${lg.lineSoft}` }}
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="truncate text-[15px] font-normal">{course.title}</div>
+                  <div className="text-xs" style={{ color: lg.ink2 }}>
+                    ผู้สอน: {course.instructor}
+                  </div>
+                  <div className="num text-xs" style={{ color: lg.muted }}>
+                    {course.levelLabel || "ไม่ระบุ"} ({course.level || "—"}) · {course.lessonsCount} บทเรียน
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openEditor(course)}
+                  className="min-h-9 shrink-0 cursor-pointer px-2 text-[13px] hover:underline"
+                  style={{ color: lg.accent }}
+                  aria-label={`แก้ไขระดับชั้นของ ${course.title}`}
+                >
+                  แก้ไข
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[680px] border-collapse text-sm">
             <thead>
               <tr className="text-left" style={{ color: lg.muted }}>

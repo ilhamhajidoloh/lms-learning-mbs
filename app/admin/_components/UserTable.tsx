@@ -163,7 +163,126 @@ export function UserTable({
         </div>
       )}
 
-      <div className="overflow-x-auto">
+      {/* Mobile card list */}
+      <div className="md:hidden">
+        {loadingUsers ? (
+          Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="px-5 py-3.5" style={{ borderTop: `1px solid ${lg.lineSoft}` }}>
+              <div className="h-4 w-full rounded skeleton-text" />
+            </div>
+          ))
+        ) : filtered.length === 0 ? (
+          <div className="px-5 py-6 text-[15px]" style={{ borderTop: `1px solid ${lg.lineSoft}`, color: lg.ink2 }}>
+            {search ? (
+              <>
+                ไม่พบบัญชีที่ตรงกับ “{search}”{" "}
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="cursor-pointer text-sm underline"
+                  style={{ color: lg.accent }}
+                >
+                  ล้างคำค้นหา
+                </button>
+              </>
+            ) : (
+              "ไม่มีผู้ใช้ในหมวดนี้"
+            )}
+          </div>
+        ) : (
+          <>
+            {selectable.length > 0 && (
+              <label
+                className="flex cursor-pointer items-center gap-2.5 px-5 py-2.5 text-xs"
+                style={{ borderTop: `1px solid ${lg.lineSoft}`, color: lg.muted }}
+              >
+                <input
+                  type="checkbox"
+                  aria-label="เลือกทั้งหมดในหน้านี้"
+                  checked={allSelected}
+                  onChange={() => onSetSelection(allSelected ? [] : selectable.map((u) => u.id))}
+                  className="h-4 w-4 cursor-pointer"
+                  style={{ accentColor: "var(--lg-accent)" }}
+                />
+                <span>เลือกทั้งหมด ({selectable.length})</span>
+              </label>
+            )}
+            {filtered.map((u) => {
+              const isSelf = u.id === currentUserId;
+              const isSelected = selectedIds.has(u.id);
+              return (
+                <div
+                  key={u.id}
+                  className="lg-row flex flex-col gap-2.5 px-5 py-3.5"
+                  style={{
+                    borderTop: `1px solid ${lg.lineSoft}`,
+                    backgroundColor: isSelected ? lg.selected : undefined,
+                  }}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <input
+                        type="checkbox"
+                        aria-label={`เลือก ${u.displayName}`}
+                        checked={isSelected}
+                        disabled={isSelf}
+                        onChange={() => onToggleSelect(u.id)}
+                        className="mt-1 h-4 w-4 shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                        style={{ accentColor: "var(--lg-accent)" }}
+                      />
+                      <div className="min-w-0">
+                        <div className="truncate text-[15px] font-normal">
+                          {u.displayName}
+                          {isSelf && (
+                            <span className="num ml-1.5 text-[11px]" style={{ color: lg.accent }}>
+                              (คุณ)
+                            </span>
+                          )}
+                        </div>
+                        <div className="num truncate text-xs" style={{ color: lg.muted }}>
+                          @{u.username}
+                        </div>
+                      </div>
+                    </div>
+                    <RoleBadge role={u.role} />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pl-6.5">
+                    <div className="num text-xs" style={{ color: lg.muted }}>
+                      {u.role === "student" ? `${levelLabel(levels, u.studentLevel)} · ` : ""}
+                      {formatThaiDate(u.createdAt)}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(u)}
+                        className="min-h-9 cursor-pointer px-1 text-[13px] hover:underline"
+                        style={{ color: lg.accent }}
+                        aria-label={`แก้ไข ${u.displayName}`}
+                      >
+                        แก้ไข
+                      </button>
+                      {!isSelf && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteId(u.id)}
+                          className="min-h-9 cursor-pointer px-1 text-[13px] hover:underline"
+                          style={{ color: lg.danger }}
+                          aria-label={`ลบ ${u.displayName}`}
+                        >
+                          ลบ
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </>
+        )}
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[680px] border-collapse text-sm">
           <thead>
             <tr className="text-left" style={{ color: lg.muted }}>
