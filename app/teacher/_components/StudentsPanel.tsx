@@ -127,7 +127,10 @@ export function StudentsPanel({
                           type="button"
                           className={link}
                           style={{ color: lg.accent }}
-                          onClick={() => router.push(`/teacher/review/${sub.id}`)}
+                          onClick={() => {
+                            const opened = window.open(`/teacher/review/${encodeURIComponent(sub.id)}`, "_blank");
+                            if (!opened) router.push(`/teacher/review/${sub.id}`);
+                          }}
                         >
                           ตรวจคำตอบ ({(sub.score ?? 0).toFixed(2)}/{a.points}) →
                         </button>

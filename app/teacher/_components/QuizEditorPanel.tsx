@@ -16,6 +16,7 @@ interface QuizEditorPanelProps {
   initialLessonId?: string;
   onBack: () => void;
   lessons: Lesson[];
+  standalone?: boolean;
 }
 
 export function QuizEditorPanel({
@@ -25,6 +26,7 @@ export function QuizEditorPanel({
   initialLessonId,
   onBack,
   lessons,
+  standalone = false,
 }: QuizEditorPanelProps) {
   const { updateAssignment, addAssignment } = useUser();
 
@@ -162,9 +164,10 @@ export function QuizEditorPanel({
           questions: quizQuestions,
           createdAt: Date.now(),
         };
-        addAssignment(newQuiz);
-        toast.success("สร้างแบบทดสอบเรียบร้อยแล้ว!");
-        onBack();
+        const res = await addAssignment(newQuiz);
+        if (res.success) {
+          onBack();
+        }
       } else if (a) {
         const updated: Assignment = {
           ...a,
@@ -191,9 +194,11 @@ export function QuizEditorPanel({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 text-left">
-      <button type="button" onClick={onBack} className="num cursor-pointer self-start text-xs hover:underline" style={{ color: lg.accent }}>
-        ← กลับรายการงาน
-      </button>
+      {!standalone && (
+        <button type="button" onClick={onBack} className="num cursor-pointer self-start text-xs hover:underline" style={{ color: lg.accent }}>
+          ← กลับรายการงาน
+        </button>
+      )}
 
       {/* Title + save */}
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">

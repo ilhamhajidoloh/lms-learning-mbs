@@ -19,7 +19,8 @@ interface QuizPlayerProps {
   quizAnswers: Record<number, number | number[] | string | Record<number, number>>;
   setQuizAnswers: React.Dispatch<React.SetStateAction<Record<number, number | number[] | string | Record<number, number>>>>;
   setSelectedAssignmentId: React.Dispatch<React.SetStateAction<string | null>>;
-  addSubmission: (submission: StudentSubmission) => void;
+  onQuizSubmitted?: () => void;
+  addSubmission: (submission: StudentSubmission) => Promise<{ success: boolean; error?: string }> | void;
   currentUserId: string | null;
   displayName: string;
   activeLessonId?: string | null;
@@ -121,6 +122,7 @@ export function QuizPlayer({
   quizAnswers,
   setQuizAnswers,
   setSelectedAssignmentId,
+  onQuizSubmitted,
   addSubmission,
   currentUserId,
   displayName,
@@ -172,7 +174,7 @@ export function QuizPlayer({
     });
 
     const submissionAnswers = questions.map((_, index) => quizAnswers[index] !== undefined ? quizAnswers[index] : -1);
-    await addSubmission({
+    const res = await addSubmission({
       id: Math.random().toString(),
       studentId: currentUserId || "",
       studentName: displayName,
@@ -183,14 +185,14 @@ export function QuizPlayer({
       answers: submissionAnswers,
       submittedAt: Date.now(),
     });
+    if (res && !res.success) return;
 
     const targetLessonId = activeTask.lessonId || activeLessonId;
     if (targetLessonId) {
-      toggleLessonComplete(targetLessonId, true);
+      await toggleLessonComplete(targetLessonId, true);
     }
 
     setQuizAnswers({});
-    setSelectedAssignmentId(null);
 
     if (timedOut) {
       await Swal.fire({
@@ -207,7 +209,13 @@ export function QuizPlayer({
         confirmButtonColor: "#1f6b45",
       });
     }
-  }, [activeLessonId, activeTask.id, activeTask.lessonId, addSubmission, currentUserId, displayName, questions, quizAnswers, setQuizAnswers, setSelectedAssignmentId, toggleLessonComplete]);
+
+    if (onQuizSubmitted) {
+      onQuizSubmitted();
+    } else {
+      setSelectedAssignmentId(null);
+    }
+  }, [activeLessonId, activeTask.id, activeTask.lessonId, addSubmission, currentUserId, displayName, onQuizSubmitted, questions, quizAnswers, setQuizAnswers, setSelectedAssignmentId, toggleLessonComplete]);
 
   useEffect(() => {
     if (!isTimedQuiz || sub) return;
@@ -369,6 +377,7 @@ export function QuizPlayer({
               showCorrectAnswer={quizReviewMode === "full"}
               showScore={showScores}
               earnedPoints={reviewQuestionScore}
+              teacherComment={sub.questionComments?.[reviewQuestionIndex]}
             />
           </>
         )}
