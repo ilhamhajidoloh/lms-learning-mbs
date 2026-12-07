@@ -141,9 +141,6 @@ export function DashboardTab({
           <Link href="/teacher/live-classes" className={linkBtn} style={{ color: lg.accent }}>
             ห้องเรียนสด →
           </Link>
-          <Link href="/teacher/broadcasts" className={linkBtn} style={{ color: lg.accent }}>
-            ถ่ายทอด OBS →
-          </Link>
         </SectionHead>
         {scheduleCount === 0 ? (
           <Empty>{today.loading ? "กำลังโหลด…" : "ยังไม่มีห้องเรียนสดหรือนัดสอนส่วนตัวที่กำลังจะถึง"}</Empty>

@@ -223,7 +223,7 @@ export function AddLessonModal({
         <Field
           label="ลิงก์วิดีโอ YouTube (ไม่บังคับ)"
           htmlFor="lesson-video"
-          hint="รองรับคลิปปกติ ลิงก์แบบไม่เป็นสาธารณะ (Unlisted) หรือไลฟ์สตรีม"
+          hint="รองรับคลิปปกติ หรือลิงก์แบบไม่เป็นสาธารณะ (Unlisted)"
         >
           <input
             id="lesson-video"

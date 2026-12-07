@@ -92,7 +92,6 @@ mustUse("app/api/lessons/route.ts", "assertCanManageCourse", "getLessonContext",
 mustUse("app/api/assignments/route.ts", "assertCanManageCourse", "getAssignmentContext", "childTargetGroupOnCreate", "isSameCourse");
 mustUse("app/api/submissions/route.ts", "authorizeCourseRead", "getAssignmentContext", "assertCanManageCourse");
 mustUse("app/api/lessons/complete/route.ts", "authorizeCourseRead");
-mustUse("app/api/lesson-live/route.ts", "authorizeCourseRead");
 for (const f of ["lib/courseAccess.ts", "lib/accessPolicy.ts", "app/api/submissions/route.ts", "app/api/lessons/complete/route.ts"]) {
   const code = read(f).split("\n").filter((l) => !l.trim().startsWith("//") && !l.trim().startsWith("*") && !l.trim().startsWith("/*")).join("\n");
   assert.ok(!code.includes("group_name"), `${f} must not use group_name`);

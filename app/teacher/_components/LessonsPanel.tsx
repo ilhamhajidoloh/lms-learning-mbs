@@ -5,7 +5,6 @@ import { lg, panelStyle, btn, inputClass, inputStyle } from "@/app/components/le
 import { alert } from "@/lib/swal";
 import { useUser, type Chapter, type Lesson, type Topic } from "@/app/context/UserContext";
 import { Portal } from "@/app/components/Portal";
-import { LessonBroadcastButton } from "./LessonBroadcastButton";
 
 interface LessonsPanelProps {
   lessons: Lesson[];
@@ -441,11 +440,6 @@ export function LessonsPanel({
                                   </div>
 
                                   <div className="flex flex-wrap items-center justify-end gap-2">
-                                    <LessonBroadcastButton
-                                      lessonId={lesson.id}
-                                      lessonTitle={lesson.title}
-                                      disabled={!lesson.isPublished}
-                                    />
                                     {!readOnly && (
                                       <>
                                         <StateBtn
