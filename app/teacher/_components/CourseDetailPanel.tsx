@@ -93,10 +93,14 @@ export function CourseDetailPanel({
     void apiFetch<{ levels: string[] }>(
       `/api/courses/classes?courseId=${encodeURIComponent(selectedCourse.id)}`
     ).then(({ data }) => {
-      setCourseLevels(data?.levels ?? []);
-      setSelectedClass("all");
+      // A single-class course has its class on the course itself, even before any student enrols.
+      const fromCourse = selectedCourse.level && selectedCourse.level !== "all" ? [selectedCourse.level] : [];
+      const merged = Array.from(new Set([...fromCourse, ...(data?.levels ?? [])]));
+      setCourseLevels(merged);
+      // Only one class to choose from: start in it rather than in the read-only "all" view.
+      setSelectedClass(merged.length === 1 ? merged[0] : "all");
     });
-  }, [selectedCourse.id]);
+  }, [selectedCourse.id, selectedCourse.level]);
 
   useEffect(() => {
     setContentClassContext(selectedClass);
