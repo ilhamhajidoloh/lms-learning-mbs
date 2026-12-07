@@ -38,20 +38,20 @@ export function AdminHeader({
   current,
 }: AdminHeaderProps) {
   const iconBtn =
-    "inline-flex h-11 w-11 items-center justify-center rounded-md transition-colors cursor-pointer";
+    "inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-md transition-colors cursor-pointer";
 
   return (
     <header
       className="sticky top-0 z-50"
       style={{ backgroundColor: lg.ground, borderBottom: `1px solid ${lg.ink}` }}
     >
-      <div className="mx-auto flex min-h-16 max-w-[1240px] flex-wrap items-center gap-x-8 gap-y-2 px-4 sm:px-8">
+      <div className="mx-auto flex min-h-14 max-w-[1240px] flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-2 sm:px-8 lg:min-h-16 lg:flex-nowrap lg:gap-x-8 lg:pt-0">
         <Link
           href="/admin"
           title="กลับหน้าหลักผู้ดูแลระบบ"
-          className="flex items-baseline gap-2.5 transition-opacity hover:opacity-75"
+          className="flex shrink-0 items-baseline gap-2 transition-opacity hover:opacity-75"
         >
-          <span className="text-[19px] font-semibold tracking-tight">Math by Seng</span>
+          <span className="text-[17px] font-semibold tracking-tight sm:text-[19px]">Math by Seng</span>
           <span className="num text-xs" style={{ color: lg.muted }}>
             / admin
           </span>
@@ -60,7 +60,8 @@ export function AdminHeader({
         <nav
           role="tablist"
           aria-label="เมนูผู้ดูแลระบบ"
-          className="order-last -mx-3 flex w-full gap-1 overflow-x-auto overflow-y-hidden md:order-none md:mx-0 md:w-auto md:flex-1"
+          className="order-last -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto overflow-y-hidden border-t px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-8 sm:w-[calc(100%+4rem)] sm:px-8 lg:order-none lg:mx-0 lg:w-auto lg:min-w-0 lg:flex-1 lg:border-t-0 lg:px-0"
+          style={{ borderColor: lg.lineSoft }}
         >
           {tabs.map((t) => {
             const selected = !current && t.id === activeTab;
@@ -71,7 +72,7 @@ export function AdminHeader({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => onTabChange(t.id)}
-                className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-3 pb-[18px] pt-5 text-[15px]"
+                className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap px-3 pb-3 pt-2.5 text-[14px] sm:text-[15px] lg:pb-[18px] lg:pt-5"
                 style={{
                   color: selected ? lg.ink : lg.ink2,
                   fontWeight: selected ? 500 : 300,
@@ -96,7 +97,7 @@ export function AdminHeader({
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:ml-0">
           <button
             type="button"
             onClick={toggleDarkMode}
@@ -113,7 +114,7 @@ export function AdminHeader({
             onClick={onProfileClick}
             aria-current={current === "profile" ? "page" : undefined}
             title="ดูโปรไฟล์ส่วนตัว"
-            className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md py-1 pl-1 pr-3"
+            className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md py-1 pl-1 pr-2 sm:min-h-11 sm:gap-2.5 sm:pr-3"
             style={
               current === "profile"
                 ? { border: `1.5px solid ${lg.ink}`, backgroundColor: lg.selected, color: lg.ink, fontWeight: 500 }
