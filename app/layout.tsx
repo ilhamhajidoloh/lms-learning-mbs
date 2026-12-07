@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Kanit } from "next/font/google";
+import { IBM_Plex_Mono, Inter, Kanit } from "next/font/google";
 import "./globals.css";
 import { UserProvider } from "./context/UserContext";
 import { GlobalThemeToggle } from "./components/GlobalThemeToggle";
@@ -26,6 +26,12 @@ const kanit = Kanit({
   weight: ["300", "400", "500", "600", "700"],
 });
 
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
 export const metadata: Metadata = {
   title: "Math by Seng | LMS Platform",
   description: "ระบบการเรียนรู้ออนไลน์ที่ทันสมัยและเข้าใจง่าย สำหรับหลากหลายรายวิชา",
@@ -40,7 +46,7 @@ export default function RootLayout({
     <html
       lang="th"
       suppressHydrationWarning
-      className={`${inter.variable} ${kanit.variable} h-full antialiased`}
+      className={`${inter.variable} ${kanit.variable} ${plexMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

@@ -1,388 +1,276 @@
-import React from "react";
-import {
-  ShieldCheck,
-  Users,
-  School,
-  GraduationCap,
-  ArrowRight,
-  UserPlus,
-  Clock,
-  Layers,
-  Sparkles,
-} from "lucide-react";
-import { tx } from "../../lib/theme";
+import React, { useState } from "react";
+import type { AppUser, Course, CourseLevelOption } from "../../context/UserContext";
+import { formatThaiDate } from "../../lib/date";
+import type { AdminTab } from "./AdminHeader";
+import { RoleBadge } from "./RoleBadge";
+import { RequestRow, RequestSkeleton, type SignupRequest } from "./SignupRequestsPanel";
+import { lg, panelStyle, btn, SectionHead, RoleGlyph } from "./ledger";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PREVIEW_ROWS = 5;
 
 interface StatsOverviewProps {
-  displayName: string;
-  counts: {
-    total: number;
-    admin: number;
-    teacher: number;
-    student: number;
-  };
-  pendingRequestsCount?: number;
-  onNavigateTab?: (tab: "overview" | "requests" | "users" | "levels") => void;
-  onOpenCreateUser?: () => void;
+  counts: { total: number; admin: number; teacher: number; student: number };
+  users: AppUser[];
+  loadingUsers: boolean;
+  requests: SignupRequest[];
+  loadingRequests: boolean;
+  onReview: (request: SignupRequest, action: "approve" | "reject") => void;
+  levels: CourseLevelOption[];
+  courses: Course[];
+  onNavigateTab: (tab: AdminTab) => void;
+  onOpenCreateUser: () => void;
+}
+
+const pct = (n: number, total: number) => (total ? (n / total) * 100 : 0);
+const fmtPct = (n: number, total: number) => `${pct(n, total).toFixed(1)}%`;
+
+function StatCell({
+  label,
+  value,
+  note,
+  glyph,
+  last,
+}: {
+  label: string;
+  value: number;
+  note: React.ReactNode;
+  glyph?: React.ReactNode;
+  last?: boolean;
+}) {
+  return (
+    <div
+      className="px-6 py-5"
+      style={last ? undefined : { borderRight: `1px solid ${lg.lineSoft}` }}
+    >
+      <div className="flex items-center gap-2 text-[13px]" style={{ color: lg.muted }}>
+        {glyph}
+        {label}
+      </div>
+      <div className="num mt-1 text-4xl font-medium leading-tight">{value.toLocaleString()}</div>
+      <div className="num mt-0.5 text-xs">{note}</div>
+    </div>
+  );
 }
 
 export function StatsOverview({
-  displayName,
   counts,
-  pendingRequestsCount = 0,
+  users,
+  loadingUsers,
+  requests,
+  loadingRequests,
+  onReview,
+  levels,
+  courses,
   onNavigateTab,
   onOpenCreateUser,
 }: StatsOverviewProps) {
-  // Calculations for proportions
-  const total = counts.total || 1;
-  const adminPct = Math.round((counts.admin / total) * 100);
-  const teacherPct = Math.round((counts.teacher / total) * 100);
-  const studentPct = Math.max(0, 100 - adminPct - teacherPct);
+  // Captured once per mount so render stays pure.
+  const [now] = useState(() => Date.now());
+  const newIn30Days = users.filter((u) => now - u.createdAt <= 30 * DAY_MS).length;
+
+  const recentUsers = [...users].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
+
+  const levelRows = levels.map((l) => ({
+    ...l,
+    students: users.filter((u) => u.role === "student" && u.studentLevel === l.value).length,
+    courses: courses.filter((c) => c.level === l.value).length,
+  }));
+  const maxStudents = Math.max(1, ...levelRows.map((l) => l.students));
+
+  const seeAll = (tab: AdminTab, label: string) => (
+    <button
+      type="button"
+      onClick={() => onNavigateTab(tab)}
+      className="num cursor-pointer text-xs hover:underline"
+      style={{ color: lg.accent }}
+    >
+      {label} →
+    </button>
+  );
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* ── HERO BANNER ────────────────────────────────────────── */}
-      <div
-        className="relative overflow-hidden rounded-3xl p-6 sm:p-8 lg:p-10 shadow-xl border"
-        style={{
-          background:
-            "radial-gradient(ellipse 80% 50% at 50% -20%, rgba(244, 63, 94, 0.25), transparent), linear-gradient(135deg, #180d1b 0%, #111827 50%, #0d1527 100%)",
-          borderColor: "rgba(244, 63, 94, 0.2)",
-        }}
-      >
-        {/* Subtle background glow element */}
-        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-80 h-80 rounded-full bg-rose-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-16 w-72 h-72 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-rose-300 backdrop-blur-md border border-white/10">
-              <Sparkles className="h-3.5 w-3.5 text-rose-400" />
-              <span>Admin Console • แผงควบคุมระบบภาพรวม</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight">
-              ยินดีต้อนรับ, <span className="bg-gradient-to-r from-rose-400 via-pink-400 to-amber-300 bg-clip-text text-transparent">{displayName}</span>
-            </h1>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              จัดการผู้ใช้งานในระบบ Math by Seng LMS ตรวจสอบคำขอสมัครสมาชิก และกำหนดระดับชั้นเรียนได้อย่างครบถ้วนในที่เดียว
-            </p>
-          </div>
-
-          {/* Quick Action buttons on Hero */}
-          <div className="flex flex-wrap items-center gap-3">
-            {pendingRequestsCount > 0 && onNavigateTab && (
-              <button
-                type="button"
-                onClick={() => onNavigateTab("requests")}
-                className="px-4 py-2.5 rounded-2xl text-xs font-bold text-amber-950 bg-amber-400 hover:bg-amber-300 shadow-lg shadow-amber-500/20 transition-all duration-200 active:scale-95 flex items-center gap-2 cursor-pointer"
-              >
-                <Clock className="h-4 w-4" />
-                <span>มี {pendingRequestsCount} คำขอรออนุมัติ</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+    <div className="flex flex-col gap-8">
+      {/* ── Totals strip ─────────────────────────────────────── */}
+      <section aria-label="สรุปจำนวนผู้ใช้" style={panelStyle}>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
+          <StatCell
+            label="ผู้ใช้ทั้งหมด"
+            value={counts.total}
+            note={<span style={{ color: lg.accent }}>+{newIn30Days} ใน 30 วัน</span>}
+          />
+          <StatCell
+            label="ผู้ดูแลระบบ"
+            glyph={<RoleGlyph role="admin" size={18} />}
+            value={counts.admin}
+            note={<span style={{ color: lg.muted }}>{fmtPct(counts.admin, counts.total)}</span>}
+          />
+          <StatCell
+            label="ครูผู้สอน"
+            glyph={<RoleGlyph role="teacher" size={18} />}
+            value={counts.teacher}
+            note={<span style={{ color: lg.muted }}>{fmtPct(counts.teacher, counts.total)}</span>}
+          />
+          <StatCell
+            label="นักเรียน"
+            glyph={<RoleGlyph role="student" size={18} />}
+            value={counts.student}
+            note={<span style={{ color: lg.muted }}>{fmtPct(counts.student, counts.total)}</span>}
+            last
+          />
+        </div>
+        <div className="px-6 pb-4 pt-3.5" style={{ borderTop: `1px solid ${lg.lineSoft}` }}>
+          <div
+            className="flex h-2.5 gap-0.5"
+            role="img"
+            aria-label={`สัดส่วน: ผู้ดูแล ${counts.admin}, ครู ${counts.teacher}, นักเรียน ${counts.student}`}
+          >
+            {counts.admin > 0 && (
+              <div style={{ width: `${pct(counts.admin, counts.total)}%`, minWidth: 4, backgroundColor: lg.ink }} />
             )}
-
-            {onOpenCreateUser && (
-              <button
-                type="button"
-                onClick={onOpenCreateUser}
-                className="px-4 py-2.5 rounded-2xl text-xs font-bold text-white bg-rose-500 hover:bg-rose-600 shadow-lg shadow-rose-500/25 transition-all duration-200 active:scale-95 flex items-center gap-2 cursor-pointer"
-              >
-                <UserPlus className="h-4 w-4" />
-                <span>เพิ่มผู้ใช้ใหม่</span>
-              </button>
+            {counts.teacher > 0 && (
+              <div style={{ width: `${pct(counts.teacher, counts.total)}%`, minWidth: 4, backgroundColor: lg.muted }} />
+            )}
+            {counts.student > 0 && (
+              <div
+                className="flex-1"
+                style={{
+                  background: `repeating-linear-gradient(90deg, ${lg.line} 0 1px, ${lg.lineSoft} 1px 8px)`,
+                }}
+              />
             )}
           </div>
+          <div className="num mt-1.5 flex justify-between text-[11px]" style={{ color: lg.muted }} aria-hidden="true">
+            <span>0</span>
+            <span>¼</span>
+            <span>½</span>
+            <span>¾</span>
+            <span>1</span>
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* ── STATS CARDS GRID ───────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {/* Total Users */}
-        <div
-          className="rounded-3xl p-5 sm:p-6 border relative overflow-hidden transition-all duration-200 card-hover-sm group"
-          style={{
-            backgroundColor: tx.surface,
-            borderColor: tx.borderS,
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider" style={{ color: tx.muted }}>
-              ผู้ใช้งานทั้งหมด
-            </span>
-            <div className="h-11 w-11 rounded-2xl bg-slate-500/10 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-transform group-hover:scale-110">
-              <Users className="h-5 w-5" />
-            </div>
-          </div>
-          <div className="mt-4 flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-black tracking-tight" style={{ color: tx.primary }}>
-              {counts.total.toLocaleString()}
-            </span>
-            <span className="text-xs font-medium" style={{ color: tx.muted }}>
-              บัญชี
-            </span>
-          </div>
-          <p className="text-[11px] mt-2 font-medium" style={{ color: tx.muted }}>
-            รวมบัญชีทุกระดับสิทธิ์ในระบบ
-          </p>
-        </div>
-
-        {/* Admins */}
-        <div
-          className="rounded-3xl p-5 sm:p-6 border relative overflow-hidden transition-all duration-200 card-hover-sm group"
-          style={{
-            backgroundColor: tx.surface,
-            borderColor: tx.borderS,
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-rose-500">
-              ผู้ดูแลระบบ (Admin)
-            </span>
-            <div className="h-11 w-11 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center transition-transform group-hover:scale-110">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-          </div>
-          <div className="mt-4 flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-black tracking-tight text-rose-500">
-              {counts.admin.toLocaleString()}
-            </span>
-            <span className="text-xs font-medium" style={{ color: tx.muted }}>
-              คน ({adminPct}%)
-            </span>
-          </div>
-          <p className="text-[11px] mt-2 font-medium" style={{ color: tx.muted }}>
-            สิทธิ์การจัดการระบบขั้นสูงสุด
-          </p>
-        </div>
-
-        {/* Teachers */}
-        <div
-          className="rounded-3xl p-5 sm:p-6 border relative overflow-hidden transition-all duration-200 card-hover-sm group"
-          style={{
-            backgroundColor: tx.surface,
-            borderColor: tx.borderS,
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              ครูผู้สอน (Teacher)
-            </span>
-            <div className="h-11 w-11 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center transition-transform group-hover:scale-110">
-              <School className="h-5 w-5" />
-            </div>
-          </div>
-          <div className="mt-4 flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-600 dark:text-emerald-400">
-              {counts.teacher.toLocaleString()}
-            </span>
-            <span className="text-xs font-medium" style={{ color: tx.muted }}>
-              คน ({teacherPct}%)
-            </span>
-          </div>
-          <p className="text-[11px] mt-2 font-medium" style={{ color: tx.muted }}>
-            ผู้ดูแลบทเรียนและห้องเรียนสด
-          </p>
-        </div>
-
-        {/* Students */}
-        <div
-          className="rounded-3xl p-5 sm:p-6 border relative overflow-hidden transition-all duration-200 card-hover-sm group"
-          style={{
-            backgroundColor: tx.surface,
-            borderColor: tx.borderS,
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
-              นักเรียน (Student)
-            </span>
-            <div className="h-11 w-11 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center transition-transform group-hover:scale-110">
-              <GraduationCap className="h-5 w-5" />
-            </div>
-          </div>
-          <div className="mt-4 flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-black tracking-tight text-purple-600 dark:text-purple-400">
-              {counts.student.toLocaleString()}
-            </span>
-            <span className="text-xs font-medium" style={{ color: tx.muted }}>
-              คน ({studentPct}%)
-            </span>
-          </div>
-          <p className="text-[11px] mt-2 font-medium" style={{ color: tx.muted }}>
-            ผู้เรียนที่ลงทะเบียนในระบบ
-          </p>
-        </div>
-      </div>
-
-      {/* ── RATIO DISTRIBUTION & SHORTCUT CARDS ─────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* User Distribution Bar Card */}
-        <div
-          className="lg:col-span-2 rounded-3xl p-6 sm:p-7 border"
-          style={{
-            backgroundColor: tx.surface,
-            borderColor: tx.borderS,
-          }}
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="font-bold text-base" style={{ color: tx.primary }}>
-                สัดส่วนผู้ใช้งานในระบบ
-              </h3>
-              <p className="text-xs mt-0.5" style={{ color: tx.muted }}>
-                การกระจายตัวของบทบาทผู้ใช้ทั้งหมด
+      <div className="flex flex-wrap items-start gap-8">
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-8">
+          {/* ── 1. Pending requests ───────────────────────────── */}
+          <section style={panelStyle}>
+            <SectionHead n={1} title="คำขอสมัครที่รออนุมัติ" meta={`${requests.length} รายการ`} />
+            {loadingRequests ? (
+              <RequestSkeleton />
+            ) : requests.length === 0 ? (
+              <p className="m-0 px-6 py-7 text-[15px]" style={{ color: lg.ink2 }}>
+                ไม่มีคำขอค้าง{" "}
+                <span className="num text-xs" style={{ color: lg.muted }}>
+                  · ∅
+                </span>
               </p>
-            </div>
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-500/10" style={{ color: tx.secondary }}>
-              100% ครบถ้วน
-            </span>
-          </div>
-
-          {/* Segmented Multi-Bar */}
-          <div className="w-full h-4 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden flex my-5 p-0.5 gap-0.5">
-            <div
-              style={{ width: `${Math.max(adminPct, counts.admin > 0 ? 3 : 0)}%` }}
-              className="h-full bg-rose-500 rounded-l-full transition-all duration-500"
-              title={`Admin: ${counts.admin} คน (${adminPct}%)`}
-            />
-            <div
-              style={{ width: `${Math.max(teacherPct, counts.teacher > 0 ? 3 : 0)}%` }}
-              className="h-full bg-emerald-500 transition-all duration-500"
-              title={`Teacher: ${counts.teacher} คน (${teacherPct}%)`}
-            />
-            <div
-              style={{ width: `${Math.max(studentPct, counts.student > 0 ? 3 : 0)}%` }}
-              className="h-full bg-purple-500 rounded-r-full transition-all duration-500"
-              title={`Student: ${counts.student} คน (${studentPct}%)`}
-            />
-          </div>
-
-          {/* Detailed Legends */}
-          <div className="grid grid-cols-3 gap-3 pt-2">
-            <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-rose-500/5 border border-rose-500/15">
-              <span className="h-3 w-3 rounded-full bg-rose-500 shrink-0" />
-              <div>
-                <p className="text-[11px] font-bold text-rose-500">Admin</p>
-                <p className="text-xs font-black" style={{ color: tx.primary }}>
-                  {counts.admin} <span className="text-[10px] font-normal" style={{ color: tx.muted }}>({adminPct}%)</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/15">
-              <span className="h-3 w-3 rounded-full bg-emerald-500 shrink-0" />
-              <div>
-                <p className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">Teacher</p>
-                <p className="text-xs font-black" style={{ color: tx.primary }}>
-                  {counts.teacher} <span className="text-[10px] font-normal" style={{ color: tx.muted }}>({teacherPct}%)</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-purple-500/5 border border-purple-500/15">
-              <span className="h-3 w-3 rounded-full bg-purple-500 shrink-0" />
-              <div>
-                <p className="text-[11px] font-bold text-purple-600 dark:text-purple-400">Student</p>
-                <p className="text-xs font-black" style={{ color: tx.primary }}>
-                  {counts.student} <span className="text-[10px] font-normal" style={{ color: tx.muted }}>({studentPct}%)</span>
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Quick Hub Navigation Card */}
-        <div
-          className="rounded-3xl p-6 sm:p-7 border flex flex-col justify-between"
-          style={{
-            backgroundColor: tx.surface,
-            borderColor: tx.borderS,
-          }}
-        >
-          <div>
-            <h3 className="font-bold text-base flex items-center gap-2" style={{ color: tx.primary }}>
-              <Sparkles className="h-4.5 w-4.5 text-amber-500" />
-              ทางลัดการจัดการ
-            </h3>
-            <p className="text-xs mt-0.5" style={{ color: tx.muted }}>
-              เข้าถึงส่วนการทำงานหลักของระบบอย่างรวดเร็ว
-            </p>
-          </div>
-
-          <div className="space-y-2.5 mt-5">
-            {onNavigateTab && (
+            ) : (
               <>
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab("users")}
-                  className="w-full flex items-center justify-between p-3 rounded-2xl transition-all duration-200 text-left border group hover:border-indigo-500/40"
-                  style={{ backgroundColor: tx.elevated, borderColor: tx.borderS }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
-                      <Users className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold" style={{ color: tx.primary }}>
-                        จัดการบัญชีผู้ใช้
-                      </p>
-                      <p className="text-[10px]" style={{ color: tx.muted }}>
-                        ค้นหา แก้ไข และปรับเปลี่ยนสิทธิ์
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-slate-400 group-hover:translate-x-1 group-hover:text-indigo-500 transition-all" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab("requests")}
-                  className="w-full flex items-center justify-between p-3 rounded-2xl transition-all duration-200 text-left border group hover:border-amber-500/40"
-                  style={{ backgroundColor: tx.elevated, borderColor: tx.borderS }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
-                      <Clock className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold" style={{ color: tx.primary }}>
-                        คำขอสมัครสมาชิก
-                      </p>
-                      <p className="text-[10px]" style={{ color: tx.muted }}>
-                        อนุมัติหรือปฏิเสธคำขอใหม่ ({pendingRequestsCount})
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-slate-400 group-hover:translate-x-1 group-hover:text-amber-500 transition-all" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab("levels")}
-                  className="w-full flex items-center justify-between p-3 rounded-2xl transition-all duration-200 text-left border group hover:border-purple-500/40"
-                  style={{ backgroundColor: tx.elevated, borderColor: tx.borderS }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center">
-                      <Layers className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold" style={{ color: tx.primary }}>
-                        ประเภทและระดับชั้น
-                      </p>
-                      <p className="text-[10px]" style={{ color: tx.muted }}>
-                        ตั้งค่าระดับชั้นเรียนและคอร์ส
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-slate-400 group-hover:translate-x-1 group-hover:text-purple-500 transition-all" />
-                </button>
+                {requests.slice(0, PREVIEW_ROWS).map((r, i) => (
+                  <RequestRow key={r.id} request={r} index={i} onReview={onReview} />
+                ))}
+                {requests.length > PREVIEW_ROWS && (
+                  <div className="px-6 py-3">{seeAll("requests", `ดูอีก ${requests.length - PREVIEW_ROWS} รายการ`)}</div>
+                )}
               </>
             )}
-          </div>
+          </section>
+
+          {/* ── 2. Newest users ───────────────────────────────── */}
+          <section style={panelStyle}>
+            <SectionHead n={2} title="ผู้ใช้ล่าสุด" meta={`${counts.total} บัญชี`}>
+              <button type="button" onClick={onOpenCreateUser} className={btn.base} style={btn.ink}>
+                + เพิ่มผู้ใช้
+              </button>
+            </SectionHead>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] border-collapse text-sm">
+                <tbody>
+                  {loadingUsers
+                    ? Array.from({ length: 4 }, (_, i) => (
+                        <tr key={i} style={{ borderTop: i ? `1px solid ${lg.lineSoft}` : undefined }}>
+                          <td className="px-6 py-3.5">
+                            <div className="h-4 w-full rounded skeleton-text" />
+                          </td>
+                        </tr>
+                      ))
+                    : recentUsers.map((u, i) => (
+                        <tr
+                          key={u.id}
+                          className="lg-row"
+                          style={{ borderTop: i ? `1px solid ${lg.lineSoft}` : undefined }}
+                        >
+                          <td className="py-2.5 pl-6 pr-3">
+                            <span className="font-normal">{u.displayName}</span>{" "}
+                            <span className="num text-xs" style={{ color: lg.muted }}>
+                              @{u.username}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <RoleBadge role={u.role} />
+                          </td>
+                          <td className="num py-2.5 pl-3 pr-6 text-right text-xs" style={{ color: lg.muted }}>
+                            {formatThaiDate(u.createdAt)}
+                          </td>
+                        </tr>
+                      ))}
+                </tbody>
+              </table>
+            </div>
+            <div
+              className="num flex justify-between px-6 py-3 text-xs"
+              style={{ borderTop: `1px solid ${lg.lineSoft}`, color: lg.muted }}
+            >
+              <span>
+                แสดง {recentUsers.length} จาก {counts.total}
+              </span>
+              {seeAll("users", "ดูทั้งหมด")}
+            </div>
+          </section>
         </div>
 
+        {/* ── 3. Levels ────────────────────────────────────────── */}
+        <aside className="min-w-0 flex-[1_1_300px]" style={panelStyle}>
+          <SectionHead n={3} title="ระดับชั้น" as="h2" />
+          <div
+            className="num grid grid-cols-[1fr_64px_56px] px-6 pb-1 pt-2.5 text-[11px]"
+            style={{ color: lg.muted }}
+          >
+            <span>ชั้น</span>
+            <span className="text-right">นักเรียน</span>
+            <span className="text-right">คอร์ส</span>
+          </div>
+          {levelRows.length === 0 ? (
+            <p className="m-0 px-6 py-5 text-sm" style={{ color: lg.ink2 }}>
+              ยังไม่มีระดับชั้น
+            </p>
+          ) : (
+            levelRows.map((l) => (
+              <div key={l.id} className="px-6 py-2.5" style={{ borderBottom: `1px solid ${lg.lineSoft}` }}>
+                <div className="grid grid-cols-[1fr_64px_56px] items-baseline text-sm">
+                  <span className="truncate font-normal">{l.label}</span>
+                  <span className="num text-right">{l.students}</span>
+                  <span className="num text-right" style={{ color: lg.muted }}>
+                    {l.courses}
+                  </span>
+                </div>
+                <div className="mt-2 h-1" style={{ backgroundColor: lg.track }} aria-hidden="true">
+                  <div className="h-1" style={{ width: `${(l.students / maxStudents) * 100}%`, backgroundColor: lg.ink }} />
+                </div>
+              </div>
+            ))
+          )}
+          <div className="px-6 py-3.5">
+            <button
+              type="button"
+              onClick={() => onNavigateTab("levels")}
+              className="min-h-10 w-full cursor-pointer rounded text-sm"
+              style={{ border: `1px dashed ${lg.muted}`, color: lg.ink2 }}
+            >
+              จัดการระดับชั้น
+            </button>
+          </div>
+        </aside>
       </div>
     </div>
   );

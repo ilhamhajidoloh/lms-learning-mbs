@@ -1,8 +1,7 @@
 import React from "react";
-import { AlertTriangle, Trash2, X } from "lucide-react";
-import { tx } from "../../lib/theme";
 import type { AppUser } from "../../context/UserContext";
 import { Portal } from "@/app/components/Portal";
+import { lg, panelStyle, btn } from "./ledger";
 
 interface DeleteConfirmModalProps {
   target: AppUser | undefined;
@@ -13,74 +12,42 @@ interface DeleteConfirmModalProps {
 export function DeleteConfirmModal({ target, onCancel, onConfirm }: DeleteConfirmModalProps) {
   return (
     <Portal>
-      <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/70 backdrop-blur-md animate-fadeIn">
+      <div className="lg-scope fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4 animate-fadeIn">
         <div
-          className="w-full max-w-md rounded-3xl p-6 sm:p-7 space-y-6 shadow-2xl border animate-scaleIn text-center relative overflow-hidden"
-          style={{
-            backgroundColor: tx.surface,
-            borderColor: tx.borderS,
-            color: tx.primary,
-          }}
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="delete-user-title"
+          aria-describedby="delete-user-desc"
+          className="w-full max-w-md"
+          style={{ ...panelStyle, boxShadow: "0 24px 48px rgba(0,0,0,0.18)" }}
         >
-          {/* Subtle top red glow bar */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500" />
-
-          {/* Close button */}
-          <button
-            type="button"
-            onClick={onCancel}
-            className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-500/10 transition-colors cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-
-          {/* Icon Badge */}
-          <div className="mx-auto h-16 w-16 rounded-3xl bg-rose-500/10 text-rose-500 flex items-center justify-center ring-8 ring-rose-500/5 shadow-inner">
-            <AlertTriangle className="h-8 w-8 animate-bounceSubtle" />
-          </div>
-
-          {/* Message Content */}
-          <div className="space-y-2">
-            <h3 className="text-xl font-black tracking-tight" style={{ color: tx.primary }}>
-              ยืนยันการลบบัญชีผู้ใช้
+          <div className="px-6 py-4" style={{ borderBottom: `1px solid ${lg.ink}` }}>
+            <h3 id="delete-user-title" className="m-0 text-xl font-medium">
+              ลบบัญชีผู้ใช้
             </h3>
-            <p className="text-xs sm:text-sm leading-relaxed" style={{ color: tx.muted }}>
-              คุณแน่ใจหรือไม่ว่าต้องการลบบัญชีผู้ใช้{" "}
-              <strong className="text-rose-500 font-bold">{target?.displayName}</strong>{" "}
-              <span className="font-mono text-xs px-1.5 py-0.5 rounded-md bg-slate-500/10">
-                @{target?.username}
-              </span>{" "}
-              ออกจากระบบ?
-            </p>
-
-            <div className="mt-3 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center justify-center gap-2 text-left">
-              <AlertTriangle className="h-4 w-4 shrink-0" />
-              <span>การดำเนินการนี้เป็นการลบถาวร ไม่สามารถกู้คืนข้อมูลหรือสิทธิ์กลับมาได้</span>
-            </div>
           </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="flex-1 py-2.5 px-4 rounded-xl font-bold text-xs border hover:bg-slate-500/10 transition-all cursor-pointer"
-              style={{
-                backgroundColor: tx.elevated,
-                borderColor: tx.borderS,
-                color: tx.secondary,
-              }}
-            >
+          <div id="delete-user-desc" className="flex flex-col gap-3 px-6 py-5 text-[15px]">
+            <p className="m-0">
+              <span className="font-normal">{target?.displayName}</span>{" "}
+              <span className="num text-xs" style={{ color: lg.muted }}>
+                @{target?.username}
+              </span>
+            </p>
+            <p className="m-0 text-sm" style={{ color: lg.danger }}>
+              การลบเป็นการลบถาวร กู้คืนข้อมูลหรือสิทธิ์กลับมาไม่ได้
+            </p>
+          </div>
+          <div className="flex justify-end gap-2.5 px-6 pb-5">
+            <button type="button" onClick={onCancel} className={btn.base} style={btn.ghost} autoFocus>
               ยกเลิก
             </button>
-
             <button
               type="button"
               onClick={onConfirm}
-              className="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 shadow-lg shadow-rose-600/30 transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+              className={btn.base}
+              style={{ ...btn.primary, backgroundColor: lg.danger, borderColor: lg.danger }}
             >
-              <Trash2 className="h-4 w-4" />
-              <span>ยืนยันการลบ</span>
+              ลบถาวร
             </button>
           </div>
         </div>

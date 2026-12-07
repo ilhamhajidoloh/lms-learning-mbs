@@ -685,3 +685,76 @@ header a,
   padding: 0 0.5rem !important;
 }
 
+
+/* =============================================
+   ADMIN — "Ledger on graph paper"
+   Scoped to .admin-ledger so other roles keep their look.
+   One accent (deep green); roles are told apart by shape and
+   lightness, never by hue.
+   ============================================= */
+.admin-ledger,
+.lg-scope {
+  --lg-ground:    #f4f3ee;
+  --lg-surface:   #ffffff;
+  --lg-hover:     #fafaf7;
+  --lg-ink:       #16181d;
+  --lg-ink-2:     #3f434a;
+  --lg-muted:     #5b5f66;
+  --lg-line:      #c9c7be;
+  --lg-line-soft: #e4e2da;
+  --lg-track:     #efede6;
+  --lg-accent:    #1f6b45;
+  --lg-accent-hi: #185a39;
+  --lg-on-accent: #ffffff;
+  --lg-on-ink:    #f4f3ee;
+  --lg-selected:  #eef4ef;
+  --lg-danger:    #9b3b2f;
+  --lg-grid:      rgba(22, 24, 29, 0.045);
+}
+.dark .admin-ledger,
+.dark .lg-scope {
+  --lg-ground:    #101215;
+  --lg-surface:   #171a1e;
+  --lg-hover:     #1c2025;
+  --lg-ink:       #eceae3;
+  --lg-ink-2:     #cfccc3;
+  --lg-muted:     #a3a39c;
+  --lg-line:      #3a3e44;
+  --lg-line-soft: #262a2f;
+  --lg-track:     #23272c;
+  --lg-accent:    #4fae7c;
+  --lg-accent-hi: #66c291;
+  --lg-on-accent: #0c1410;
+  --lg-on-ink:    #101215;
+  --lg-selected:  #1a2620;
+  --lg-danger:    #e08a7c;
+  --lg-grid:      rgba(236, 234, 227, 0.035);
+}
+.admin-ledger {
+  background-color: var(--lg-ground);
+  background-image:
+    linear-gradient(var(--lg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lg-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--lg-ink);
+  font-weight: 300;
+}
+.lg-scope { color: var(--lg-ink); font-weight: 300; }
+.admin-ledger .num,
+.lg-scope .num {
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.admin-ledger .lg-row:hover,
+.lg-scope .lg-row:hover { background-color: var(--lg-hover); }
+.admin-ledger .lg-focus:focus-visible,
+.admin-ledger button:focus-visible,
+.admin-ledger a:focus-visible,
+.admin-ledger input:focus-visible,
+.admin-ledger select:focus-visible,
+.lg-scope button:focus-visible,
+.lg-scope input:focus-visible,
+.lg-scope select:focus-visible {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: 2px;
+}
