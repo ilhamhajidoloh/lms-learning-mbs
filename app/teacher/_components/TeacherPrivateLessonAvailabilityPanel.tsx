@@ -1,17 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  Ban,
-  CalendarClock,
-  CalendarRange,
-  Loader2,
-  Wand2,
-  Clock,
-  CheckCircle2,
-  Save,
-  Check,
-} from "lucide-react";
+import { lg, panelStyle, btn, inputClass, inputStyle, SectionHead } from "../../components/ledger";
+import { Field, FormError } from "../../components/LedgerModal";
 import { apiFetch } from "@/lib/api";
 import { toast } from "@/lib/swal";
 
@@ -140,74 +131,51 @@ export function TeacherPrivateLessonAvailabilityPanel() {
 
   if (loading) {
     return (
-      <div className="p-12 text-center text-slate-400">
-        <Loader2 className="h-6 w-6 animate-spin mx-auto text-emerald-500" />
-        <p className="text-xs font-bold mt-2">กำลังโหลดตารางเวลาสอน...</p>
-      </div>
+      <p className="m-0 py-12 text-center text-sm" style={{ color: lg.muted }} role="status">
+        กำลังโหลดตารางเวลาสอน…
+      </p>
     );
   }
 
-  return (
-    <section className="space-y-6 animate-fadeIn text-left">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-xs">
-        <div className="flex items-start gap-4">
-          <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <CalendarClock className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-xl font-black text-slate-900 dark:text-white">
-              ตารางเวลาสอนส่วนตัว (Private Lesson Availability)
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              กำหนดเวลาว่างรายสัปดาห์สำหรับการจองสอนตัวต่อตัว ตารางนี้จะใช้ร่วมกันทุกวิชาของคุณ
-            </p>
-          </div>
-        </div>
+  const openDays = availability.filter((day) => day.isAvailable).length;
+  const timeInput = `${inputClass} num !w-32`;
 
-        <button
-          type="button"
-          onClick={save}
-          disabled={saving}
-          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer disabled:opacity-50 self-start sm:self-center shrink-0"
-        >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          <span>{saving ? "กำลังบันทึก..." : "บันทึกตารางเวลา"}</span>
+  return (
+    <div className="flex flex-col gap-6 text-left">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div>
+          <h1 className="m-0 text-2xl font-medium">เวลาสอนส่วนตัว</h1>
+          <p className="m-0 mt-1 text-[13px]" style={{ color: lg.muted }}>
+            เวลาว่างรายสัปดาห์สำหรับจองสอนตัวต่อตัว ใช้ร่วมกันทุกวิชาของคุณ
+          </p>
+        </div>
+        <button type="button" onClick={save} disabled={saving} className={btn.base} style={btn.primary}>
+          {saving ? "กำลังบันทึก…" : "บันทึกตารางเวลา"}
         </button>
       </div>
 
-      {error && (
-        <div className="p-4 rounded-2xl border border-rose-200 dark:border-rose-900/40 bg-rose-50 text-rose-600 text-xs font-bold">
-          {error}
-        </div>
-      )}
+      {error && <FormError>{error}</FormError>}
 
-      {/* Quick Setup Toolbar */}
-      <div className="p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-850 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Wand2 className="h-4 w-4 text-emerald-500" />
-            <h3 className="font-extrabold text-xs text-slate-900 dark:text-white uppercase tracking-wider">
-              ตั้งค่าด่วนเป็นช่วงวัน (Quick Preset)
-            </h3>
-          </div>
-
+      {/* Quick preset */}
+      <section aria-label="ตั้งค่าด่วน" style={panelStyle}>
+        <SectionHead n={1} title="ตั้งค่าด่วน">
           <button
             type="button"
             onClick={applyExampleSchedule}
-            className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+            className="num cursor-pointer text-xs hover:underline"
+            style={{ color: lg.accent }}
           >
-            ใช้เทมเพลตแนะนำ (จ-ศ เย็น / ส-อา ทั้งวัน)
+            ใช้เทมเพลต: จ–ศ เย็น / ส–อา ทั้งวัน →
           </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-          <div className="space-y-1">
-            <label className="text-[10px] font-bold text-slate-500">ตั้งแต่วัน</label>
+        </SectionHead>
+        <div className="flex flex-wrap items-end gap-4 p-6">
+          <Field label="ตั้งแต่วัน" htmlFor="avail-from-day">
             <select
+              id="avail-from-day"
               value={rangeStartDay}
               onChange={(e) => setRangeStartDay(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
+              className={`${inputClass} cursor-pointer !w-40`}
+              style={inputStyle}
             >
               {WEEKDAYS.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -215,14 +183,14 @@ export function TeacherPrivateLessonAvailabilityPanel() {
                 </option>
               ))}
             </select>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-[10px] font-bold text-slate-500">ถึงวัน</label>
+          </Field>
+          <Field label="ถึงวัน" htmlFor="avail-to-day">
             <select
+              id="avail-to-day"
               value={rangeEndDay}
               onChange={(e) => setRangeEndDay(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
+              className={`${inputClass} cursor-pointer !w-40`}
+              style={inputStyle}
             >
               {WEEKDAYS.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -230,115 +198,104 @@ export function TeacherPrivateLessonAvailabilityPanel() {
                 </option>
               ))}
             </select>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-[10px] font-bold text-slate-500">เวลาเริ่ม</label>
+          </Field>
+          <Field label="เวลาเริ่ม" htmlFor="avail-quick-start">
             <input
+              id="avail-quick-start"
               type="time"
               value={quickStartTime}
               onChange={(e) => setQuickStartTime(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold font-mono"
+              className={timeInput}
+              style={inputStyle}
             />
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-[10px] font-bold text-slate-500">เวลาสิ้นสุด</label>
+          </Field>
+          <Field label="เวลาสิ้นสุด" htmlFor="avail-quick-end">
             <input
+              id="avail-quick-end"
               type="time"
               value={quickEndTime}
               onChange={(e) => setQuickEndTime(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold font-mono"
+              className={timeInput}
+              style={inputStyle}
             />
-          </div>
-
-          <button
-            type="button"
-            onClick={applyQuickRange}
-            className="w-full px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-750 text-white text-xs font-bold hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            นำไปใช้กับช่วงวันนี้
+          </Field>
+          <button type="button" onClick={applyQuickRange} className={btn.base} style={btn.ghost}>
+            ใช้กับช่วงวันนี้
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Weekday Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {availability.map((day) => {
-          const weekdayInfo = WEEKDAYS.find((w) => w.id === day.weekday)!;
+      {/* Weekly table */}
+      <section aria-label="เวลาว่างรายสัปดาห์" style={panelStyle}>
+        <SectionHead n={2} title="เวลาว่างรายสัปดาห์" meta={`เปิดรับ ${openDays}/7 วัน`} />
+        <ul className="m-0 list-none p-0">
+          {availability.map((day, i) => {
+            const weekdayInfo = WEEKDAYS.find((w) => w.id === day.weekday)!;
+            const invalid = day.isAvailable && day.startTime >= day.endTime;
 
-          return (
-            <div
-              key={day.weekday}
-              className={`p-5 rounded-3xl border transition-all ${
-                day.isAvailable
-                  ? "border-emerald-300/80 dark:border-emerald-800/80 bg-white dark:bg-slate-900 shadow-xs"
-                  : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 opacity-75"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`h-9 w-9 rounded-xl flex items-center justify-center font-extrabold text-xs ${
-                      day.isAvailable
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                        : "bg-slate-200 dark:bg-slate-800 text-slate-500"
-                    }`}
-                  >
-                    {weekdayInfo.short}
-                  </div>
-                  <div>
-                    <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
-                      {weekdayInfo.name}
-                    </h4>
-                    <p className="text-[11px] text-slate-400">
-                      {day.isAvailable ? "เปิดรับการจองสอน" : "ไม่รับการจองในวันนี้"}
-                    </p>
-                  </div>
-                </div>
+            return (
+              <li
+                key={day.weekday}
+                className="lg-row flex flex-wrap items-center gap-x-5 gap-y-2 px-6 py-3.5"
+                style={i === availability.length - 1 ? undefined : { borderBottom: `1px solid ${lg.lineSoft}` }}
+              >
+                <span className="min-w-28 text-[15px]" style={{ color: day.isAvailable ? lg.ink : lg.muted }}>
+                  {weekdayInfo.name}
+                </span>
 
-                {/* Day Available Toggle Switch */}
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={day.isAvailable}
+                  aria-label={`เปิดรับจอง${weekdayInfo.name}`}
                   onClick={() => updateDay(day.weekday, { isAvailable: !day.isAvailable })}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
-                    day.isAvailable ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
-                  }`}
+                  className="num w-20 cursor-pointer px-2.5 py-1 text-xs"
+                  style={
+                    day.isAvailable
+                      ? { backgroundColor: lg.accent, color: lg.onAccent, border: `1px solid ${lg.accent}`, borderRadius: 3 }
+                      : { color: lg.muted, border: `1px dashed ${lg.line}`, borderRadius: 3 }
+                  }
                 >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                      day.isAvailable ? "translate-x-6" : "translate-x-1"
-                    }`}
-                  />
+                  {day.isAvailable ? "เปิดรับ" : "ไม่รับ"}
                 </button>
-              </div>
 
-              {day.isAvailable && (
-                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-2 gap-3 animate-fadeIn">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-500">ตั้งแต่เวลา</label>
+                {day.isAvailable ? (
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="time"
+                      aria-label={`${weekdayInfo.name} ตั้งแต่เวลา`}
                       value={day.startTime}
                       onChange={(e) => updateDay(day.weekday, { startTime: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs font-bold font-mono"
+                      className={timeInput}
+                      style={inputStyle}
                     />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-500">ถึงเวลา</label>
+                    <span aria-hidden="true" style={{ color: lg.muted }}>
+                      –
+                    </span>
                     <input
                       type="time"
+                      aria-label={`${weekdayInfo.name} ถึงเวลา`}
                       value={day.endTime}
                       onChange={(e) => updateDay(day.weekday, { endTime: e.target.value })}
-                      className="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs font-bold font-mono"
+                      className={timeInput}
+                      style={inputStyle}
                     />
+                    {invalid && (
+                      <span role="alert" className="text-xs" style={{ color: lg.danger }}>
+                        เวลาสิ้นสุดต้องหลังเวลาเริ่ม
+                      </span>
+                    )}
                   </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </section>
+                ) : (
+                  <span className="text-[13px]" style={{ color: lg.muted }}>
+                    ไม่รับการจองในวันนี้
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
   );
 }
