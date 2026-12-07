@@ -4,7 +4,7 @@ import { formatThaiDate } from "../../lib/date";
 import type { AdminTab } from "./AdminHeader";
 import { RoleBadge } from "./RoleBadge";
 import { RequestRow, RequestSkeleton, type SignupRequest } from "./SignupRequestsPanel";
-import { lg, panelStyle, btn, SectionHead, RoleGlyph } from "./ledger";
+import { lg, panelStyle, btn, SectionHead, RoleGlyph } from "../../components/ledger";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PREVIEW_ROWS = 5;

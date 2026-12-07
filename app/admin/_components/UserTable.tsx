@@ -3,7 +3,7 @@ import { Search, X } from "lucide-react";
 import type { AppUser, CourseLevelOption, Role } from "../../context/UserContext";
 import { RoleBadge } from "./RoleBadge";
 import { formatThaiDate } from "../../lib/date";
-import { lg, panelStyle, btn, SectionHead } from "./ledger";
+import { lg, panelStyle, btn, SectionHead } from "../../components/ledger";
 
 interface UserTableProps {
   dbUsers: AppUser[];

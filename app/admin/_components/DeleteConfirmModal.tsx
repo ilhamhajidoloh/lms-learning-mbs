@@ -1,7 +1,7 @@
 import React from "react";
 import type { AppUser } from "../../context/UserContext";
 import { Portal } from "@/app/components/Portal";
-import { lg, panelStyle, btn } from "./ledger";
+import { lg, panelStyle, btn } from "../../components/ledger";
 
 interface DeleteConfirmModalProps {
   target: AppUser | undefined;

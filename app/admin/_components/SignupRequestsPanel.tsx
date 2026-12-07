@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Search } from "lucide-react";
 import { formatThaiShortDateTime } from "../../lib/date";
-import { lg, panelStyle, btn, SectionHead } from "./ledger";
+import { lg, panelStyle, btn, SectionHead } from "../../components/ledger";
 
 export interface SignupRequest {
   id: string;

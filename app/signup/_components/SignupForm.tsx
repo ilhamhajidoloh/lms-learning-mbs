@@ -1,5 +1,17 @@
 import React from "react";
-import { User, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Mail } from "lucide-react";
+import Link from "next/link";
+import { lg } from "../../components/ledger";
+import {
+  FormError,
+  LabelLine,
+  NotebookLabel,
+  RevealToggle,
+  SubmitButton,
+  labelInputClass,
+  motion,
+} from "../../components/NotebookAuth";
+
+type RequestedRole = "teacher" | "student";
 
 interface SignupFormProps {
   username: string;
@@ -19,183 +31,259 @@ interface SignupFormProps {
   loading: boolean;
   error: string | null;
   clearError: () => void;
-  requestedRole: "teacher" | "student";
-  setRequestedRole: (role: "teacher" | "student") => void;
+  requestedRole: RequestedRole;
+  setRequestedRole: (role: RequestedRole) => void;
   handleSubmit: (e: React.FormEvent) => void;
 }
 
+const LABEL_W = 104;
+
 export default function SignupForm({
-  username, setUsername, email, setEmail, displayName, setDisplayName,
-  password, setPassword, confirmPw, setConfirmPw,
-  showPw, setShowPw, showCPw, setShowCPw,
-  loading, error, clearError, requestedRole, setRequestedRole, handleSubmit,
+  username,
+  setUsername,
+  email,
+  setEmail,
+  displayName,
+  setDisplayName,
+  password,
+  setPassword,
+  confirmPw,
+  setConfirmPw,
+  showPw,
+  setShowPw,
+  showCPw,
+  setShowCPw,
+  loading,
+  error,
+  clearError,
+  requestedRole,
+  setRequestedRole,
+  handleSubmit,
 }: SignupFormProps) {
+  const errId = error ? "signup-error" : "";
+  const describe = (hintId?: string) => [hintId, errId].filter(Boolean).join(" ") || undefined;
+
   return (
-    <div
-      className="w-full max-w-md rounded-3xl p-8 sm:p-10 shadow-2xl animate-scaleIn"
-      style={{
-        backgroundColor: "var(--bg-surface)",
-        border: "1px solid var(--border-subtle)",
-      }}
-    >
-      <div className="text-center mb-8 animate-slideInUp">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">สมัครสมาชิก</h1>
-        <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-          สร้างบัญชีใหม่เพื่อเข้าใช้งานระบบ Math by Seng LMS
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-
-        {/* Username */}
-        <div className="space-y-1.5 animate-slideInUp stagger-1">
-          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-            Username
-          </label>
-          <div className="relative">
-            <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none transition-colors duration-200" style={{ color: "var(--text-faint)" }} />
+    <div className="w-full max-w-[480px]">
+      <NotebookLabel title="สมัครสมาชิก">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-1 px-5 pb-5 pt-2">
+          <LabelLine id="signup-username" label="ชื่อผู้ใช้" index={0} labelWidth={LABEL_W} hint="อย่างน้อย 3 ตัวอักษร ไม่มีช่องว่าง">
             <input
+              id="signup-username"
               type="text"
               value={username}
-              onChange={e => { setUsername(e.target.value); clearError(); }}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                clearError();
+              }}
               autoComplete="username"
-              className="w-full pl-10 pr-4 py-3 rounded-xl border bg-transparent text-sm input-glow focus:ring-0"
-              style={{ borderColor: "var(--border-base)", color: "var(--text-primary)" }}
-              placeholder="อย่างน้อย 3 ตัวอักษร ไม่มีช่องว่าง"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-describedby={describe("signup-username-hint")}
+              className={labelInputClass}
+              style={{ color: lg.ink }}
             />
-          </div>
-        </div>
+          </LabelLine>
 
-        {/* Email (Optional) */}
-        <div className="space-y-1.5 animate-slideInUp stagger-2">
-          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-            Email <span className="text-[10px] font-normal lowercase opacity-70">(ไม่บังคับ)</span>
-          </label>
-          <div className="relative">
-            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none transition-colors duration-200" style={{ color: "var(--text-faint)" }} />
+          <LabelLine id="signup-name" label="ชื่อที่แสดง" index={1} labelWidth={LABEL_W}>
             <input
-              type="email"
-              value={email}
-              onChange={e => { setEmail(e.target.value); clearError(); }}
-              autoComplete="email"
-              className="w-full pl-10 pr-4 py-3 rounded-xl border bg-transparent text-sm input-glow focus:ring-0"
-              style={{ borderColor: "var(--border-base)", color: "var(--text-primary)" }}
-              placeholder="name@example.com"
-            />
-          </div>
-        </div>
-
-        {/* Display Name */}
-        <div className="space-y-1.5 animate-slideInUp stagger-3">
-          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-            ชื่อแสดงผล
-          </label>
-          <div className="relative">
-            <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none transition-colors duration-200" style={{ color: "var(--text-faint)" }} />
-            <input
+              id="signup-name"
               type="text"
               value={displayName}
-              onChange={e => { setDisplayName(e.target.value); clearError(); }}
+              onChange={(e) => {
+                setDisplayName(e.target.value);
+                clearError();
+              }}
               autoComplete="name"
-              className="w-full pl-10 pr-4 py-3 rounded-xl border bg-transparent text-sm input-glow focus:ring-0"
-              style={{ borderColor: "var(--border-base)", color: "var(--text-primary)" }}
-              placeholder="เช่น สมศรี ใจดี หรือ ครูมานี"
+              placeholder="สมศรี ใจดี"
+              aria-describedby={describe()}
+              className={labelInputClass}
+              style={{ color: lg.ink }}
             />
-          </div>
-        </div>
+          </LabelLine>
 
-        {/* Password */}
-        <div className="space-y-1.5 animate-slideInUp stagger-4">
-          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-            Password
-          </label>
-          <div className="relative">
-            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none transition-colors duration-200" style={{ color: "var(--text-faint)" }} />
+          <LabelLine
+            id="signup-email"
+            label={
+              <>
+                อีเมล <span className="text-xs">(ไม่บังคับ)</span>
+              </>
+            }
+            index={2}
+            labelWidth={LABEL_W}
+          >
             <input
+              id="signup-email"
+              type="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                clearError();
+              }}
+              autoComplete="email"
+              inputMode="email"
+              placeholder="name@example.com"
+              aria-describedby={describe()}
+              className={labelInputClass}
+              style={{ color: lg.ink }}
+            />
+          </LabelLine>
+
+          <LabelLine id="signup-password" label="รหัสผ่าน" index={3} labelWidth={LABEL_W} hint="อย่างน้อย 6 ตัวอักษร">
+            <input
+              id="signup-password"
               type={showPw ? "text" : "password"}
               value={password}
-              onChange={e => { setPassword(e.target.value); clearError(); }}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clearError();
+              }}
               autoComplete="new-password"
-              className="w-full pl-10 pr-12 py-3 rounded-xl border bg-transparent text-sm input-glow focus:ring-0"
-              style={{ borderColor: "var(--border-base)", color: "var(--text-primary)" }}
-              placeholder="อย่างน้อย 6 ตัวอักษร"
+              aria-describedby={describe("signup-password-hint")}
+              className={labelInputClass}
+              style={{ color: lg.ink }}
             />
-            <button type="button" onClick={() => setShowPw(p => !p)} tabIndex={-1}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 p-0.5 rounded transition-all duration-200 hover:opacity-70 active:scale-90"
-              style={{ color: "var(--text-faint)" }}>
-              {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-        </div>
+            <RevealToggle shown={showPw} onToggle={() => setShowPw((p) => !p)} controls="signup-password" />
+          </LabelLine>
 
-        {/* Confirm Password */}
-        <div className="space-y-1.5 animate-slideInUp stagger-5">
-          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-            ยืนยัน Password
-          </label>
-          <div className="relative">
-            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none transition-colors duration-200" style={{ color: "var(--text-faint)" }} />
+          <LabelLine id="signup-confirm" label="ยืนยันรหัสผ่าน" index={4} labelWidth={LABEL_W}>
             <input
+              id="signup-confirm"
               type={showCPw ? "text" : "password"}
               value={confirmPw}
-              onChange={e => { setConfirmPw(e.target.value); clearError(); }}
+              onChange={(e) => {
+                setConfirmPw(e.target.value);
+                clearError();
+              }}
               autoComplete="new-password"
-              className="w-full pl-10 pr-12 py-3 rounded-xl border bg-transparent text-sm input-glow focus:ring-0"
-              style={{ borderColor: "var(--border-base)", color: "var(--text-primary)" }}
-              placeholder="กรอก Password อีกครั้ง"
+              aria-describedby={describe()}
+              className={labelInputClass}
+              style={{ color: lg.ink }}
             />
-            <button type="button" onClick={() => setShowCPw(p => !p)} tabIndex={-1}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 p-0.5 rounded transition-all duration-200 hover:opacity-70 active:scale-90"
-              style={{ color: "var(--text-faint)" }}>
-              {showCPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-        </div>
+            <RevealToggle shown={showCPw} onToggle={() => setShowCPw((p) => !p)} controls="signup-confirm" />
+          </LabelLine>
 
-        {/* Requested role */}
-        <div className="space-y-2 animate-slideInUp stagger-5">
-          <label className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>สมัครเป็น</label>
-          <div className="grid grid-cols-2 gap-3">
-            {(["student", "teacher"] as const).map((role) => (
-              <button key={role} type="button" onClick={() => { setRequestedRole(role); clearError(); }}
-                className={`rounded-xl border px-3 py-3 text-sm font-bold transition-colors ${requestedRole === role ? "border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300" : "hover:bg-slate-500/5"}`}
-                style={requestedRole === role ? undefined : { borderColor: "var(--border-base)", color: "var(--text-secondary)" }}>
-                {role === "student" ? "นักเรียน" : "ครู"}
-              </button>
-            ))}
-          </div>
-          <p className="text-xs" style={{ color: "var(--text-muted)" }}>คำขอจะถูกส่งให้ผู้ดูแลระบบพิจารณาก่อนใช้งาน</p>
-        </div>
+          {/* Requested role — tick boxes, as on a paper form */}
+          <fieldset className="lg-rise m-0 mt-3 border-0 p-0" style={motion(5, 640)}>
+            <legend
+              className="float-left mr-3.5 flex min-h-11 items-center p-0 text-sm"
+              style={{ width: LABEL_W, color: lg.muted }}
+            >
+              สมัครเป็น
+            </legend>
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+              {(["student", "teacher"] as const).map((role) => {
+                const on = requestedRole === role;
+                return (
+                  <label key={role} className="inline-flex min-h-11 cursor-pointer items-center gap-2 pr-3 text-base">
+                    <input
+                      type="radio"
+                      name="requested-role"
+                      value={role}
+                      checked={on}
+                      onChange={() => {
+                        setRequestedRole(role);
+                        clearError();
+                      }}
+                      className="peer sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="num inline-flex h-5 w-5 items-center justify-center rounded-[3px] text-[13px] leading-none peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2"
+                      style={{
+                        border: `1.5px solid ${lg.ink}`,
+                        backgroundColor: on ? lg.ink : "transparent",
+                        color: lg.onInk,
+                        outlineColor: lg.accent,
+                      }}
+                    >
+                      {on ? "✓" : ""}
+                    </span>
+                    {role === "student" ? "นักเรียน" : "ครูผู้สอน"}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
 
-        {/* Error */}
-        {error && (
-          <div className="flex items-start gap-2 p-3 rounded-xl text-sm font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 animate-shake">
-            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+          {error && <FormError id="signup-error">{error}</FormError>}
 
-        {/* Submit */}
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold py-3.5 rounded-xl shadow-lg transition-all duration-200 disabled:opacity-60 mt-1 active:scale-[0.98] hover:shadow-xl"
-        >
-          {loading ? (
-            <div className="h-5 w-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
-          ) : (
-            <>ส่งคำขอสมัครสมาชิก <ArrowRight className="h-4 w-4" /></>
-          )}
-        </button>
-      </form>
+          <SubmitButton loading={loading} label="ส่งคำขอสมัคร" loadingLabel="กำลังส่งคำขอ…" delayMs={940} />
+          <p className="lg-rise m-0 mt-3 text-xs" style={{ color: lg.muted, ...motion(0, 1000) }}>
+            ผู้ดูแลระบบจะตรวจคำขอก่อน เมื่ออนุมัติแล้วจึงจะเข้าสู่ระบบได้
+          </p>
+        </form>
+      </NotebookLabel>
 
-      {/* Login link */}
-      <div className="mt-6 text-center text-sm animate-slideInUp stagger-6">
-        <span style={{ color: "var(--text-muted)" }}>มีบัญชีอยู่แล้ว? </span>
-        <a href="/login" className="font-bold text-indigo-500 dark:text-indigo-400 hover:underline transition-colors">
+      <p className="lg-rise m-0 mt-8 text-sm" style={{ color: lg.ink2, ...motion(0, 1060) }}>
+        มีบัญชีอยู่แล้ว?{" "}
+        <Link href="/login" className="underline-offset-4 hover:underline" style={{ color: lg.accent }}>
           เข้าสู่ระบบ
-        </a>
-      </div>
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+/** Shown in place of the form once the request has been filed. */
+export function SignupReceipt({
+  username,
+  displayName,
+  requestedRole,
+}: {
+  username: string;
+  displayName: string;
+  requestedRole: RequestedRole;
+}) {
+  const rows = [
+    { k: "ชื่อผู้ใช้", v: <span className="num">{username}</span> },
+    { k: "ชื่อที่แสดง", v: displayName },
+    { k: "สมัครเป็น", v: requestedRole === "teacher" ? "ครูผู้สอน" : "นักเรียน" },
+    {
+      k: "สถานะ",
+      v: (
+        <span style={{ color: lg.accent }}>
+          รอผู้ดูแลอนุมัติ
+          <span aria-hidden="true" className="lg-caret" />
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <div className="w-full max-w-[480px]">
+      <NotebookLabel title="ส่งคำขอแล้ว">
+        <div role="status" className="px-5 pb-5 pt-2">
+          <dl className="m-0">
+            {rows.map((row, i) => (
+              <div key={row.k} className="relative flex items-baseline gap-3.5 py-3">
+                <dt className="lg-rise shrink-0 text-sm" style={{ width: LABEL_W, color: lg.muted, ...motion(i, 620) }}>
+                  {row.k}
+                </dt>
+                <dd className="lg-rise m-0 flex-1 text-base" style={motion(i, 680)}>
+                  {row.v}
+                </dd>
+                <span
+                  aria-hidden="true"
+                  className="lg-draw absolute inset-x-0 bottom-0"
+                  style={{ borderBottom: `1px dotted ${lg.muted}`, ...motion(i, 560) }}
+                />
+              </div>
+            ))}
+          </dl>
+          <p className="lg-rise m-0 mt-4 text-sm leading-relaxed" style={{ color: lg.ink2, ...motion(0, 900) }}>
+            เมื่อผู้ดูแลระบบอนุมัติแล้ว เข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่านที่ตั้งไว้ ระบบจะพาไปหน้าของ
+            {requestedRole === "teacher" ? "ครู" : "นักเรียน"}ให้เอง
+          </p>
+          <Link
+            href="/login"
+            className="lg-rise mt-5 inline-flex min-h-[46px] w-full items-center justify-center rounded text-[15px] font-medium"
+            style={{ backgroundColor: lg.accent, color: lg.onAccent, ...motion(0, 960) }}
+          >
+            ไปหน้าเข้าสู่ระบบ
+          </Link>
+        </div>
+      </NotebookLabel>
     </div>
   );
 }

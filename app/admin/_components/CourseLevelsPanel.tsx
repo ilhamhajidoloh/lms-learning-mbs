@@ -4,7 +4,7 @@ import { apiFetch } from "../../../lib/api";
 import { alert as swalAlert, toast } from "../../../lib/swal";
 import type { Course, CourseLevelOption } from "../../context/UserContext";
 import { Portal } from "@/app/components/Portal";
-import { lg, panelStyle, btn, inputClass, inputStyle, SectionHead } from "./ledger";
+import { lg, panelStyle, btn, inputClass, inputStyle, SectionHead } from "../../components/ledger";
 
 interface CourseLevelsPanelProps {
   courses: Course[];

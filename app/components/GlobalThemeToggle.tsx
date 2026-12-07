@@ -7,6 +7,9 @@ import { useUser } from "../context/UserContext";
 // These areas already place the same control in their application header.
 // All remaining routes receive this compact floating control from RootLayout.
 const hasHeaderThemeToggle = (pathname: string) =>
+  pathname === "/" ||
+  pathname === "/login" ||
+  pathname === "/signup" ||
   pathname === "/student" ||
   pathname.startsWith("/teacher") ||
   pathname === "/admin" ||

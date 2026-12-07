@@ -687,12 +687,13 @@ header a,
 
 
 /* =============================================
-   ADMIN — "Ledger on graph paper"
-   Scoped to .admin-ledger so other roles keep their look.
+   "Ledger on graph paper" — admin console (.admin-ledger) and the
+   public home page (.ledger-page). Scoped so other roles keep their look.
    One accent (deep green); roles are told apart by shape and
    lightness, never by hue.
    ============================================= */
 .admin-ledger,
+.ledger-page,
 .lg-scope {
   --lg-ground:    #f4f3ee;
   --lg-surface:   #ffffff;
@@ -712,6 +713,7 @@ header a,
   --lg-grid:      rgba(22, 24, 29, 0.045);
 }
 .dark .admin-ledger,
+.dark .ledger-page,
 .dark .lg-scope {
   --lg-ground:    #101215;
   --lg-surface:   #171a1e;
@@ -730,7 +732,8 @@ header a,
   --lg-danger:    #e08a7c;
   --lg-grid:      rgba(236, 234, 227, 0.035);
 }
-.admin-ledger {
+.admin-ledger,
+.ledger-page {
   background-color: var(--lg-ground);
   background-image:
     linear-gradient(var(--lg-grid) 1px, transparent 1px),
@@ -741,13 +744,17 @@ header a,
 }
 .lg-scope { color: var(--lg-ink); font-weight: 300; }
 .admin-ledger .num,
+.ledger-page .num,
 .lg-scope .num {
   font-family: var(--font-plex-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 .admin-ledger .lg-row:hover,
+.ledger-page .lg-row:hover,
 .lg-scope .lg-row:hover { background-color: var(--lg-hover); }
 .admin-ledger .lg-focus:focus-visible,
+.ledger-page button:focus-visible,
+.ledger-page a:focus-visible,
 .admin-ledger button:focus-visible,
 .admin-ledger a:focus-visible,
 .admin-ledger input:focus-visible,
@@ -758,3 +765,71 @@ header a,
   outline: 2px solid var(--lg-accent);
   outline-offset: 2px;
 }
+
+/* ── Ledger page motion (public home) ─────────────────────────
+   --i = stagger index, --d = extra delay. All disabled under
+   prefers-reduced-motion. */
+@keyframes lg-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes lg-draw {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes lg-stamp {
+  0%   { opacity: 0; transform: translate(6px, -14px) rotate(-1.2deg); box-shadow: 0 0 0 var(--lg-ink); }
+  60%  { opacity: 1; transform: translate(6px, 6px) rotate(0); box-shadow: 0 0 0 var(--lg-ink); }
+  100% { opacity: 1; transform: none; box-shadow: 6px 6px 0 var(--lg-ink); }
+}
+@keyframes lg-caret {
+  50% { opacity: 0; }
+}
+.ledger-page .lg-rise {
+  animation: lg-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms + var(--d, 0ms));
+}
+.ledger-page .lg-draw {
+  transform-origin: left center;
+  animation: lg-draw 0.7s cubic-bezier(0.6, 0, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms + var(--d, 0ms));
+}
+.ledger-page .lg-stamp {
+  animation: lg-stamp 0.75s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.ledger-page .lg-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.1em;
+  margin-left: 3px;
+  vertical-align: -0.15em;
+  background: var(--lg-accent);
+  animation: lg-caret 1.05s steps(1) infinite;
+}
+.ledger-page .lg-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.ledger-page .lg-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ledger-page .lg-rise,
+  .ledger-page .lg-draw,
+  .ledger-page .lg-stamp,
+  .ledger-page .lg-caret { animation: none; }
+  .ledger-page .lg-reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* Notebook-label input line: dotted at rest, solid accent while focused. */
+.ledger-page .lg-field-line {
+  border-bottom: 1px dotted var(--lg-muted);
+  transition: border-color 0.2s ease;
+}
+.ledger-page .lg-field:focus-within .lg-field-line {
+  border-bottom: 2px solid var(--lg-accent);
+}
+.ledger-page .lg-field input::placeholder { color: var(--lg-muted); opacity: 0.8; }

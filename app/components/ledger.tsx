@@ -1,7 +1,7 @@
 import React from "react";
-import type { Role } from "../../context/UserContext";
+import type { Role } from "../context/UserContext";
 
-/** CSS variables defined under `.admin-ledger` / `.lg-scope` in globals.css. */
+/** CSS variables defined under `.admin-ledger` / `.ledger-page` / `.lg-scope` in globals.css. */
 export const lg = {
   ground: "var(--lg-ground)",
   surface: "var(--lg-surface)",

@@ -1,16 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import { apiFetch, setToken } from "../../lib/api";
 import { toast } from "../../lib/swal";
 import type { Role } from "../context/UserContext";
-import AuthBackground from "../components/AuthBackground";
-import AuthLogo from "../components/AuthLogo";
-import AuthFooter from "../components/AuthFooter";
+import { AuthShell } from "../components/NotebookAuth";
 import LoginForm from "./_components/LoginForm";
 
 export default function LoginPage() {
@@ -47,12 +43,11 @@ export default function LoginPage() {
     setError(null);
 
     if (!username.trim() || !password) {
-      setError("กรุณากรอก Username และ Password ให้ครบถ้วน");
+      setError("กรุณากรอกชื่อผู้ใช้และรหัสผ่านให้ครบ");
       return;
     }
 
     setLoading(true);
-    const loadingToast = toast.loading("กำลังเข้าสู่ระบบ...");
 
     const { data, error: apiError } = await apiFetch<{
       token: string;
@@ -63,7 +58,6 @@ export default function LoginPage() {
     });
 
     if (apiError || !data) {
-      loadingToast.close();
       setLoading(false);
       const msg = apiError || "Username หรือ Password ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง";
       setError(msg);
@@ -73,7 +67,6 @@ export default function LoginPage() {
     setToken(data.token);
     login(data.user.role, data.user.displayName, data.user.username, data.user.id, data.user.passwordChanged);
 
-    loadingToast.close();
     toast.success("เข้าสู่ระบบสำเร็จ! ยินดีต้อนรับคุณ " + data.user.displayName);
 
     // Determine destination based on role and redirect param
@@ -113,35 +106,19 @@ export default function LoginPage() {
   };
 
   return (
-    <div
-      className="min-h-screen flex flex-col"
-      style={{ backgroundColor: "var(--bg-base)", color: "var(--text-primary)" }}
-    >
-      <AuthBackground variant="login" />
-
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-12">
-
-        <Link href="/" className="mb-5 self-start sm:self-auto inline-flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-          <ArrowLeft className="h-4 w-4" /> กลับหน้าแรก
-        </Link>
-
-        <AuthLogo />
-
-        <LoginForm
-          username={username}
-          setUsername={setUsername}
-          password={password}
-          setPassword={setPassword}
-          showPassword={showPassword}
-          setShowPassword={setShowPassword}
-          loading={loading}
-          error={error}
-          clearError={clearError}
-          handleLogin={handleLogin}
-        />
-
-        <AuthFooter animationDelay="0.3s" />
-      </div>
-    </div>
+    <AuthShell>
+      <LoginForm
+        username={username}
+        setUsername={setUsername}
+        password={password}
+        setPassword={setPassword}
+        showPassword={showPassword}
+        setShowPassword={setShowPassword}
+        loading={loading}
+        error={error}
+        clearError={clearError}
+        handleLogin={handleLogin}
+      />
+    </AuthShell>
   );
 }

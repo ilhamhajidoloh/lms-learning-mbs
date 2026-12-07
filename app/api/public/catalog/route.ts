@@ -2,30 +2,45 @@ import { query, getDbProvider, lowerKeys } from "@/lib/database";
 
 export const revalidate = 60;
 
-type CourseRow = { id: string; title: string; level: string; level_label: string; gradient_class: string; instructor_name: string };
+type CourseRow = { id: string; title: string; level: string; level_label: string; gradient_class: string; instructor_name: string; lessons_count: number | string | null };
 type LevelRow = { id: string; value: string; label: string };
 
 export async function GET() {
   try {
     const oracle = getDbProvider() === "oracle";
+    // Every course is listed (single-class and multi-class); only titles and counts are public, never content.
     // Oracle: LEVEL is reserved, so the compatibility aliases are quoted; both restore the API's `level` / `value`.
     const [coursesResult, levelsResult] = await Promise.all([
       oracle
         ? query<CourseRow>(`
             SELECT c.id, c.title, c.course_level AS "level", c.level_label, c.gradient_class,
-                   u.display_name AS instructor_name
+                   u.display_name AS instructor_name,
+                   COALESCE(lc.lesson_count, 0) AS lessons_count
             FROM courses c
             JOIN users u ON u.id = c.instructor_id
-            WHERE c.course_level = 'all'
+            LEFT JOIN (
+              SELECT ch.course_id, COUNT(l.id) AS lesson_count
+              FROM lessons l
+              JOIN topics t ON l.topic_id = t.id
+              JOIN chapters ch ON t.chapter_id = ch.id
+              GROUP BY ch.course_id
+            ) lc ON lc.course_id = c.id
             ORDER BY c.created_at DESC
             FETCH FIRST 100 ROWS ONLY
           `)
         : query<CourseRow>(`
             SELECT c.id, c.title, c.level, c.level_label, c.gradient_class,
-                   u.display_name AS instructor_name
+                   u.display_name AS instructor_name,
+                   COALESCE(lc.lesson_count, 0) AS lessons_count
             FROM courses c
             JOIN users u ON u.id = c.instructor_id
-            WHERE c.level = 'all'
+            LEFT JOIN (
+              SELECT ch.course_id, COUNT(l.id) AS lesson_count
+              FROM lessons l
+              JOIN topics t ON l.topic_id = t.id
+              JOIN chapters ch ON t.chapter_id = ch.id
+              GROUP BY ch.course_id
+            ) lc ON lc.course_id = c.id
             ORDER BY c.created_at DESC
             LIMIT 100
           `),
@@ -54,6 +69,7 @@ export async function GET() {
           levelLabel: course.level_label,
           gradientClass: course.gradient_class,
           instructor: course.instructor_name,
+          lessonsCount: Number(course.lessons_count ?? 0),
         };
       }),
       levels: levelsResult.rows.map((row) => {

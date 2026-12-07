@@ -1,6 +1,6 @@
 import React from "react";
 import type { Role } from "../../context/UserContext";
-import { RoleGlyph, ROLE_LABEL, lg } from "./ledger";
+import { RoleGlyph, ROLE_LABEL, lg } from "../../components/ledger";
 
 interface RoleBadgeProps {
   role: Role;

@@ -2,7 +2,7 @@ import type { FormEvent, Dispatch, SetStateAction } from "react";
 import { X } from "lucide-react";
 import type { AppUser, CourseLevelOption, Role } from "../../context/UserContext";
 import { Portal } from "@/app/components/Portal";
-import { lg, panelStyle, btn, inputClass, inputStyle, RoleGlyph, ROLE_LABEL } from "./ledger";
+import { lg, panelStyle, btn, inputClass, inputStyle, RoleGlyph, ROLE_LABEL } from "../../components/ledger";
 
 interface UserFormModalProps {
   editingUser: AppUser | null;

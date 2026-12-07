@@ -1,6 +1,6 @@
 import React from "react";
 import { Moon, Sun, LogOut } from "lucide-react";
-import { lg, Initials } from "./ledger";
+import { lg, Initials } from "../../components/ledger";
 
 export type AdminTab = "overview" | "requests" | "users" | "levels";
 
